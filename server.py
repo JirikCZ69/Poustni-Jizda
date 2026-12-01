@@ -11,7 +11,7 @@ Bezpečnost (veřejný hosting):
   * za reverzní proxy (Caddy/nginx/Cloudflare) spusť s proměnnou PJ_TRUST_PROXY=1, ať se limity počítají podle IP hráče
   * hesla po síti chrání jen HTTPS → na veřejném internetu vždy přes HTTPS (proxy / hosting s certifikátem)
 """
-import hashlib, hmac, json, os, re, secrets, sys, threading, time, urllib.parse, urllib.request
+import hashlib, hmac, json, os, re, secrets, shutil, sys, threading, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -214,9 +214,34 @@ def save(db):
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(db, f, ensure_ascii=False, indent=1)
     os.replace(tmp, DB_PATH)
+    hfsync.touch()
 
 
 DB = load()
+
+
+def merge_backup(tmp):
+    """Záloha se stáhla až po startu: doplnit účty a savy, které tu ještě nejsou (nic nepřepisovat)."""
+    try:
+        with open(os.path.join(tmp, 'leaderboard.json'), encoding='utf-8') as f:
+            old = json.load(f)
+    except (OSError, ValueError):
+        old = {'users': {}}
+    with lock:
+        for k, u in (old.get('users') or {}).items():
+            if k not in DB['users']:
+                DB['users'][k] = u
+        save(DB)
+    sd = os.path.join(tmp, 'saves')
+    if os.path.isdir(sd):
+        os.makedirs(SAVE_DIR, exist_ok=True)
+        for fn in os.listdir(sd):
+            dst = os.path.join(SAVE_DIR, fn)
+            if fn.endswith('.json') and not os.path.exists(dst):
+                shutil.copyfile(os.path.join(sd, fn), dst)
+
+
+hfsync.on_late_restore = merge_backup
 
 
 def save_path(u):
@@ -334,6 +359,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_error(429)
             q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
             return wsrelay.serve(self, (q.get('room') or [''])[0], (q.get('role') or [''])[0])
+        if p == '/api/status':   # stav zálohy dat (bez citlivých údajů) – diagnostika hostingu
+            if not LIM_API.allow(self.ip()):
+                return self.reply(429, {'error': 'Moc požadavků, zpomal'})
+            with lock:
+                n = len(DB['users'])
+            return self.reply(200, {'users': n, 'backup': hfsync.status()})
         if p == '/api/ice':
             if not LIM_ICE.allow(self.ip()):
                 return self.reply(429, {'error': 'Moc požadavků, zpomal'})
@@ -419,6 +450,7 @@ class Handler(BaseHTTPRequestHandler):
                 with open(tmp, 'w', encoding='utf-8') as f:
                     f.write(raw)
                 os.replace(tmp, save_path(u))
+                hfsync.touch()
                 return self.reply(200, {'ok': True, 't': data.get('t', 0)})
             if p == '/api/load':     # načtení postupu (jiný počítač, nový prohlížeč)
                 try:
