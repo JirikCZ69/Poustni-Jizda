@@ -127,7 +127,7 @@ const Net = {
   },
   // zprávy od ostatních hráčů jsou nedůvěryhodné: texty bez HTML znaků a s limitem délky, žádné prototypové klíče,
   // omezená hloubka/velikost → nikdo nemůže přes nick či jinou zprávu podstrčit kód do stránky ostatních
-  HOST_ONLY: new Set(['welcome', 'full', 'lobby', 'left', 'start']),
+  HOST_ONLY: new Set(['welcome', 'full', 'lobby', 'left', 'start', 'rgo']),
   clean(v, dep = 0) {
     if (typeof v === 'string') return v.replace(/[<>&"'`\\]/g, '').slice(0, 120);
     if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -218,7 +218,7 @@ const Net = {
     if (this.conn) try { this.conn.close(); } catch (e) { /* nic */ }
     if (this.peer) this.peer.destroy();
     for (const w of [this.hws, this.cws]) if (w) try { w.close(); } catch (e) { /* nic */ }
-    this.conn = null; this.conns = []; this.peer = null; this.isHost = false; this.slot = 0; this.hws = this.cws = null; this.relayOk = this.peerOk = false; this._sess = null;
+    this.conn = null; this.conns = []; this.peer = null; this.isHost = false; this.slot = 0; this.hws = this.cws = null; this.relayOk = this.peerOk = false; this._sess = null; this.hostOff = undefined;
   },
   send(o) {
     if (o.ts === undefined) o.ts = Math.round(performance.now()) / 1000;   // čas odesílatele → přesná rychlost u příjemce
@@ -260,6 +260,8 @@ const Net = {
   },
   onData(d) {
     if (!d || !d.t) return;
+    // hodiny hostitele: nejrychleji doručená zpráva od něj = posun hodin (+ minimální zpoždění) → společný start závodu
+    if (!this.isHost && d.from === 0 && typeof d.ts === 'number') { const o = performance.now() / 1000 - d.ts; if (this.hostOff === undefined || o < this.hostOff) this.hostOff = o; }
     const p = this.players[d.from];
     switch (d.t) {
       case 'hi': if (this.isHost && p) { p.nick = String(d.nick || p.nick).replace(/[<>&"]/g, '').slice(0, 16) || p.nick; this.lobbyBroadcast(); } break;
@@ -288,7 +290,7 @@ const Net = {
       case 'win': if (!this.raceOver) Game.raceEnd(d.from, `${this.nickOf(d.from)} dojel do cíle (${RACE_KM} km) jako první.`); break;
       case 'ds': case 'dcar': case 'dfin': Drag.onNet(d); break;
       case 'as': case 'aplane': case 'afin': Air.onNet(d); break;
-      case 'rs': case 'rcar': case 'rcall': case 'rhelp': case 'rhit': case 'rpart': case 'rfin': Rally.onNet(d); break;
+      case 'rs': case 'rcar': case 'rcall': case 'rhelp': case 'rhit': case 'rpart': case 'rfin': case 'rready': case 'rgo': Rally.onNet(d); break;
     }
   },
   // pořadí slotů -> výchozí místa ve stodole a před ní

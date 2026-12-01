@@ -333,6 +333,7 @@ const Rally = {
     $('menu').style.display = 'none'; $('lobby').style.display = 'none';
     this.setup({ idx, net: true, ffa, teams, myTeam: mt.id, role: mt.driver === Net.slot ? 'driver' : 'codriver' });
     if (this.role === 'driver') Net.send({ t: 'rcar', team: mt.id, look: mt.look });
+    this.readySet.add(Net.slot); Net.send({ t: 'rready', team: mt.id });
     for (const d of this.pending || []) this.onNet(d);
     this.pending = [];
   },
@@ -380,6 +381,8 @@ const Rally = {
     this.my.hands = Hands.carRig(this.my.parts);
     this.clock = -5.5; this.started = false; this.finished = false; this.over = false; this.overT = 0; this._shown = false;
     this.finishS = null;
+    // MP: odpočet se rozběhne až když mají etapu načtenou všichni (pomalejší PC jinak startovalo o pár sekund později)
+    this.goAt = null; this.readySet = new Set(); this.readyDL = performance.now() / 1000 + 15;
     if (opt.net && this.teams.length > 1) this.teams.forEach((t, i) => {
       const row = Math.floor(i / 2), g = this.aiGridPos(tr, 72 - row * 10, (i % 2 ? 1 : -1) * 1.75);
       Object.assign(t.pose, { x: g.x, z: g.z, y: g.y, h: g.h, s: g.s });
@@ -711,7 +714,8 @@ const Rally = {
     }
     if (this.mode !== 'stage') return;
     const S = this.cur, tr = S.tr, me = this.my;
-    this.clock += dt; this.escT -= dt;
+    if (this.opt.net) this.netClock(); else this.clock += dt;
+    this.escT -= dt;
     // odpočet
     const cd = Math.ceil(-this.clock);
     if (!this.started && cd !== this.lastCount && cd <= 5 && cd >= 1) { this.lastCount = cd; Sfx.tone(cd <= 3 ? 620 : 440, 0.14, 0.18, 'square'); $('rhCount').textContent = cd; $('rhCount').style.opacity = 1; }
@@ -750,6 +754,7 @@ const Rally = {
     const land = c.step(dt, inp, tr);
     if (land > 5.5) this.landing(land);
     this.collide(dt);
+    if (this.opt.net && this.opt.ffa) this.netCarCollide();
     // postup tratí (bez zkratek)
     const nr = RallyTrack.nearest(tr, c.x, c.z);
     if (nr && nr.s > this.sProg && nr.s - this.sProg < 30) this.sProg = nr.s;
@@ -801,6 +806,20 @@ const Rally = {
     const ps = me.pose;
     Sfx.engine({ rpm: ps.rpm || 900, throttle: ps.thr || 0, running: true, speed: Math.abs(ps.v || 0), slip: 0, wspin: 0, lock: 0, onRoad: true, inCar: this.camMode === 'co', dist: 0, lay: 'i4', cyl: 4, exhaust: true });
   },
+  // společné hodiny závodu v MP: čas od startu podle skutečného času (ne součtem snímků), start podle hostitele
+  netClock() {
+    const now = performance.now() / 1000;
+    if (this.goAt === null) {
+      this.clock = -5.5;
+      if (Net.isHost && (Object.keys(Net.players).every(s => this.readySet.has(+s)) || now > this.readyDL)) {
+        const at = now + 5.5;   // čas startu na hodinách hostitele
+        Net.send({ t: 'rgo', at }); this.goAt = at;
+      } else if (!this._waitMsg) { this._waitMsg = true; this.msg('Čekám, až se etapa načte všem hráčům…', 15); }
+      return;
+    }
+    if (this._waitMsg) { this._waitMsg = false; this.msgT = 0; }
+    this.clock = now - this.goAt;
+  },
   stateMsg() {
     const c = this.my.car, d = c.dmg;
     return { t: 'rs', team: this.my.id, x: +c.x.toFixed(2), z: +c.z.toFixed(2), y: +c.y.toFixed(2), h: +c.h.toFixed(3), p: +c.pitch.toFixed(3), r: +c.roll.toFixed(3), st: +c.steer.toFixed(3),
@@ -814,6 +833,36 @@ const Rally = {
     ps.st = n.st; ps.v = n.v; ps.rpm = n.rpm; ps.s = n.s; ps.thr = n.thr; ps.g = n.g; ps.w = n.v / RC_R;
   },
 
+  // MP „každý sám“: náraz do auta jiného hráče. Každý počítač řeší jen svoje auto proti poloze soupeře
+  // (odhadnuté podle jeho rychlosti) – oba dostanou svou půlku rány, takže se auta od sebe odrazí
+  netCarCollide() {
+    const A = this.my.car, R = 0.92, mB = A.s.mass;
+    for (const t of this.teams) {
+      if (t.car || !t.net || (t.res && !t.res.dnf && Math.abs(t.net.v || 0) < 1)) continue;
+      const P = t.pose, B = { x: P.x, z: P.z, h: P.h, vx: t.net.vx || 0, vz: t.net.vz || 0, r: t.sm && t.sm.vel ? t.sm.vel.h || 0 : 0 };
+      if (Math.abs(A.x - B.x) > 6 || Math.abs(A.z - B.z) > 6 || Math.abs(A.y - (P.y || A.y)) > 1.5) continue;
+      for (const la of [1.45, 0, -1.45]) for (const lb of [1.45, 0, -1.45]) {
+        const [ax, az] = A.local2world(0, la), [bx, bz] = RallyCar.prototype.local2world.call(B, 0, lb);
+        const dx = ax - bx, dz = az - bz, d = Math.hypot(dx, dz), pen = 2 * R - d;
+        if (pen <= 0 || d < 1e-4) continue;
+        const nx = dx / d, nz = dz / d, mA = A.s.mass, tot = mA + mB;
+        A.x += nx * pen * mB / tot; A.z += nz * pen * mB / tot;
+        const cx = (ax + bx) / 2, cz = (az + bz) / 2, rax = cx - A.x, raz = cz - A.z, rbx = cx - B.x, rbz = cz - B.z;
+        const vax = A.vx + A.r * raz, vaz = A.vz - A.r * rax, vbx = B.vx + B.r * rbz, vbz = B.vz - B.r * rbx;
+        const vn = (vax - vbx) * nx + (vaz - vbz) * nz;
+        if (vn >= 0) continue;
+        const armA = raz * nx - rax * nz, armB = rbz * nx - rbx * nz, IA = mA * 1.25, IB = mB * 1.25;
+        const J = -(1 + 0.25) * vn / (1 / mA + 1 / mB + armA * armA / IA + armB * armB / IB);
+        A.vx += J * nx / mA; A.vz += J * nz / mA; A.r += J * armA / IA;
+        const tx = -nz, tz = nx, vt = (vax - vbx) * tx + (vaz - vbz) * tz, f = U.clamp(vt * 0.08, -1.5, 1.5);
+        A.vx -= tx * f * mB / tot; A.vz -= tz * f * mB / tot;
+        const hit = -vn, amt = this.clock < 8 ? 0 : Math.max(0, hit - 4) * 2;
+        if (amt > 0) this.damage(rax, raz, nx, nz, amt, 'car', hit);
+        else if (hit > 1) Sfx.burst(0.07, 380, Math.min(0.3, hit * 0.08), 'lowpass');
+        if (hit > 2) this.my.lastBump = this.clock;
+      }
+    }
+  },
   // ---------- kolize a škody ----------
   collide(dt) {
     const me = this.my, c = me.car, tr = this.cur.tr, objs = RallyTrack.objsNear(tr, c.x, c.z), m = c.s.mass, I = m * 1.25;
@@ -1365,6 +1414,11 @@ const Rally = {
   // ---------- síť ----------
   onNet(d) {
     if (!this.teams || this.mode !== 'stage' || !this.opt || !this.opt.net) { (this.pending = this.pending || []).push(d); return; }
+    if (d.t === 'rready') { this.readySet.add(d.from); return; }
+    if (d.t === 'rgo') {   // převod času startu z hodin hostitele na moje
+      if (this.goAt === null && typeof d.at === 'number') this.goAt = d.at + (Net.hostOff !== undefined ? Net.hostOff : performance.now() / 1000 - d.ts);
+      return;
+    }
     const t = this.teams.find(q => q.id === d.team); if (!t) return;
     if (d.t === 'rs') {
       if (t.car) return;
