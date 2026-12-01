@@ -35,6 +35,16 @@ const PLANES = {
     flapCL: [0, 0.3, 0.6], flapCD: [0, 0.018, 0.05], retract: true, gearCD: 0.016, Vrace: 150, Vmin: 45,
     col: 0x2f5a3a, col2: 0xc8ccd0, look: 'racer',
   },
+  blesk: {
+    name: 'Blesk', cls: 'Nadzvuková stíhačka (proudová)', desc: 'Proudový motor s forsáží: plyn přes 90 % zapálí přídavné spalování. Přes 1 400 km/h, 9 G, výkrut 250°/s. Zatahovací podvozek (G). Brány budou létat kolem tebe.',
+    jet: true, T: 82e3, AB: 135e3, L: 14.2,
+    m: 8500, S: 30, b: 9.4, c: 3.6, P: 0, eta: 0, Vp: 1, CD0: 0.017, e: 0.72,
+    CL0: 0.05, CLa: 3.6, aStall: 0.42, Cm0: 0, Cma: -0.8, Cmq: -12, Cmde: 0.9, de: 0.45,
+    Clb: -0.05, Clp: -0.35, Clr: 0.05, Clda: 0.12, da: 0.3, Cnb: 0.1, Cnr: -0.15, Cndr: 0.06, dr: 0.4, Cnda: -0.01, CYb: -0.6,
+    I: [60000, 70000, 15000], nLim: 9, nMax: 11, rpmIdle: 4000, rpmMax: 13000, cyl: 2, blades: 12, propR: 0,
+    flapCL: [0, 0.25, 0.5], flapCD: [0, 0.02, 0.05], retract: true, gearCD: 0.02, Vrace: 230, Vmin: 75,
+    col: 0x5a6470, col2: 0x2a2e34, look: 'jet',
+  },
 };
 const PLANE_IDS = Object.keys(PLANES);
 const AIR_PAINTS = [null, 0x2a6ad8, 0x1c1c1c, 0xf0f0ea, 0x8a2ad8, 0xff7a1a, 0x18a878];
@@ -48,7 +58,7 @@ class AirPhys {
     this.da = 0; this.de = 0; this.dr = 0; this.steer = 0; this.trim = 0;
     this.n = 1; this.alpha = 0; this.beta = 0; this.V = 0; this.stall = 0; this.onGround = false; this.crashed = null;
     this.gearPts = PlaneModel.gearPts(id); this.comp = [0, 0, 0]; this.wv = [0, 0, 0]; this.cv = [0, 0, 0];
-    const L = id === 'strela' ? 9.8 : 6.7, hb = this.P.b / 2;
+    const L = this.P.L || (id === 'strela' ? 9.8 : 6.7), hb = this.P.b / 2;
     this.hard = [[0, 0, -L / 2 - 0.3, 'nos'], [-hb, id === 'cmelak' ? 1.0 : -0.3, 0, 'křídlo'], [hb, id === 'cmelak' ? 1.0 : -0.3, 0, 'křídlo'], [0, 1.3, L / 2, 'ocas'], [0, -0.7, 0, 'břicho']];
     this.assist = 2; this.torqueK = 0;
     // pracovní vektory (žádné alokace ve smyčce)
@@ -89,13 +99,22 @@ class AirPhys {
     // úhlové rychlosti v pilotních znaménkách: p = výkrut doprava, qr = nos nahoru, r = nos doprava
     const p = -this.w.z, qr = this.w.x, r = -this.w.y;
     // ---- motor a vrtule ----
-    const rpmT = P.rpmIdle + (P.rpmMax - P.rpmIdle) * Math.pow(this.thr, 0.75) + Math.max(0, u) * 4 * (1 - this.thr * 0.6);
-    this.rpm += (Math.min(rpmT, P.rpmMax * 1.08) - this.rpm) * Math.min(1, h / 0.5);
-    const pw = P.P * Math.pow(this.rpm / P.rpmMax, 2.2) * U.clamp(this.thr * 1.05, 0, 1);
-    const thrust = pw * P.eta / Math.max(u, P.Vp) - (1 - this.thr) * qd * 0.0035 * P.S;   // na volnoběh vrtule brzdí
+    let pw = 0, thrust;
+    if (P.jet) {   // proudový motor: turbína se roztáčí pomaleji, nad 90 % plynu zapálí forsáž
+      const rpmT = P.rpmIdle + (P.rpmMax - P.rpmIdle) * this.thr;
+      this.rpm += (rpmT - this.rpm) * Math.min(1, h / 1.1);
+      const nn = U.clamp((this.rpm - P.rpmIdle) / (P.rpmMax - P.rpmIdle), 0, 1);
+      this.ab = this.thr > 0.9 && this.rpm > P.rpmMax * 0.92 ? Math.min(1, (this.ab || 0) + h * 2.5) : Math.max(0, (this.ab || 0) - h * 4);
+      thrust = P.T * (0.04 + 0.96 * Math.pow(nn, 1.6)) + (P.AB - P.T) * this.ab;
+    } else {
+      const rpmT = P.rpmIdle + (P.rpmMax - P.rpmIdle) * Math.pow(this.thr, 0.75) + Math.max(0, u) * 4 * (1 - this.thr * 0.6);
+      this.rpm += (Math.min(rpmT, P.rpmMax * 1.08) - this.rpm) * Math.min(1, h / 0.5);
+      pw = P.P * Math.pow(this.rpm / P.rpmMax, 2.2) * U.clamp(this.thr * 1.05, 0, 1);
+      thrust = pw * P.eta / Math.max(u, P.Vp) - (1 - this.thr) * qd * 0.0035 * P.S;   // na volnoběh vrtule brzdí
+    }
     this.thrust = thrust;
-    // ofukování ocasu vrtulí → kormidla fungují i při pojíždění
-    const qTail = qd + Math.max(0, thrust) * 2.4 / P.S;
+    // ofukování ocasu vrtulí → kormidla fungují i při pojíždění (proudák má jen malou rezervu)
+    const qTail = qd + (P.jet ? 400 : Math.max(0, thrust) * 2.4 / P.S);
     // ---- řízení ----
     const fl = this.flaps, S = P.S;
     // výškovka: s asistencí knipl určuje úhel náběhu (= přetížení, jako „síla na kniplu na 1 G“), bez ní přímo výchylku
@@ -129,7 +148,7 @@ class AirPhys {
     const hAGL = env.agl;
     const ge = hAGL < P.b ? (16 * hAGL / P.b) ** 2 / (1 + (16 * hAGL / P.b) ** 2) : 1;   // přízemní efekt
     const CDi = CL * CL / (Math.PI * AR * P.e) * ge;
-    const CD = P.CD0 + CDi + (P.flapCD[fl] || 0) + P.gearCD * this.gearPos + 1.1 * Math.sin(Math.abs(alpha)) ** 2 * 0.9 + Math.abs(beta) * 0.15;
+    const CD = P.CD0 + CDi + (P.flapCD[fl] || 0) + P.gearCD * this.gearPos + 1.1 * Math.sin(Math.abs(alpha)) ** 2 * 0.9 + Math.abs(beta) * 0.15 + (P.jet ? 0.03 * U.smooth(280, 345, V) : 0);   // vlnový odpor u zvukové bariéry
     const ph = p * P.b / (2 * Vs), qh = qr * P.c / (2 * Vs), rh = r * P.b / (2 * Vs);
     const t = this.tt = (this.tt || 0) + h;
     const drop = st * (0.035 * Math.sin(t * 1.7 + this.seed) + 0.02 * Math.sin(t * 4.3)) * (alpha > 0 ? 1 : -1);
@@ -148,7 +167,7 @@ class AirPhys {
     F.z -= thrust;
     T.set(qd * S * P.c * Cm, -qd * S * P.b * Cn, -qd * S * P.b * Cl);
     // kroutící moment motoru (při realismu): letadlo se točí proti vrtuli, P-faktor táhne nos doleva při velkém úhlu
-    if (this.torqueK) { const om = Math.max(this.rpm, 300) / 60 * Math.PI * 2, lo = 0.25 + 0.75 * (1 - U.smooth(P.Vp * 0.6, P.Vp * 2, u)); T.z += this.torqueK * pw / om * 0.5 * lo; T.y += this.torqueK * Math.max(0, thrust) * alpha * 0.25; }
+    if (this.torqueK && !P.jet) { const om = Math.max(this.rpm, 300) / 60 * Math.PI * 2, lo = 0.25 + 0.75 * (1 - U.smooth(P.Vp * 0.6, P.Vp * 2, u)); T.z += this.torqueK * pw / om * 0.5 * lo; T.y += this.torqueK * Math.max(0, thrust) * alpha * 0.25; }
     // ---- podvozek a kontakty se zemí ----
     this.onGround = false;
     const Fw = this._c.set(0, 0, 0), Tw = this._d.set(0, 0, 0);
@@ -206,7 +225,7 @@ class AirPhys {
       this.comp[i] = Math.min(c.pen, travel);
       // směr valení: osa letadla promítnutá do roviny země (ostruha zatáčí směrovkou)
       fwd.set(0, 0, -1);
-      if (g.tail) fwd.applyAxisAngle(tmp.set(0, 1, 0), -this.steer * (this.V < 15 ? 1 : 0.3));
+      if (g.tail) fwd.applyAxisAngle(tmp.set(0, 1, 0), (g.nose ? 1 : -1) * this.steer * (this.V < 15 ? 1 : 0.3));   // příďové kolo zatáčí opačně než ostruha
       fwd.applyQuaternion(q); fwd.addScaledVector(n, -fwd.dot(n)).normalize();
       s.copy(fwd).cross(n);
       const vl = pv.dot(fwd), vs = pv.dot(s);

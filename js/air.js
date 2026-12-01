@@ -19,11 +19,11 @@ const Air = {
   // odhad maximální rychlosti ve vodorovném letu (tah = odpor)
   vmax(id) {
     const P = PLANES[id];
-    for (let V = 20; V < 260; V += 0.5) {
-      const qd = 0.5 * AIR_RHO * V * V, CL = P.m * AIR_G / (qd * P.S), D = qd * P.S * (P.CD0 + P.gearCD * (P.retract ? 0 : 1) + CL * CL / (Math.PI * P.b * P.b / P.S * P.e));
-      if (P.P * P.eta / Math.max(V, P.Vp) < D) return V;
+    for (let V = P.jet ? this.vstall(id) * 1.2 : 20; V < 500; V += 0.5) {
+      const qd = 0.5 * AIR_RHO * V * V, CL = P.m * AIR_G / (qd * P.S), D = qd * P.S * (P.CD0 + P.gearCD * (P.retract ? 0 : 1) + CL * CL / (Math.PI * P.b * P.b / P.S * P.e) + (P.jet ? 0.03 * U.smooth(280, 345, V) : 0));
+      if ((P.jet ? P.AB : P.P * P.eta / Math.max(V, P.Vp)) < D) return V;
     }
-    return 260;
+    return 500;
   },
   vstall(id) { const P = PLANES[id]; return Math.sqrt(2 * P.m * AIR_G / (AIR_RHO * P.S * (P.CL0 + P.CLa * P.aStall))); },
 
@@ -87,7 +87,7 @@ const Air = {
     let h = '<div class="amHead"><h2>✈ LETECKÉ ZÁVODY</h2><div style="opacity:.85">Brány, pylony a kaňony. Realistický letový model.</div></div><div class="amSide amL">';
     h += '<h3>Letadlo</h3><div class="amCards">' + PLANE_IDS.map(id => {
       const q = PLANES[id], vm = this.vmax(id) * 3.6, vs = this.vstall(id) * 3.6;
-      return `<button class="amCard${sv.plane === id ? ' on' : ''}" data-ap="plane:${id}"><b>${q.name}</b> <span class="amCls">${q.cls}</span><br><span>${q.desc}</span><div class="amSt">⚡ ${Math.round(q.P / 1000 * 1.36)} k · ⚖ ${q.m} kg · ⇢ ${Math.round(vm)} km/h · pád ${Math.round(vs)} km/h · ${q.nMax} G</div></button>`;
+      return `<button class="amCard${sv.plane === id ? ' on' : ''}" data-ap="plane:${id}"><b>${q.name}</b> <span class="amCls">${q.cls}</span><br><span>${q.desc}</span><div class="amSt">${q.jet ? `🔥 ${Math.round(q.AB / 1000)} kN` : `⚡ ${Math.round(q.P / 1000 * 1.36)} k`} · ⚖ ${q.m} kg · ⇢ ${Math.round(vm)} km/h · pád ${Math.round(vs)} km/h · ${q.nMax} G</div></button>`;
     }).join('') + '</div>';
     h += '<h3>Barva</h3><div class="amPaints">' + AIR_PAINTS.map((c, i) => `<button class="amPaint${sv.paint === i ? ' on' : ''}" data-ap="paint:${i}" style="background:#${(c === null ? P.col : c).toString(16).padStart(6, '0')}"></button>`).join('') + '</div>';
     h += '</div><div class="amSide amR">';
@@ -285,7 +285,7 @@ const Air = {
     const yaw = Math.atan2(-tn.x, -tn.z), pitch = Math.asin(U.clamp(tn.y, -1, 1));
     r.q.setFromEuler(this._e1 || (this._e1 = new THREE.Euler(0, 0, 0, 'YXZ')).set(pitch + 0.03, yaw, -a.bank, 'YXZ'));
     r.vel.set(-tn.x * a.v, tn.y * a.v, -tn.z * a.v);
-    r.aiSt = { da: U.clamp((bankT - a.bank) * 0.6, -0.3, 0.3), de: 0.05 + Math.abs(a.bank) * 0.08, dr: 0, flaps: 0, rpm: P.rpmMax * 0.95, gearPos: P.retract ? 0 : 1 };
+    r.aiSt = { da: U.clamp((bankT - a.bank) * 0.6, -0.3, 0.3), de: 0.05 + Math.abs(a.bank) * 0.08, dr: 0, flaps: 0, rpm: P.rpmMax * (P.jet ? 1 : 0.95), gearPos: P.retract ? 0 : 1 };
   },
   heading(c, s) {
     const M = c.M, i = ((Math.floor(s) % M) + M) % M, j = (i + 4) % M, A = c.pts[i], B = c.pts[j];
@@ -836,8 +836,9 @@ const Air = {
     set(s.out.gain, vol * (0.16 + 0.32 * ph.thr) * (cock ? 0.8 : 1));
     set(s.lp.frequency, (300 + 1900 * ph.thr) * (cock ? 0.55 : 1) + P.cyl * 40);
     set(s.o3.frequency, ph.rpm / 60 * P.blades); set(s.pF.frequency, ph.rpm / 60 * P.blades * 2);
-    set(s.pG.gain, vol * (0.04 + 0.1 * ph.thr));
-    const V = ph.V; set(s.wG.gain, Math.min(0.5, (V / 110) ** 2 * 0.28) * (cock ? 0.7 : 1) + ph.stall * 0.12); set(s.wF.frequency, 260 + V * 7);
+    set(s.pG.gain, vol * (P.jet ? 0.02 + 0.035 * ph.thr : 0.04 + 0.1 * ph.thr));
+    const V = ph.V, ab = P.jet ? ph.ab || 0 : 0;   // forsáž = hluboký řev
+    set(s.wG.gain, Math.min(0.5, (V / 110) ** 2 * 0.28) * (cock ? 0.7 : 1) + ph.stall * 0.12 + ab * vol * 0.4); set(s.wF.frequency, ab > 0.2 ? 180 + V * 1.5 : 260 + Math.min(V, 200) * 7);
     const stallW = !ph.onGround && (ph.alpha > P.aStall - 0.03 || ph.stall > 0.2) && V > 8;
     set(s.sG.gain, stallW ? 0.05 : 0, 0.02);
     set(s.rG.gain, ph.onGround ? Math.min(0.35, V / 30 * 0.3) : 0);

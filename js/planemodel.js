@@ -137,6 +137,19 @@ const PlaneModel = {
       vs: { y: 0.3, h: 1.05, z: 2.45, rc: 1.12, tc: 0.55, sweep: 0.5, t: 0.1, cut: 0.5 },
       spin: { r: 0.18, len: 0.4, z: -3.3 }, gearPants: true,
     };
+    if (id === 'blesk') return {
+      L: 14.2, eye: [0, 0.98, -2.7], N: 16,
+      fuse: [
+        { z: -7.2, w: 0.04, h: 0.04, y: 0.0, n: 2 }, { z: -6.7, w: 0.3, h: 0.3, y: 0.02, n: 2 }, { z: -5.7, w: 0.66, h: 0.68, y: 0.05, n: 2.1 },
+        { z: -4.5, w: 0.92, h: 0.98, y: 0.1, n: 2.3 }, { z: -3.3, w: 1.08, h: 1.2, y: 0.14, n: 2.5 }, { z: -2.0, w: 1.5, h: 1.24, y: 0.1, n: 2.8 },
+        { z: -0.5, w: 2.0, h: 1.2, y: 0.05, n: 3.2 }, { z: 1.5, w: 2.0, h: 1.15, y: 0.05, n: 3.2 }, { z: 3.5, w: 1.7, h: 1.05, y: 0.05, n: 2.9 },
+        { z: 5.5, w: 1.3, h: 0.95, y: 0.05, n: 2.5 }, { z: 6.6, w: 1.08, h: 0.88, y: 0.05, n: 2.2 }, { z: 7.0, w: 1.0, h: 0.84, y: 0.05, n: 2.1 }],
+      canopy: { z0: -4.1, z1: -0.9, w: 0.8, h: 0.62, y: 0.66 },
+      wing: { y: -0.18, half: 4.7, z: -1.0, rc: 5.0, tc: 1.0, sweep: 2.8, dih: -0.03, t: 0.05, m: 0, flaps: [0.12, 0.45], ail: [0.5, 0.95], tip: 'square' },
+      hs: { y: 0.0, half: 2.4, z: 4.7, rc: 2.0, tc: 0.8, sweep: 1.2, t: 0.05, cut: 0.7 },
+      vs: { y: 0.5, h: 2.4, z: 3.8, rc: 2.8, tc: 1.0, sweep: 1.8, t: 0.05, cut: 0.7 },
+      spin: { r: 0.01, len: 0.01, z: -7.2 }, gearPants: false, jet: true,
+    };
     return {
       L: 9.8, eye: [0, 1.0, 0.6], N: 16,
       fuse: [
@@ -175,6 +188,18 @@ const PlaneModel = {
       // paprsky „slunce“ na křídle
       wing: (x, y, z) => { const a = Math.atan2(z + 0.5, Math.abs(x) + 0.2); return Math.floor((a + 2) * 4.5) % 2 ? main : 0xf2f2ee; },
       tail: (x, y, z) => (Math.floor((y + z) * 3) % 2 ? main : 0xf2f2ee), surf: () => main,
+    };
+    if (id === 'blesk') return {
+      fuse: (x, y, z) => {
+        if (z < -6.2) return 0x2a2a2a;                                                             // tmavý radom
+        if (z > -4.1 && z < -3.3 && y > 0.45) return 0x24364a;                                     // čelní štítek
+        if (y < -0.3) return lighten(sec, 0.15);                                                   // světlejší břicho
+        if (Math.abs(x) > 0.5 && Math.abs(z + 1.6) < 0.5 && y > -0.2 && y < 0.35) return 0x141414;  // sací otvory
+        if (Math.sin(z * 0.9 + x * 2.1) > 0.82 && y > 0) return lighten(main, 0.18);               // maskovací skvrny
+        return main;
+      },
+      wing: (x, y, z) => (Math.abs(x) > 4.2 ? 0xd8202a : Math.sin(z * 0.9 + x * 1.7) > 0.8 ? lighten(main, 0.18) : main),
+      tail: (x, y, z) => (y > 2.3 ? 0xd8202a : main), surf: () => main,
     };
     return {
       fuse: (x, y, z) => {
@@ -222,7 +247,7 @@ const PlaneModel = {
       const half = secs.map(r => r.map(v => { const w = v.clone(); if (w.y < c.y) w.y = c.y; return w; }));
       o.glass = add(this.skin(half, null, true, true), M.glass); o.glass.castShadow = false;
       // rám kabiny
-      for (const zz of [c.z0 + (c.z1 - c.z0) * 0.3, c.z0 + (c.z1 - c.z0) * 0.72]) {
+      for (const zz of S.jet ? [c.z0 + (c.z1 - c.z0) * 0.1, c.z1 - 0.2] : [c.z0 + (c.z1 - c.z0) * 0.3, c.z0 + (c.z1 - c.z0) * 0.72]) {   // stíhačka: jen rám čelního skla a zadní oblouk
         const fr = new THREE.Mesh(new THREE.TorusGeometry(c.w * 0.47, 0.025, 4, 14, Math.PI), M.dark); fr.position.set(0, c.y, zz); fr.scale.set(1, c.h / c.w * 1.85, 1); body.add(fr);
       }
     } else {
@@ -292,6 +317,27 @@ const PlaneModel = {
     // natočení kolem svislého pantu: vnitřní skupina má osu y podél pantu → rotation.y
     // --- vrtule: kužel + kroucené listy + kotouč ---
     const sp = S.spin, prop = new THREE.Group(); prop.position.set(0, S.fuse[0].y, sp.z); body.add(prop); o.prop = prop;
+    if (S.jet) {   // proudák: místo vrtule tryska s plamenem forsáže, sací otvory a pitot v nose
+      o.blades = new THREE.Group(); prop.add(o.blades);
+      o.disc = new THREE.Mesh(new THREE.CircleGeometry(0.01, 3), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 })); o.disc.visible = false; prop.add(o.disc);
+      const nz = S.fuse[S.fuse.length - 1].z;
+      const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.44, 0.7, 16, 1, true), new THREE.MeshPhongMaterial({ color: 0x3a3a3e, flatShading: true, side: THREE.DoubleSide, shininess: 60 }));
+      noz.rotation.x = Math.PI / 2; noz.position.set(0, 0.05, nz + 0.3); body.add(noz);
+      const hot = new THREE.Mesh(new THREE.CircleGeometry(0.43, 16), new THREE.MeshBasicMaterial({ color: 0xff6a20 })); hot.position.set(0, 0.05, nz + 0.05); body.add(hot); o.hot = hot;
+      const flame = (r, len, col, op) => {
+        const g = new THREE.ConeGeometry(r, len, 14, 1, true); g.translate(0, -len / 2, 0); g.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        m.position.set(0, 0.05, nz + 0.55); body.add(m); return m;
+      };
+      o.ab = flame(0.42, 4.5, 0xff7a2a, 0.7); o.abCore = flame(0.24, 2.8, 0x8ac8ff, 0.85);
+      o.abRings = []; for (let k = 0; k < 4; k++) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.3 - k * 0.04, 12), new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); d.position.set(0, 0.05, nz + 1.2 + k * 0.9); body.add(d); o.abRings.push(d); }
+      for (const s of [-1, 1]) {
+        add(this.fuse([{ z: -2.6, w: 0.55, h: 0.75, y: 0.0, n: 3, x: s * 0.95 }, { z: -1.2, w: 0.7, h: 0.85, y: 0.0, n: 3, x: s * 0.95 }, { z: 0.8, w: 0.55, h: 0.7, y: 0.0, n: 2.8, x: s * 0.8 }], 12, () => LV.fuse(s, 0.6, 0)), M.paint);
+        const mouth = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), M.dark); mouth.position.set(s * 0.95, 0, -2.62); mouth.rotation.y = Math.PI; body.add(mouth);
+      }
+      const pit = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 1.0, 5), M.metal); pit.rotation.x = Math.PI / 2; pit.position.set(0, 0.0, -7.6); body.add(pit);
+      for (const s of [-1, 1]) { const ms = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.6, 8), M.metal); ms.rotation.x = Math.PI / 2; ms.position.set(s * 4.75, -0.18, 2.4); body.add(ms); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.4, 8), M.dark); tip.rotation.x = -Math.PI / 2; tip.position.set(s * 4.75, -0.18, 0.9); body.add(tip); }
+    } else {
     const spPts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; spPts.push(new THREE.Vector2(sp.r * Math.sin(u * Math.PI / 2) ** 0.8, -sp.len * (1 - u))); }
     const spg = new THREE.LatheGeometry(spPts.reverse(), 16); spg.rotateX(Math.PI / 2);
     const spM = new THREE.MeshPhongMaterial({ color: id === 'sokol' ? 0xf2f2ee : id === 'strela' ? 0xd8d8d8 : 0x222222, shininess: 90, specular: 0x777777 });
@@ -309,25 +355,26 @@ const PlaneModel = {
     for (let i = 0; i < P.blades; i++) { const m = new THREE.Mesh(blade, M.paint); m.rotation.z = i * Math.PI * 2 / P.blades; m.castShadow = true; o.blades.add(m); }
     o.disc = new THREE.Mesh(new THREE.CircleGeometry(R, 32), new THREE.MeshBasicMaterial({ color: 0x202020, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
     o.disc.position.z = -0.02; prop.add(o.disc);
+    }
     // --- detaily motoru ---
     if (id === 'strela') {
       for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const e = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.22, 6), M.dark); e.rotation.z = s * Math.PI / 2; e.position.set(s * 0.69, 0.32, -3.9 + i * 0.36); body.add(e); }
       // chladič pod trupem
       add(this.fuse([{ z: -0.3, w: 0.3, h: 0.1, y: -0.82, n: 2 }, { z: 0.4, w: 0.9, h: 0.5, y: -0.86, n: 2.6, flatB: 0.9 }, { z: 1.6, w: 0.9, h: 0.55, y: -0.82, n: 2.6, flatB: 0.9 }, { z: 2.3, w: 0.7, h: 0.3, y: -0.7, n: 2.4 }], 12, () => LV.fuse(0, -0.5, 0)), M.paint);
       const mouth = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.4), M.dark); mouth.position.set(0, -0.9, 0.39); mouth.rotation.y = Math.PI; body.add(mouth);
-    } else {
+    } else if (!S.jet) {
       const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.4, 8), M.metal); ex.rotation.x = Math.PI / 2 - 0.4; ex.position.set(0.25, -0.45, -2.5); body.add(ex);
       const ex2 = ex.clone(); ex2.position.x = -0.25; body.add(ex2);
     }
     // pitotka, anténa
-    const pit = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 4), M.metal); pit.rotation.x = Math.PI / 2; pit.position.set(-hw * 0.62, wShape(0.62).y - 0.08, wShape(0.62).le - 0.15); body.add(pit);
+    const pit = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 4), M.metal); pit.rotation.x = Math.PI / 2; if (S.jet) pit.visible = false; pit.position.set(-hw * 0.62, wShape(0.62).y - 0.08, wShape(0.62).le - 0.15); body.add(pit);
     const ant = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.35, 0.12), M.dark); ant.position.set(0, S.fuse[6].y + S.fuse[6].h / 2 + 0.15, S.fuse[6].z + 0.4); ant.rotation.x = 0.35; body.add(ant);
     // --- podvozek (stejné body jako fyzika) ---
     const G = this.gearPts(id); o.gearPts = G;
     for (const g of G) {
       const grp = new THREE.Group(); grp.position.set(g.p[0], g.p[1] + g.r, g.p[2]); body.add(grp);
-      const top = g.tail ? 0.42 : (P.look === 'high' ? -0.2 : W.y + 0.05) - (g.p[1] + g.r);
-      const lean = g.tail ? 0 : (P.look === 'racer' ? 0.0 : -Math.sign(g.p[0]) * 0.32);
+      const top = g.nose ? -0.3 - (g.p[1] + g.r) : g.tail ? 0.42 : (P.look === 'high' ? -0.2 : W.y + 0.05) - (g.p[1] + g.r);
+      const lean = g.tail ? 0 : (P.look === 'racer' || P.look === 'jet' ? 0.0 : -Math.sign(g.p[0]) * 0.32);
       const st = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, top / Math.cos(lean), 6), M.metal);
       st.position.set(-Math.tan(lean) * top / 2 * -1 * 0 + Math.sin(lean) * top / 2 * -1, top / 2, 0); st.rotation.z = lean; grp.add(st);
       const wg = new THREE.CylinderGeometry(g.r, g.r, g.r * 0.62, 18); wg.rotateZ(Math.PI / 2);
@@ -357,7 +404,7 @@ const PlaneModel = {
     // interiér (deska s budíky, knipl, plyn, ruce…) staví AirCockpit.build až při prvním pohledu z kokpitu
     // slití statických dílů do jednoho meshe na skupinu (méně draw callů – letadel bývá v závodě hodně)
     o.vmat = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 55, specular: 0x303030 });
-    const keep = new Set([o.glass, o.torso, o.deck]);
+    const keep = new Set([o.glass, o.torso, o.deck, o.hot]);
     this.merge(body, o.vmat, keep);
     for (const G of o.gear) { this.merge(G.grp, o.vmat, keep); this.merge(G.wh, o.vmat, keep); }
     this.merge(o.blades, o.vmat, keep); this.merge(o.head, o.vmat, keep);
@@ -387,6 +434,7 @@ const PlaneModel = {
   gearPts(id) {
     const P = PLANES[id];
     if (P.look === 'high') return [{ p: [-0.95, -1.45, -1.05], r: 0.24 }, { p: [0.95, -1.45, -1.05], r: 0.24 }, { p: [0, -0.62, 3.6], r: 0.1, tail: true }];
+    if (P.look === 'jet') return [{ p: [-1.45, -1.6, 0.9], r: 0.34 }, { p: [1.45, -1.6, 0.9], r: 0.34 }, { p: [0, -1.6, -4.6], r: 0.24, tail: true, nose: true }];
     if (P.look === 'low') return [{ p: [-0.9, -1.28, -1.0], r: 0.22 }, { p: [0.9, -1.28, -1.0], r: 0.22 }, { p: [0, -0.55, 3.3], r: 0.09, tail: true }];
     return [{ p: [-1.75, -1.75, -0.7], r: 0.36 }, { p: [1.75, -1.75, -0.7], r: 0.36 }, { p: [0, -0.8, 4.4], r: 0.14, tail: true }];
   },
@@ -400,6 +448,13 @@ const PlaneModel = {
     const w = st.rpm / 60 * Math.PI * 2;
     o.blades.rotation.z += w * dt * (st.rpm > 1500 ? 0.07 : 1);   // stroboskop: rychlé otáčky = pomalé listy + kotouč
     o.disc.material.opacity = U.clamp((st.rpm - 500) / 1500, 0, 1) * 0.22;
+    if (o.ab) {   // forsáž: plamen, šokové kroužky, žhavá tryska
+      const ab = st.ab !== undefined ? st.ab : U.smooth(0.93, 0.99, st.rpm / P.rpmMax), dry = U.clamp((st.rpm - P.rpmIdle) / (P.rpmMax - P.rpmIdle), 0, 1), fl = 0.85 + Math.random() * 0.3;
+      o.ab.visible = ab > 0.03; o.ab.scale.set(0.6 + ab * 0.4, 0.6 + ab * 0.4, ab * fl);
+      o.abCore.visible = dry > 0.05 || ab > 0.03; o.abCore.scale.set(1, 1, (0.15 + dry * 0.35 + ab * 0.8) * fl);
+      o.abRings.forEach((d, k) => { d.visible = ab > 0.5; d.material.opacity = (ab - 0.5) * 1.2 * (1 - k * 0.2); });
+      o.hot.material.color.setRGB(0.6 + dry * 0.4, 0.2 + dry * 0.3 + ab * 0.3, 0.08 + ab * 0.6);
+    }
     const gUp = st.gearPos === undefined ? 0 : 1 - st.gearPos;
     o.gear.forEach((G, i) => {
       const comp = st.comp ? st.comp[i] || 0 : 0;
@@ -407,7 +462,7 @@ const PlaneModel = {
       G.wh.rotation.x += (st.wv ? st.wv[i] || 0 : 0) * dt;
       G.grp.visible = gUp < 0.98;
       G.grp.rotation.x = P.retract ? -gUp * 1.5 : 0;
-      if (G.g.tail) G.grp.rotation.y = -st.steer || 0;
+      if (G.g.tail) G.grp.rotation.y = (G.g.nose ? 1 : -1) * (st.steer || 0);
     });
   },
 };
