@@ -147,7 +147,7 @@ const Dealer = {
 
   // ---------- showroom ----------
   open() {
-    this.active = true; this.prev = this.sel(); this.selAtOpen = this.sel();
+    this.active = true; this.prev = this.sel(); this.selAtOpen = this.sel(); this.skinAtOpen = this.skinSel();
     Sfx.init();
     if (!Rally.sv) Rally.load(); if (!Drag.sv) Drag.load();
     $('menu').style.display = 'none'; $('dealer').style.display = 'block';
@@ -155,9 +155,9 @@ const Dealer = {
     this.show(this.prev); this.render();
   },
   close() {
-    this.active = false; $('dealer').style.display = 'none'; $('menu').style.display = 'flex';
+    this.active = false; this.prevSkin = null; $('dealer').style.display = 'none'; $('menu').style.display = 'flex';
     // jiné auto → v HRÁT SÁM ho najdeš ve stodole (svět v menu se postaví znovu s novým autem)
-    if (this.sel() !== this.selAtOpen && !Game.playing && !Net.active) Game.buildWorld(Math.floor(Math.random() * 1e6));
+    if ((this.sel() !== this.selAtOpen || this.skinSel() !== this.skinAtOpen) && !Game.playing && !Net.active) Game.buildWorld(Math.floor(Math.random() * 1e6));
   },
   build() {
     const sc = this.sc = new THREE.Scene();
@@ -188,7 +188,7 @@ const Dealer = {
     this.prev = id;
     if (this.parts) { this.turn.remove(this.parts.root); for (const m of this.parts.mirrors || []) m.rt.dispose(); }
     const c = this.car(id);
-    this.parts = CarModel.build(c.paint, id);
+    this.parts = CarModel.build(c.paint, id, this.prevSkin || this.skinSel());
     this.parts.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
     this.turn.add(this.parts.root);
   },
@@ -199,7 +199,10 @@ const Dealer = {
     let h = `<h3>${c.n}</h3><div style="font-size:14px;opacity:.9;margin-bottom:8px">${c.d}</div>`;
     h += `<div class="gEst" style="font-size:13px">Jezdí a funguje úplně stejně jako stará kára (díly, opravy, tuning) – liší se jen tvarem a vzhledem.</div>`;
     $('dlInfo').innerHTML = h;
-    let l = '<h3>Auta na prodej</h3>';
+    const tab = this.tab || 'cars';
+    let l = `<div class="dlTabs"><button data-dtab="cars" class="${tab === 'cars' ? 'on' : ''}">🚗 Auta</button><button data-dtab="skins" class="${tab === 'skins' ? 'on' : ''}">🎨 Polepy (${SKINS.length})</button></div>`;
+    if (tab === 'skins') { $('dlList').innerHTML = l + this.renderSkins() + '<div style="font-size:12px;opacity:.7;margin-top:8px">Klikni na polep = vyzkoušet na autě. Barvu laku pod polepem mění sprej (Odysea) nebo lak v rally/dragu.</div>'; return; }
+    l += '<h3>Auta na prodej</h3>';
     for (const q of DEALER_CARS) {
       const own = s.own.includes(q.id), on = this.sel() === q.id, open = this.unlocked(q), view = this.prev === q.id;
       const reqs = q.req.map(([k, v]) => { const R = DEALER_REQ[k], hv = R.have(), ok = hv >= v; return `<i style="color:${ok ? '#8fd36b' : '#ffb08a'}">${ok ? '✔' : '✘'} ${R.n(v)}${ok ? '' : ` (máš ${R.fmt(hv)})`}</i>`; }).join('');
@@ -213,6 +216,11 @@ const Dealer = {
   click(e) {
     if (e.target.id === 'dlBack') { this.close(); return; }
     const bt = e.target.closest('button'), row = e.target.closest('[data-dview]');
+    const kv = e.target.closest('[data-kview]');
+    if (bt && bt.dataset.dtab) { this.tab = bt.dataset.dtab; this.prevSkin = null; this.show(this.prev); this.render(); return; }
+    if (bt && bt.dataset.kbuy) { if (this.buySkin(bt.dataset.kbuy)) { Sfx.coin && Sfx.coin(); this.prevSkin = null; this.show(this.prev); } this.render(); return; }
+    if (bt && bt.dataset.ksel) { this.sv().skin = bt.dataset.ksel; this.store(); this.prevSkin = null; Sfx.click && Sfx.click(); this.show(this.prev); this.render(); return; }
+    if (kv) { this.prevSkin = kv.dataset.kview; this.show(this.prev); this.render(); return; }
     if (bt && bt.dataset.dbuy) { if (this.buy(bt.dataset.dbuy)) { Sfx.coin && Sfx.coin(); Game.msg && Game.msg(`Koupil sis ${this.car(bt.dataset.dbuy).n}!`, 'good'); this.show(bt.dataset.dbuy); } }
     else if (bt && bt.dataset.dsel) { this.sv().sel = bt.dataset.dsel; this.store(); Sfx.click && Sfx.click(); this.show(bt.dataset.dsel); }
     else if (row && row.dataset.dview !== this.prev) this.show(row.dataset.dview);

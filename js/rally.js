@@ -88,7 +88,7 @@ const Rally = {
     return { hp: e.hp, red: e.red, boost: t.boost, lag: t.lag, als: !!t.als, ratios: g.ratios, final: g.final, shift: g.shift, mass: w.mass + extraKg, brake: b.brake,
       land: s.land * (sv.ex.skid ? 0.5 : 1), springK: s.k || 1, tire: { c: ti.c, tier: ti.tier * s.grip }, tireName: ti.n, lc: !!this.part('launch', sv).lc, bull: sv.cosm.front === 'bullbar', aero: sv.cosm.rear === 'wing' ? 0.06 : 0, auto: !!sv.auto };
   },
-  look(sv) { sv = sv || this.sv; return { body: Dealer.sel(), paint: sv.paint, cosm: Object.assign({}, sv.cosm), ex: Object.assign({}, sv.ex), num: sv.num }; },
+  look(sv) { sv = sv || this.sv; return { body: Dealer.sel(), skin: Dealer.skinSel(), paint: sv.paint, cosm: Object.assign({}, sv.cosm), ex: Object.assign({}, sv.ex), num: sv.num }; },
   gripOn(st, surf) { return RALLY_SURF[surf].mu * RALLY_COMPOUND[st.tire.c][surf] * st.tire.tier; },
   stageGrip(st, stage) { let a = 0, n = 0; for (const [k, w] of Object.entries(stage.mix)) { a += this.gripOn(st, k) / RALLY_SURF[k].mu * w; n += w; } return a / n; },
   fmt(t) { if (t === undefined || t === null || !isFinite(t)) return '—'; const m = Math.floor(t / 60); return `${m}:${(t - m * 60).toFixed(2).padStart(5, '0')}`; },
@@ -146,7 +146,7 @@ const Rally = {
   },
   // model auta s rally doplňky
   makeCar(lk) {
-    const p = CarModel.build(lk.paint, lk.body);
+    const p = CarModel.build(lk.paint, lk.body, typeof lk.skin === 'string' && SKINS.some(s => s.id === lk.skin) ? lk.skin : null);
     p.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
     let rim = null;
     for (const [slot, kind] of Object.entries(lk.cosm || {})) { if (!kind || !COSM[kind]) continue; CarModel.applyCosm(p, slot, kind, { col: 0xf0f0f0 }); if (COSM[kind].rim) rim = COSM[kind].rim; }

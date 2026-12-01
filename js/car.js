@@ -6,7 +6,7 @@ class Car {
   constructor(scene) {
     this.scene = scene;
     const dc = Dealer.car(Dealer.sel());   // auto z autosalonu (jen jiný vzhled, jezdí stejně)
-    this.parts = CarModel.build(dc.paint, dc.id);
+    this.parts = CarModel.build(dc.paint, dc.id, Dealer.skinSel());
     scene.add(this.parts.root);
     this.handsRig = Hands.carRig(this.parts);
     this.shiftAnim = 0;
@@ -72,7 +72,7 @@ class Car {
     if (slot === 'rims') this.tires.forEach((t, i) => this.setTire(i, t));
     return old;
   }
-  setPaint(hex) { this.paint = hex; this.parts.paintMat.color.setHex(hex); }
+  setPaint(hex) { this.paint = hex; if (this.parts.skin && this.parts.skin !== 'none') Dealer.skinApply(this.parts, this.parts.skin, hex); else this.parts.paintMat.color.setHex(hex); }
   tireGrip(i) { const t = this.tires[i]; return PARTS.tire.stat[t.tier] * (t.cond > 0 ? 0.75 + 0.25 * t.cond / 100 : 0.45); }
   missing() { return BAY_SLOTS.filter(k => PARTS[k].req && !this.slots[k]).map(k => PARTS[k].name); }
   toggleHood() { this.hoodOpen = !this.hoodOpen; Sfx.click(); }

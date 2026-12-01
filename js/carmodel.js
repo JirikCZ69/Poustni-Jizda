@@ -63,7 +63,7 @@ const CarModel = {
     return this._spr;
   },
 
-  build(paint, body) {
+  build(paint, body, skin) {
     const root = new THREE.Group();
     const parts = { root, wheels: [], steerPivots: [], debris: [], slots: {}, ghosts: {} };
     const P = U.mat(paint); parts.paintMat = P; parts.cosm = {}; parts.cabin = [];   // cabin = prosklená nástavba (autosalon ji může vyměnit za jiný tvar)
@@ -263,6 +263,7 @@ const CarModel = {
     parts.hbLever = new THREE.Group(); parts.hbLever.position.set(0.02, 0.64, -0.32); root.add(parts.hbLever);
     const hl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.28), U.mat(0x222222)); hl.position.z = 0.13; parts.hbLever.add(hl);
     if (body && typeof Dealer !== 'undefined') Dealer.kit(parts, body, P);   // vzhled auta z autosalonu
+    if (skin && skin !== 'none' && typeof Dealer !== 'undefined' && Dealer.skinApply) Dealer.skinApply(parts, skin, paint);   // polep
     root.traverse(o => { if (!o.userData.zone) o.userData.zone = 'body'; });
 
     // --- sloty dílů + "duchové" prázdných míst ---

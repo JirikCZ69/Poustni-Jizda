@@ -308,12 +308,12 @@ const Drag = {
   refreshCar() {
     if (this.gParts) { this.gTurn.remove(this.gParts.root); this.dispose(this.gParts); }
     const P = this.P(), sbb = this.sb ? this.sbBuild() : null, b = sbb ? sbb.b : this.eqBuild(P);
-    this.gParts = this.makeCarModel(P.paint, P.cosm, Object.assign(this.vis(b), { body: this.sb ? null : Dealer.sel() }));
+    this.gParts = this.makeCarModel(P.paint, P.cosm, Object.assign(this.vis(b), { body: this.sb ? null : Dealer.sel(), skin: this.sb ? null : Dealer.skinSel() }));
     this.gTurn.add(this.gParts.root);
     this.gStats = sbb ? sbb.st : this.stats(b); this.gEst = this.estimate(this.gStats);
   },
   makeCarModel(paint, cosm, vis) {
-    const p = CarModel.build(paint, vis && vis.body);
+    const p = CarModel.build(paint, vis && vis.body, vis && typeof vis.skin === 'string' && SKINS.some(s => s.id === vis.skin) ? vis.skin : null);
     p.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
     let rim = null;
     for (const [slot, kind] of Object.entries(cosm || {})) { if (!kind || !COSM[kind]) continue; CarModel.applyCosm(p, slot, kind, { col: 0xf0f0f0 }); if (COSM[kind].rim) rim = COSM[kind].rim; }
@@ -506,7 +506,7 @@ const Drag = {
   myBuild() {
     if (this.sb) { const { b, st } = this.sbBuild(); if (st.lc) st.lcR = this.estimate(st).lr; return { stats: st, vis: this.vis(b), paint: this.sbv.paint, cosm: Object.assign({}, this.sbv.cosm) }; }
     const b = this.eqBuild(this.sv), st = this.stats(b); if (st.lc) st.lcR = this.estimate(st).lr;
-    return { stats: st, vis: Object.assign(this.vis(b), { body: Dealer.sel() }), paint: this.sv.paint, cosm: Object.assign({}, this.sv.cosm) }; },
+    return { stats: st, vis: Object.assign(this.vis(b), { body: Dealer.sel(), skin: Dealer.skinSel() }), paint: this.sv.paint, cosm: Object.assign({}, this.sv.cosm) }; },
   startAI(i) {
     const r = RIVALS[i], b = this.rivalBuild(r);
     const mine = this.myBuild();
