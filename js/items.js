@@ -114,9 +114,10 @@ const Items = {
       hp: Math.round(torque * I.tq * 0.68) };
   },
   rollTier(km, rand, bonus) {
-    const w = [Math.max(1, 26 - km * 2.5), 48, 9 + km * 3, Math.max(0.5, km * 1.8 - 2), Math.max(0, km * 0.9 - 4)];
+    const w = [Math.max(1, 26 - km * 2.5), 48, 10 + km * 3.2, Math.max(1, km * 2 - 1), Math.max(0.15, km * 1.0 - 3)];
     let t = U.pickWeighted(rand(), w.map((x, i) => [i, x]));
     if (bonus && rand() < bonus) t = Math.min(4, t + 1);
+    if (typeof Odysea !== 'undefined' && Odysea.has('mrchozrout') && Math.random() < 0.3) t = Math.min(4, t + 1);   // Math.random: svět musí být v koopu stejný
     return t;
   },
   rollEngine(km, rand) {
@@ -127,17 +128,17 @@ const Items = {
   },
   rollLoot(type, km, rand) {
     const tables = {
-      house: [['canister', 3], ['oil', 3], ['coolant', 3], ['medkit', 3], ['repairkit', 1.5], ['plugs', 2], ['airfilter', 2.5], ['belt', 1.5], ['tire', 0.8], ['battery', 1], ['fuelpump', 0.8],
+      house: [['canister', 3], ['oil', 3], ['coolant', 3], ['medkit', 3], ['energy', 1.6], ['tirekit', 1.2], ['defib', 0.12], ['repairkit', 1.5], ['plugs', 2], ['airfilter', 2.5], ['belt', 1.5], ['tire', 0.8], ['battery', 1], ['fuelpump', 0.8],
         ['engine', 0.6], ['gearbox', 0.3], ['spray', 1.2], ['cosm', 0.6],
         ['w_boxer', 0.6], ['w_bat', 0.7], ['w_machete', 0.5], ['w_pistol', 0.7], ['w_shotgun', 1.0], ['w_sniper', 0.25], ['ammo_pistol', 1.2], ['ammo_shotgun', 1.1], ['ammo_rifle', 0.5]],
       garage: [['engine', 2.6], ['gearbox', 1.6], ['starter', 2], ['alternator', 2], ['plugs', 2], ['carb', 2], ['fuelpump', 2], ['radiator', 1.5], ['belt', 2], ['airfilter', 1.5],
-        ['battery', 1.5], ['tire', 2], ['tank', 1], ['repairkit', 2], ['oil', 1.5], ['spray', 1.6], ['cosm', 2.2],
+        ['battery', 1.5], ['tire', 2], ['tank', 1], ['repairkit', 2], ['tirekit', 1.6], ['defib', 0.1], ['oil', 1.5], ['spray', 1.6], ['cosm', 2.2],
         ['w_machete', 0.5], ['w_shotgun', 0.8], ['w_sniper', 0.35], ['w_smg', 0.25], ['ammo_rifle', 0.8], ['ammo_pistol', 0.8], ['ammo_shotgun', 0.6]],
-      pumpa: [['canister', 6], ['oil', 3], ['coolant', 2.5], ['airfilter', 1.5], ['tire', 0.8], ['repairkit', 1], ['belt', 1], ['engine', 0.5], ['spray', 1.8], ['cosm', 1],
+      pumpa: [['canister', 6], ['oil', 3], ['coolant', 2.5], ['energy', 2.5], ['tirekit', 1.5], ['airfilter', 1.5], ['tire', 0.8], ['repairkit', 1], ['belt', 1], ['engine', 0.5], ['spray', 1.8], ['cosm', 1],
         ['ammo_pistol', 1], ['ammo_shotgun', 1], ['w_pistol', 0.4], ['w_shotgun', 0.5]],
-      motel: [['medkit', 3], ['canister', 2], ['ammo_pistol', 2], ['ammo_shotgun', 1.4], ['w_pistol', 0.7], ['w_bat', 0.6], ['w_boxer', 0.6], ['w_shotgun', 0.9], ['repairkit', 1.2],
+      motel: [['medkit', 3], ['canister', 2], ['energy', 1.5], ['defib', 0.25], ['ammo_pistol', 2], ['ammo_shotgun', 1.4], ['w_pistol', 0.7], ['w_bat', 0.6], ['w_boxer', 0.6], ['w_shotgun', 0.9], ['repairkit', 1.2],
         ['oil', 1], ['plugs', 1], ['airfilter', 1], ['battery', 0.6], ['coolant', 1], ['spray', 0.8], ['cosm', 0.5], ['engine', 0.4]],
-      vrakoviste: [['tire', 2.5], ['starter', 1.5], ['alternator', 1.5], ['carb', 1.5], ['fuelpump', 1.5], ['radiator', 1.5], ['battery', 1.5], ['engine', 2.2], ['gearbox', 1.4], ['tank', 1], ['belt', 1],
+      vrakoviste: [['tire', 2.5], ['tirekit', 1.5], ['starter', 1.5], ['alternator', 1.5], ['carb', 1.5], ['fuelpump', 1.5], ['radiator', 1.5], ['battery', 1.5], ['engine', 2.2], ['gearbox', 1.4], ['tank', 1], ['belt', 1],
         ['cosm', 1.4], ['spray', 0.6], ['w_bat', 0.6], ['w_shotgun', 0.4], ['ammo_rifle', 0.6]],
     };
     for (const k in tables) tables[k] = tables[k].filter(([t]) => !(t in WEAPON_GATE) || km >= WEAPON_GATE[t]);
@@ -195,6 +196,7 @@ const Items = {
     if (it.type.startsWith('w_')) return '#ff8a5a';
     if (it.type.startsWith('c_')) return '#7af0ff';
     if (it.type === 'spray') return '#' + SPRAYS[it.data.col][1].toString(16).padStart(6, '0');
+    if (it.type === 'defib') return '#ffe14a';
     return AMMO[it.type] ? '#e8d070' : '#ffd28a';
   },
   value(it) {
@@ -347,6 +349,11 @@ const Items = {
       case 'oil': box(0.18, 0.28, 0.1, 0, 0.14, 0, 0xe0b020); cyl(0.03, 0.05, 0.04, 0.31, 0, 0x222222); break;
       case 'coolant': box(0.22, 0.3, 0.14, 0, 0.15, 0, 0x2fa8c8); cyl(0.035, 0.05, 0.05, 0.33, 0, 0xffffff); break;
       case 'repairkit': box(0.46, 0.2, 0.28, 0, 0.1, 0, 0xe0711c); box(0.18, 0.04, 0.04, 0, 0.23, 0, 0x333333); break;
+      case 'defib': box(0.36, 0.2, 0.26, 0, 0.1, 0, 0xffd21a); box(0.3, 0.02, 0.2, 0, 0.21, 0, 0x2a2a2a); box(0.07, 0.03, 0.03, 0, 0.215, 0.05, 0xd02a2a);
+        for (const sx of [-0.1, 0.1]) { box(0.06, 0.05, 0.08, sx, 0.24, -0.06, 0x1a1a1a); cyl(0.012, 0.12, sx, 0.19, -0.13, 0xd02a2a, Math.PI / 2); }
+        break;
+      case 'tirekit': cyl(0.07, 0.16, 0, 0.08, 0, 0xffffff, 0, 0, 10); cyl(0.072, 0.07, 0, 0.09, 0, 0x2a7ad0, 0, 0, 10); cyl(0.02, 0.04, 0, 0.18, 0, 0x222222); box(0.18, 0.02, 0.12, 0.14, 0.01, 0, 0x2a2a2a); break;
+      case 'energy': cyl(0.035, 0.13, 0, 0.065, 0, 0x1a1a1a, 0, 0, 12); cyl(0.036, 0.05, 0, 0.07, 0, 0x7aff2a, 0, 0, 12); cyl(0.03, 0.005, 0, 0.133, 0, 0xc8c8c8, 0, 0, 12); break;
       case 'medkit': box(0.34, 0.24, 0.12, 0, 0.12, 0, 0xf2f2f2); box(0.16, 0.05, 0.125, 0, 0.12, 0, 0xd02a2a); box(0.05, 0.16, 0.125, 0, 0.12, 0, 0xd02a2a); break;
       case 'spray': {
         const col = SPRAYS[data.col][1];
@@ -388,13 +395,20 @@ const Items = {
   },
   makeMarker(it) {
     const g = new THREE.Group(), part = !!PARTS[it.type], weap = it.type.startsWith('w_'), cosm = it.type.startsWith('c_');
-    const col = part ? TIERS[it.data.tier].hex : weap ? 0xff7a40 : cosm ? 0x7af0ff : it.type === 'spray' ? SPRAYS[it.data.col][1] : AMMO[it.type] ? 0xe8d070 : 0xffd28a;
+    const col = part ? TIERS[it.data.tier].hex : weap ? 0xff7a40 : cosm ? 0x7af0ff : it.type === 'spray' ? SPRAYS[it.data.col][1] : it.type === 'defib' ? 0xffe14a : AMMO[it.type] ? 0xe8d070 : 0xffd28a;
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 20), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
     if ((part && (it.data.tier >= 2 || it.type === 'engine' || it.type === 'gearbox')) || weap || cosm) {
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 5, 6, 1, true),
         new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
       beam.position.y = 2.5; g.add(beam);
+    }
+    // vzácné (závodní/legendární díl, defibrilátor): vysoký sloup světla, vidět zdálky (Mrchožrout vidí i sportovní)
+    const rare = (part && it.data.tier >= 3) || it.type === 'defib' || (part && it.data.tier >= 2 && typeof Odysea !== 'undefined' && Odysea.has('mrchozrout'));
+    if (rare) {
+      const big = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 40, 8, 1, true),
+        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      big.position.y = 20; g.add(big);
     }
     return g;
   },

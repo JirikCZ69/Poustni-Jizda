@@ -195,6 +195,8 @@ const Hazards = {
     Game.scrap += loot;
     const y = World.groundAt(b.x, b.z);
     Items.spawn(U.pickWeighted(Math.random(), [['ammo_pistol', 3], ['ammo_shotgun', 2], ['ammo_rifle', 2], ['canister', 1]]), b.x, y, b.z);
+    if (Odysea.has('strelec')) Items.spawn(U.pickWeighted(Math.random(), [['ammo_pistol', 2], ['ammo_shotgun', 1], ['ammo_rifle', 2]]), b.x + 1.2, y, b.z + 0.6);
+    if (Math.random() < 0.25) Items.spawn(U.pickWeighted(Math.random(), [['medkit', 3], ['energy', 2], ['tirekit', 2], ['defib', 0.35]]), b.x - 1.2, y, b.z - 0.6);
     Game.msg(`Bandité zneškodněni! +${loot} kg šrotu, něco po nich zůstalo na silnici`, 'good');
     Sfx.crash(0.8); Game.flash(0.15);
   },

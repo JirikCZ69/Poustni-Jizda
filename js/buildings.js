@@ -325,6 +325,7 @@ const Buildings = (() => {
     b.build(group);
     if (!h.spawned) {
       h.spawned = true;
+      if (h.type !== 'barn' && typeof Odysea !== 'undefined') h.loot = h.loot.concat(Odysea.bonusLoot(h.type, h.km || 0));
       if (h.type !== 'barn') slots = slots.map(s => [s, r()]).sort((p, q) => p[1] - q[1]).map(p => p[0]);
       h.loot.forEach(([type, data], i) => {
         const sl = slots[i % slots.length], [wx, wz] = b.toW(sl[0], sl[2] + (i >= slots.length ? 0.5 : 0));

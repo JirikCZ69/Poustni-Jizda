@@ -37,7 +37,7 @@ const Player = {
     const fwd = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
     const run = keys.ShiftLeft || keys.ShiftRight;
     const heavy = this.held && (this.held.type === 'engine' || this.held.type === 'gearbox' || this.held.type === 'tire');
-    let sp = (run ? 7 : 4.3) * (heavy ? 0.6 : 1);
+    let sp = (run ? 7 : 4.3) * (heavy ? 0.6 : 1) * (run ? Odysea.runMul() : 1);
     const sx = -Math.sin(this.yaw), sz = -Math.cos(this.yaw), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     let mx = sx * fwd + rx * str, mz = sz * fwd + rz * str;
     const ml = Math.hypot(mx, mz);
@@ -93,7 +93,7 @@ const Player = {
 
   damage(n, reason) {
     if (!this.alive) return;
-    this.health -= n;
+    this.health -= n; this.hurtT = 0;
     Game.flash(Math.min(0.6, n / 30));
     if (this.health <= 0) { this.health = 0; Game.die(reason); }
   },

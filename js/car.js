@@ -35,7 +35,7 @@ class Car {
   get speed() { return Math.hypot(this.vx, this.vz); }
   get battery() { return this.slots.battery; }
   get engineHP() { return this.slots.engine ? this.slots.engine.cond : 0; }
-  wm(p) { return WEAR_MUL[p.tier] * (Perks.has('mechanik') ? 0.7 : 1); }
+  wm(p) { return WEAR_MUL[p.tier] * (Perks.has('mechanik') ? 0.7 : 1) * Odysea.wearMul(); }
 
   // ---------- díly ----------
   setPart(slot, data) {
@@ -124,9 +124,10 @@ class Car {
     }
     if (d.cat === 'repair') {
       const s = this.slots;
-      this.body = Math.min(100, this.body + 45);
-      if (s.radiator) s.radiator.cond = Math.min(100, s.radiator.cond + 40);
-      if (s.engine && !s.engine.seized) s.engine.cond = Math.min(100, s.engine.cond + 20);
+      const k = Odysea.repairMul();
+      this.body = Math.min(100, this.body + 45 * k);
+      if (s.radiator) s.radiator.cond = Math.min(100, s.radiator.cond + 40 * k);
+      if (s.engine && !s.engine.seized) s.engine.cond = Math.min(100, s.engine.cond + 20 * k);
       this.wrecked = false;
       return { ok: true, consumed: true, msg: 'Karoserie, chladič a motor opraveny' };
     }
@@ -300,12 +301,12 @@ class Car {
       });
     }
   }
-  fatalSpeed() { return Perks.has('tuhy') ? 25 : 19.5; }
+  fatalSpeed() { return (Perks.has('tuhy') ? 25 : 19.5) + Odysea.fatalBonus(); }
   impact(sp, front, kind) {
     if (sp < 3) return;
     const eff = kind === 'cactus' || (kind === 'pole' && sp < 25) ? sp * 0.7 : sp;
     if (eff > this.fatalSpeed()) { this.onCrash(sp, true); return; }
-    const dmg = (eff - 3) * 3.2 * (front && this.cosm.front ? 0.75 : 1), s = this.slots;
+    const dmg = (eff - 3) * 3.2 * (front && this.cosm.front ? 0.75 : 1) * Odysea.carDmgMul(), s = this.slots;
     this.body = Math.max(0, this.body - dmg);
     if (front && s.radiator) s.radiator.cond = Math.max(0, s.radiator.cond - dmg * 0.9);
     if (s.engine && !s.engine.seized) s.engine.cond = Math.max(0, s.engine.cond - dmg * 0.25);
@@ -361,7 +362,7 @@ class Car {
       if (this.misfireT > 0) pm *= 0.25;
       this.powerMul = pm;
       const load = this.throttle * this.rpm / 6000;
-      const cons = this.espec.cons * (1 + this.boost * 0.25) * [1.15, 1, 1.05, 1.1, 1.0][s.carb.tier] * (Perks.has('setrny') ? 0.85 : 1);
+      const cons = this.espec.cons * (1 + this.boost * 0.25) * [1.15, 1, 1.05, 1.1, 1.0][s.carb.tier] * (Perks.has('setrny') ? 0.85 : 1) * Odysea.consMul();
       this.fuel -= (0.012 + 0.11 * load) * cons * dt;
       this.oil -= 0.0035 * (1 + (100 - e.cond) / 60) * dt;
       heatGen = (0.3 + 2.3 * load) * this.espec.heat * (1 + this.boost * 0.15) * env.heatMul;

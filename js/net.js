@@ -278,6 +278,7 @@ const Net = {
         this.mode = d.mode; this.inRace = true; this.raceOver = false; this.active = true;
         for (const pl of Object.values(this.players)) { pl.km = 0; pl.dead = false; }
         if (!String(d.mode).startsWith('air') && typeof Air !== 'undefined' && Air.active) Air.exit();
+        if (d.mode === 'coop' && typeof Odysea !== 'undefined') Odysea.coop = true;
         if (String(d.mode).startsWith('drag')) { if (Rally.active) Rally.exit(); Drag.startNet(d.seed, d.slots, d.mode === 'dragsb'); } else if (String(d.mode).startsWith('rally')) Rally.startNet(d.seed, d.slots, d.mode); else if (String(d.mode).startsWith('air')) { if (Rally.active) Rally.exit(); if (Drag.active) Drag.exit(); Air.startNet(d.seed, d.slots, d.mode); } else Game.startRace(d.seed);
         break;
       case 's': if (p) {
@@ -286,6 +287,8 @@ const Net = {
         if (d.co) { p.co = d.co; p.pc = d.pc; }
         p.target = d; p.km = d.km;
       } break;
+      case 'cdown': case 'crevused': case 'crevive': case 'cheal': case 'cgive': case 'cfix': Odysea.onNet(d); break;
+      case 'cdead': if (p) Game.msg(`☠ ${p.nick} to nezvládl (${String(d.reason || '').slice(0, 60)})`, 'bad'); break;
       case 'dead': if (p && !this.raceOver) { p.dead = true; Game.msg(`${p.nick} umřel (${d.reason}) – minuta penalizace, jeď!`, 'good'); } break;
       case 'win': if (!this.raceOver) Game.raceEnd(d.from, `${this.nickOf(d.from)} dojel do cíle (${RACE_KM} km) jako první.`); break;
       case 'ds': case 'dcar': case 'dfin': Drag.onNet(d); break;
@@ -351,7 +354,8 @@ const Net = {
       this.sendT = 1 / 30;
       this.cosT = (this.cosT || 0) - 1;
       const o = { t: 's', cx: c.x, cy: c.y, cz: c.z, cyaw: c.yaw, cp: c.pitch, cr: c.roll, st: c.steer, vf: c.vf, lt: c.lights ? 1 : 0, ex: c.exploded ? 1 : 0,
-        px: Player.x, py: Player.y, pz: Player.z, pyaw: Player.yaw, in: Game.inCar ? 1 : 0, km: Game.maxS / 1000 };
+        px: Player.x, py: Player.y, pz: Player.z, pyaw: Player.yaw, in: Game.inCar ? 1 : 0, km: Game.maxS / 1000,
+        hp: +(Player.health / Player.maxHealth).toFixed(2), dn: Player.downed ? 1 : 0, dd: !Player.alive && !Player.downed ? 1 : 0, cl: Odysea.cls };
       if (this.cosT <= 0) { this.cosT = 30; o.pc = c.paint; o.co = Object.keys(c.cosm).filter(k => c.cosm[k]).map(k => [k, c.cosm[k].kind, c.cosm[k].data.col]); }
       this.send(o);
     }

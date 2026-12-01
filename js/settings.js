@@ -2,7 +2,7 @@
 const ACTIONS = [
   ['forward', 'Dopředu / plyn', 'KeyW'], ['back', 'Dozadu / brzda / couvání', 'KeyS'], ['left', 'Doleva', 'KeyA'], ['right', 'Doprava', 'KeyD'],
   ['run', 'Běh', 'ShiftLeft'], ['jump', 'Skok', 'Space'], ['handbrake', 'Ruční brzda', 'Space'],
-  ['interact', 'Vzít / použít / nastoupit', 'KeyE'], ['drop', 'Zahodit věc z ruky', 'KeyG'], ['reload', 'Nabít zbraň', 'KeyR'],
+  ['interact', 'Vzít / použít / nastoupit', 'KeyE'], ['drop', 'Zahodit věc z ruky', 'KeyG'], ['stash', 'Věc z ruky do kufru / otevřít kufr', 'KeyB'], ['reload', 'Nabít zbraň', 'KeyR'],
   ['engine', 'Nastartovat / vypnout motor', 'KeyC'], ['gearmode', 'Automat / manuál', 'KeyT'], ['shiftUp', 'Řadit nahoru', 'KeyR'], ['shiftDown', 'Řadit dolů', 'KeyF'],
   ['lights', 'Světla', 'KeyL'], ['horn', 'Klakson', 'KeyQ'], ['help', 'Nápověda', 'KeyH'], ['settings', 'Nastavení', 'KeyO'],
   ['radio', 'Rádio zap/vyp', 'KeyM'], ['radioNext', 'Rádio: další stanice', 'KeyN'], ['nitro', 'Drag: nitro', 'ShiftLeft'], ['rocket', 'Drag: raketa', 'KeyE'], ['camera', 'Drag: kamera', 'KeyV'],

@@ -105,7 +105,7 @@ const Weapons = {
     const v = new THREE.Vector3();
     for (let i = 0; i < pellets; i++) {
       v.copy(dir).add(new THREE.Vector3((Math.random() - 0.5) * 2 * sp, (Math.random() - 0.5) * 2 * sp, (Math.random() - 0.5) * 2 * sp)).normalize();
-      const hit = Hazards.shootRay(origin, v, w.range, w.dmg);
+      const hit = Hazards.shootRay(origin, v, w.range, w.dmg * Odysea.gunMul());
       const end = hit ? hit.point : origin.clone().addScaledVector(v, Math.min(w.range, 150));
       this.tracer(from, end);
     }
@@ -135,7 +135,7 @@ const Weapons = {
       if (o.origin && o.dir) { this._mo = o.origin.clone(); this._md = o.dir.clone(); }   // zásah tam, kam míříš v okamžiku švihu
       this.pendingHit -= dt;
       if (this.pendingHit <= 0) {
-        const dmg = w.dmg * (Perks.has('rvac') ? 2 : 1);
+        const dmg = w.dmg * (Perks.has('rvac') ? 2 : 1) * Odysea.gunMul();
         if (Hazards.meleeHit(this._mo, this._md, w.range, dmg, w.knock || 2.5)) Sfx.punch();
       }
     }
