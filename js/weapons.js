@@ -143,7 +143,7 @@ const Weapons = {
     if (o.firing && (w.auto || o.click)) this.tryFire(o.origin, o.dir, o.inCar);
     // puškohled jen u odstřelovačky
     this.zoom = !!(o.aim && w.scope && this.reloadT <= 0);
-    const fov = this.zoom ? 18 : Settings.s.fov;
+    const fov = this.zoom ? 18 : typeof Explore !== 'undefined' && Explore.binoc ? 12 : Settings.s.fov;
     if (Math.abs(this.cam.fov - fov) > 0.1) { this.cam.fov = U.lerp(this.cam.fov, fov, Math.min(1, dt * 14)); this.cam.updateProjectionMatrix(); }
     // animace modelu
     this.vm.visible = o.show && !this.zoom;

@@ -21,7 +21,7 @@ const World = {
   init(scene, seed) {
     this.scene = scene; this.seed = seed; this.building = null; this.rand = U.rng(seed * 7 + 3);
     this.pts = []; this.ptGrid = new Map();
-    this.houses = []; this.houseGrid = new Map(); this.houseQ = [];
+    this.houses = []; this.houseGrid = new Map(); this.houseQ = []; this.pois = [];
     this.obsByChunk = new Map(); this.holeByChunk = new Map();
     this.chunks = new Map(); this.cols = new Map(); this.floors = new Map();
     this.staticCols = []; this.wrecks = [];
@@ -104,7 +104,9 @@ const World = {
       else if (g.s >= g.nextHouse) { t = 'any'; g.nextHouse = g.s + 420 + this.rand() * 480 + Math.min(700, km * 22); }
       if (t) { (this.houseQ = this.houseQ || []).push({ p, t }); g.nextAny = g.s + 120; g.nextHouse = Math.max(g.nextHouse, g.s + 150); }
     }
-    while (this.houseQ && this.houseQ.length && g.s - this.houseQ[0].p.s > 220) { const q = this.houseQ.shift(); this.placeHouse(q.p, q.t === 'any' ? undefined : q.t); }
+    // zajímavá místa mimo silnici (letadlo, bunkr, oáza…) – dál od silnice, vidět zdálky podle kouře
+    if (g.s >= (g.nextPoi || 900) && typeof Explore !== 'undefined') { this.houseQ.push({ p, t: 'poi' }); g.nextPoi = g.s + 650 + this.rand() * 700; }
+    while (this.houseQ && this.houseQ.length && g.s - this.houseQ[0].p.s > 220) { const q = this.houseQ.shift(); if (q.t === 'poi') Explore.place(this, q.p); else this.placeHouse(q.p, q.t === 'any' ? undefined : q.t); }
     if (this.finishS && !this.finishDone && g.s >= this.finishS) {
       this.finishDone = true;
       this.gridPush(this.obsByChunk, this.key(Math.floor(p.x / W_CHUNK), Math.floor(p.z / W_CHUNK)), { kind: 'finish', x: p.x, z: p.z, t: p.t });

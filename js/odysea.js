@@ -51,7 +51,7 @@ const Odysea = {
     Player.hurtT = 0; Player.downed = false; this.ride = null; this.lamp = this.has('zved'); this.lampOn = false;
     if (this.has('medik')) { Player.maxHealth += 20; Player.health = Player.maxHealth; }
     if (this.has('strelec')) { Weapons.add('pistol'); Weapons.ammo.ammo_pistol = (Weapons.ammo.ammo_pistol || 0) + 24; }
-    this.lampInit(); this.giveOn = false;
+    this.lampInit(); this.giveOn = false; Explore.reset();
     Career.startRun(); Career.loadout();
     if (this.coop) setTimeout(() => Game.msg('🤝 KOOP: hojíte se jen u sebe, těžké bedny otevřete jen ve dvou. Ke kámošovi do auta nastoupíš přes E (spolujezdec).', 'warn'), 6000);
     Game.msg(`${CLASSES[this.cls].ic} Hraješ za: ${CLASSES[this.cls].n}`, 'good');
@@ -103,6 +103,7 @@ const Odysea = {
     Career.update(dt, km);
     this.updateDrops(dt, km);
     if (this.coop) this.updateCoop(dt, km);
+    Explore.update(dt, km);
   },
 
   // ---------- zásobovací bedny ----------

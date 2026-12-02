@@ -319,6 +319,7 @@ const Buildings = (() => {
   function build(world, h, group, cols, floors) {
     const r = U.rng(Math.floor(h.x * 13 + h.z * 7) ^ world.seed);
     if (h.type === 'vrakoviste') return Props.junkyard(world, h, group, cols, r);
+    if (h.poi) return Explore.build(world, h, group, cols, floors);
     const mir = h.type === 'barn' ? 1 : (r() < 0.5 ? -1 : 1);
     const b = ctx(h, cols, floors, mir);
     let slots = TYPES[h.type](h, b, r, group);

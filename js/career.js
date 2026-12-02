@@ -52,6 +52,8 @@ const CONTRACTS = [
   { id: 'kmrun', ev: 'kmrun', set: 1, g: [3, 12], r: 22, t: (g) => `Dojeď ${g} km v jedné výpravě` },
   { id: 'stage', ev: 'stage', set: 1, g: [2, 5], r: 60, t: (g) => `Dosáhni ${g}. etapy v jedné výpravě` },
   { id: 'bandit', ev: 'bandit', g: [4, 14], r: 14, t: (g) => `Zneškodni ${g} banditů` },
+  { id: 'poi', ev: 'poi', g: [2, 5], r: 35, t: (g) => `Objev ${g} zajímavá místa mimo silnici (kouř na obzoru)` },
+  { id: 'event', ev: 'event', g: [2, 5], r: 25, t: (g) => `Zažij ${g} události na cestě (přepadení, stopař, karavana…)` },
   { id: 'coyote', ev: 'coyote', g: [4, 12], r: 7, t: (g) => `Zabij ${g} kojotů` },
   { id: 'drop', ev: 'drop', g: [2, 5], r: 40, t: (g) => `Otevři ${g} zásobovací bedny` },
   { id: 'wreck', ev: 'wreck', g: [8, 22], r: 5, t: (g) => `Rozeber ${g} vraků` },
@@ -69,7 +71,7 @@ const CONTRACTS = [
   { id: 'cls', ev: 'clsrun', g: [1, 1], r: 90, t: (g, c) => `Dojeď aspoň 2 km za třídu ${CLASSES[c] ? CLASSES[c].ic + ' ' + CLASSES[c].n : ''}` },
 ];
 // XP za události během jízdy
-const CAREER_EV_XP = { bandit: 8, coyote: 3, drop: 15, treasure: 20, wreck: 3, part: 6, night: 30, revive: 25, gold: 25, valuable: 5 };
+const CAREER_EV_XP = { bandit: 8, coyote: 3, drop: 15, treasure: 20, wreck: 3, part: 6, night: 30, revive: 25, gold: 25, valuable: 5, poi: 40, event: 15 };
 
 const Career = {
   sv() {
@@ -203,7 +205,7 @@ const Career = {
     amount = amount === undefined ? 1 : amount;
     const sv = this.sv();
     if (!(opt && opt.set)) sv.st[name] = (sv.st[name] || 0) + amount;
-    if (CAREER_EV_XP[name]) this.gain(CAREER_EV_XP[name] * amount * (name === 'bandit' && this.tal('bounty') ? 1.5 : 1), { bandit: 'bandita', coyote: 'kojot', drop: 'bedna', treasure: 'poklad', wreck: 'vrak', part: 'lepší díl', night: 'přežitá noc', revive: 'oživení', gold: 'zlato', valuable: 'cennost' }[name]);
+    if (CAREER_EV_XP[name]) this.gain(CAREER_EV_XP[name] * amount * (name === 'bandit' && this.tal('bounty') ? 1.5 : 1), { bandit: 'bandita', coyote: 'kojot', drop: 'bedna', treasure: 'poklad', wreck: 'vrak', part: 'lepší díl', night: 'přežitá noc', revive: 'oživení', gold: 'zlato', valuable: 'cennost', poi: 'objev', event: 'událost' }[name]);
     for (let i = 0; i < sv.con.length; i++) {
       const c = sv.con[i], d = this.def(c); if (!d || d.ev !== name) continue;
       if (d.id === 'cls' && (opt && opt.cls) !== c.cls) continue;

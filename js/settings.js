@@ -5,7 +5,7 @@ const ACTIONS = [
   ['interact', 'Vzít / použít / nastoupit', 'KeyE'], ['drop', 'Zahodit věc z ruky', 'KeyG'], ['stash', 'Věc z ruky do kufru / otevřít kufr', 'KeyB'], ['reload', 'Nabít zbraň', 'KeyR'],
   ['engine', 'Nastartovat / vypnout motor', 'KeyC'], ['gearmode', 'Automat / manuál', 'KeyT'], ['shiftUp', 'Řadit nahoru', 'KeyR'], ['shiftDown', 'Řadit dolů', 'KeyF'],
   ['lights', 'Světla', 'KeyL'], ['horn', 'Klakson', 'KeyQ'], ['help', 'Nápověda', 'KeyH'], ['settings', 'Nastavení', 'KeyO'],
-  ['radio', 'Rádio zap/vyp', 'KeyM'], ['give', 'Koop: odemknout předávání věcí', 'KeyX'], ['ability', 'Schopnost: nitro / světlice', 'KeyZ'], ['radioNext', 'Rádio: další stanice', 'KeyN'], ['nitro', 'Drag: nitro', 'ShiftLeft'], ['rocket', 'Drag: raketa', 'KeyE'], ['camera', 'Drag: kamera', 'KeyV'],
+  ['radio', 'Rádio zap/vyp', 'KeyM'], ['give', 'Koop: odemknout předávání věcí', 'KeyX'], ['ability', 'Schopnost: nitro / světlice', 'KeyZ'], ['map', 'Mapa průzkumu', 'KeyK'], ['ping', 'Označit místo kámošům', 'KeyI'], ['radioNext', 'Rádio: další stanice', 'KeyN'], ['nitro', 'Drag: nitro', 'ShiftLeft'], ['rocket', 'Drag: raketa', 'KeyE'], ['camera', 'Drag: kamera', 'KeyV'],
 ];
 const SETTINGS_DEF = {
   v: 4, sens: 1, invertY: false, rawMouse: true, fov: 75, master: 80, engine: 100, radio: 60, viewDist: 6, shadows: 'low', scale: 100, mirrors: true, autoRes: true, help: true, fps: false, bob: true,

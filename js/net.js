@@ -288,6 +288,7 @@ const Net = {
         p.target = d; p.km = d.km;
       } break;
       case 'cdown': case 'crevused': case 'crevive': case 'cheal': case 'cgive': case 'cfix': case 'cride': Odysea.onNet(d); break;
+      case 'xdisc': case 'xlev': case 'xopen': case 'xping': case 'xradio': if (typeof Explore !== 'undefined' && Game.playing) Explore.onNet(d); break;
       case 'cdead': if (p) Game.msg(`☠ ${p.nick} to nezvládl (${String(d.reason || '').slice(0, 60)})`, 'bad'); break;
       case 'dead': if (p && !this.raceOver) { p.dead = true; Game.msg(`${p.nick} umřel (${d.reason}) – minuta penalizace, jeď!`, 'good'); } break;
       case 'win': if (!this.raceOver) Game.raceEnd(d.from, `${this.nickOf(d.from)} dojel do cíle (${RACE_KM} km) jako první.`); break;

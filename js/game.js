@@ -184,6 +184,8 @@ const Game = {
       if (has('radio')) Radio.toggle();
       if (has('give')) Odysea.toggleGive();
       if (has('ability')) Career.ability();
+      if (has('map')) Explore.toggleMap();
+      if (has('ping')) Explore.ping();
       if (has('radioNext')) { Radio.next(); if (inCar) car.radioAnim = 0.5; }
       if (has('help')) { Settings.s.help = this.showHelp = !this.showHelp; Settings.save(); }
       if (inCar && has('engine')) car.toggleEngine();
@@ -361,6 +363,7 @@ const Game = {
     let best = null;
     if (Odysea.coop) { const m = Odysea.mateTarget(eye, dir); if (m) return m; }
     const dr = Odysea.dropNear(Player.x, Player.z); if (dr) return { kind: 'drop', o: dr };
+    const xt = Explore.target(dir); if (xt) return xt;
     const it = Items.findLook(eye, dir, 3);
     if (it) best = { kind: 'item', it, d: it._d };
     if (!car.exploded && Math.hypot(Player.x - car.x, Player.z - car.z) < 7) {
@@ -389,6 +392,8 @@ const Game = {
     const held = Player.held, car = this.car;
     const lab = held ? `<span style="color:${Items.color(held)}">${Items.label(held)}</span>` : '';
     if (t && (t.kind === 'mate' || t.kind === 'mateCar')) return Odysea.mateAction(t);
+    if (t && (t.kind === 'lever' || t.kind === 'radio')) return Explore.action(t);
+    if (held && held.type === 'dalekohled' && (!t || t.kind !== 'item')) return { text: `<b>E</b> ${Explore.binoc ? 'schovat' : 'koukat'} dalekohledem · <b>${Settings.keyName(Settings.key('ping'))}</b> označit místo pro kámoše · <b>G</b> zahodit`, run: () => Explore.toggleBinoc() };
     if (t && t.kind === 'drop') return Odysea.heavy(t.o) && !Odysea.mateNear(t.o.x, t.o.z, 6) ? { text: '📦 <b>Těžká bedna</b> – sám ji nezvedneš. Zavolej kámoše k bedně (do 6 m)!' } : { text: '<b>Drž E</b> – otevřít zásobovací bednu 📦', hold: true, time: 1.5 };
     if (held && t && t.kind === 'car' && t.zone === 'trunk') return { text: `<b>E</b> uložit do kufru: ${lab} (${this.trunk.length}/${this.trunkCap()})`, run: () => this.stash() };
     if (held && held.type === 'food' && (!t || t.kind !== 'item')) return { text: '<b>E</b> sníst fazole (+20 zdraví) · <b>G</b> zahodit', run: () => { if (Player.health >= Player.maxHealth) return this.msg('Nemáš hlad', 'warn'); Odysea.eatFood(); Player.consumeHeld(); } };
@@ -880,6 +885,7 @@ const Game = {
         if (T.kind === 'wreck') this.finishWreck(T.o);
         else if (T.kind === 'drop') Odysea.openDrop(T.o);
         else if (T.kind === 'mate') Odysea.revive(T.p);
+        else if (T.kind === 'lever' || T.kind === 'radio') Explore.holdDone(T);
         else if (T.kind === 'car' && T.zone.startsWith('tire:')) Odysea.fixTire(car, +T.zone.slice(5), 80, '🔧 Mechanik');
       }
     } else this.holdT = 0;

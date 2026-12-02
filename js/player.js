@@ -20,7 +20,7 @@ const Player = {
     if (this.held) this.dropHeld();
   },
   look(dx, dy) {
-    const s = 0.0022 * Settings.s.sens; if (Settings.s.invertY) dy = -dy;
+    const s = 0.0022 * Settings.s.sens * (typeof Explore !== 'undefined' && Explore.binoc ? 0.2 : 1); if (Settings.s.invertY) dy = -dy;
     if (this.inCar) {
       this.lookYaw = U.wrapAngle(this.lookYaw - dx * s);              // v autě se dá koukat úplně kamkoli
       this.lookPitch = U.clamp(this.lookPitch - dy * s, -1.5, 1.5);
