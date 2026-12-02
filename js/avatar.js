@@ -6,9 +6,10 @@ const AV_COL = [
   ['oranžová', 0xe0701e], ['růžová', 0xd0608a], ['fialová', 0x6a3a9a], ['tyrkysová', 0x2a9a9a], ['hnědá', 0x6b4a2a], ['šedá', 0x7a7c80], ['džínová', 0x3a5070],
   ['neonová', 0x7aff2a, 15], ['krvavá', 0x7a0a14, 18], ['zlatá', 0xffc830, 30],
 ];
-const AV_HAIRC = [['černé', 0x1c1612], ['tmavě hnědé', 0x3a2414], ['hnědé', 0x6a4426], ['zrzavé', 0xa8481c], ['blond', 0xd8b060], ['šedivé', 0x9a9a96], ['bílé', 0xe8e6e0], ['modré', 0x2a6ad0, 6], ['růžové', 0xe060a0, 9], ['zelené', 0x40c040, 12]];
+const AV_HAIRC = [['černé', 0x1c1612], ['tmavě hnědé', 0x3a2414], ['hnědé', 0x6a4426], ['zrzavé', 0xa8481c], ['blond', 0xd8b060], ['šedivé', 0x9a9a96], ['bílé', 0xe8e6e0], ['modré', 0x2a6ad0, 6], ['růžové', 0xe060a0, 9], ['zelené', 0x40c040, 12],
+  ['kaštanové', 0x5a2a18], ['platinové', 0xf0e6c0], ['popelavé', 0x8a7a68], ['tyrkysové', 0x20c0c0, 8], ['fialové', 0x8a3ad0, 10], ['ohnivé', 0xff5a10, 14]];
 const AV_TOP = { tricko: ['Tričko', 1], mikina: ['Mikina s kapucí', 1], vesta: ['Vesta s kapsami', 1], bunda: ['Kožená bunda', 2], kosile: ['Kostkovaná košile', 3], kabat: ['Pouštní kabát', 6], pancir: ['Taktická vesta', 10] };
-const AV_HAIR = { none: ['Holá hlava', 1], kratke: ['Krátké', 1], dlouhe: ['Dlouhé', 1], culik: ['Culík', 2], ciro: ['Čírko', 4], afro: ['Afro', 5] };
+const AV_HAIR = { none: ['Holá hlava', 1], kratke: ['Krátké', 1], jezek: ['Ježek', 1], pesinka: ['S pěšinkou', 1], ofina: ['Ofina do oka', 1], dlouhe: ['Dlouhé', 1], mullet: ['Mullet', 2], culik: ['Culík', 2], drdol: ['Drdol', 2], copanky: ['Copánky', 3], ciro: ['Čírko', 4], afro: ['Afro', 5], dredy: ['Dredy', 6] };
 const AV_BEARD = { none: ['Nic', 1], strniste: ['Strniště', 1], knir: ['Knír', 1], bradka: ['Kozí bradka', 2], plnovous: ['Plnovous', 3] };
 const AV_HAT = { none: ['Nic', 1], klobouk: ['Kovbojský klobouk', 1], ksiltovka: ['Kšiltovka', 1], kulich: ['Kulich', 1], satek: ['Šátek', 2], turban: ['Turban', 3], sombrero: ['Sombrero', 4], helma: ['Motorkářská helma', 5], pilot: ['Letecká čepice', 8], viking: ['Vikingská helma', 12], koruna: ['Koruna', 20], svatozar: ['Svatozář', 30] };
 const AV_FACE = { none: ['Nic', 1], bryle: ['Pilotky', 1], kulate: ['Kulaté brýle', 1], paska: ['Páska přes oko', 2], satek: ['Šátek přes pusu', 2], lyzarske: ['Lyžařské brýle', 4], maska: ['Plynová maska', 9], lebka: ['Maska lebky', 16] };
@@ -140,73 +141,96 @@ const Avatar = {
       box(0.06, 0.016, 0.012, sd * 0.055, 0.058, 0.128, hair, head, 0, 0, -sd * 0.12);   // obočí
     }
     box(0.07, 0.016, 0.01, 0, -0.095, 0.126, M(shade(SK, 0.62)), head);         // pusa
-    // vlasy (pod pokrývkou hlavy jen to, co kouká)
-    const H = l.hat, covered = H !== 'none' && H !== 'svatozar' && H !== 'koruna', HS = l.hair;
-    if (HS !== 'none') {
-      if (!covered) {
-        if (HS === 'ciro') { box(0.05, 0.12, 0.27, 0, 0.18, -0.005, hair, head); box(0.26, 0.012, 0.26, 0, 0.138, 0, M(shade(SK, 0.8)), head); }
-        else if (HS === 'afro') { sph(0.19, 0, 0.13, -0.02, hair, head, 0.85); }
-        else { box(0.27, 0.06, 0.27, 0, 0.15, -0.005, hair, head); box(0.24, 0.05, 0.04, 0, 0.115, 0.12, hair, head, -0.3); }
-      }
-      if (HS !== 'ciro') {
-        box(0.265, HS === 'dlouhe' ? 0.32 : 0.15, 0.04, 0, HS === 'dlouhe' ? -0.03 : 0.07, -0.132, hair, head);
-        for (const sd of [-1, 1]) box(0.02, HS === 'dlouhe' ? 0.3 : 0.1, 0.18, sd * 0.13, HS === 'dlouhe' ? -0.02 : 0.08, -0.04, hair, head);
-        if (HS === 'culik') { box(0.06, 0.06, 0.06, 0, 0.06, -0.16, hcD, head); box(0.06, 0.2, 0.06, 0, -0.06, -0.17, hair, head, 0.25); }
-      }
+    // vlasy – hranaté jako hlava; pod pokrývkou hlavy jen to, co kouká (dlouhé, culík, copánky…)
+    const H = l.hat, covered = H !== 'none' && H !== 'svatozar' && H !== 'koruna', HS = l.hair, hD = M(shade(HR, 0.78)), hL = M(shade(HR, 1.18));
+    const hb = (w, h, d, x, y, z, m, rx, ry, rz) => box(w, h, d, x, y, z, m || hair, head, rx, ry, rz);
+    const top = (t) => { if (!covered) hb(0.27, t, 0.27, 0, 0.135 + t / 2, -0.002); };
+    const back = (y0, y1) => hb(0.27, y1 - y0, 0.026, 0, (y0 + y1) / 2, -0.138);
+    const sides = (y0, y1, d) => { for (const sd of [-1, 1]) hb(0.022, y1 - y0, d || 0.2, sd * 0.136, (y0 + y1) / 2, -0.03); };
+    const fringe = (h, tilt) => { if (!covered) hb(0.27, h, 0.026, 0, 0.135 - h / 2 + 0.01, 0.128, hair, 0, 0, tilt || 0); };
+    if (HS === 'kratke') { top(0.035); back(0.03, 0.15); sides(0.06, 0.15, 0.17); fringe(0.03); }
+    if (HS === 'jezek') { top(0.03); back(0.04, 0.15); sides(0.07, 0.15, 0.16); if (!covered) for (let i = 0; i < 9; i++) { const x = ((i % 3) - 1) * 0.08, z = (Math.floor(i / 3) - 1) * 0.08; hb(0.05, 0.07, 0.05, x, 0.19 + (i % 2) * 0.01, z, i % 2 ? hair : hL, (z > 0 ? 0.25 : -0.2), 0, -x * 3); } }
+    if (HS === 'pesinka') { top(0.045); back(0.02, 0.16); sides(0.05, 0.16, 0.18); if (!covered) { hb(0.2, 0.06, 0.06, 0.04, 0.17, 0.11, hair, 0.2, 0, -0.12); hb(0.012, 0.01, 0.2, -0.07, 0.181, 0, M(shade(SK, 0.85))); } }
+    if (HS === 'ofina') { top(0.04); back(-0.02, 0.16); sides(-0.02, 0.16, 0.2); if (!covered) { hb(0.2, 0.09, 0.03, 0.03, 0.1, 0.133, hair, 0, 0, -0.15); hb(0.08, 0.13, 0.03, 0.09, 0.075, 0.13, hD); } }
+    if (HS === 'dlouhe') { top(0.04); back(-0.3, 0.16); sides(-0.26, 0.16, 0.2); for (const sd of [-1, 1]) hb(0.05, 0.32, 0.04, sd * 0.11, -0.12, -0.12, hD); fringe(0.035); }
+    if (HS === 'mullet') { top(0.03); back(-0.3, 0.15); sides(0.06, 0.15, 0.16); hb(0.22, 0.16, 0.03, 0, -0.24, -0.15, hD); fringe(0.03); }
+    if (HS === 'culik') { top(0.035); back(0.02, 0.16); sides(0.05, 0.16, 0.18); fringe(0.03); hb(0.065, 0.06, 0.06, 0, 0.08, -0.165, hcD); hb(0.07, 0.22, 0.07, 0, -0.06, -0.185, hair, 0.22); hb(0.05, 0.08, 0.05, 0, -0.19, -0.215, hD, 0.3); }
+    if (HS === 'drdol') { top(0.035); back(0.03, 0.16); sides(0.05, 0.16, 0.18); if (!covered) { hb(0.12, 0.1, 0.12, 0, 0.21, -0.07); hb(0.13, 0.025, 0.13, 0, 0.17, -0.07, hcD); } }
+    if (HS === 'copanky') {
+      top(0.035); back(-0.05, 0.16); sides(-0.04, 0.16, 0.2); if (!covered) hb(0.012, 0.01, 0.26, 0, 0.171, 0, M(shade(SK, 0.85)));
+      for (const sd of [-1, 1]) { for (let i = 0; i < 6; i++) hb(0.055 - i * 0.003, 0.055, 0.055, sd * (0.15 + i * 0.008), -0.02 - i * 0.05, 0.03 + i * 0.012, i % 2 ? hD : hair, 0, 0, sd * 0.3); hb(0.04, 0.03, 0.04, sd * 0.2, -0.33, 0.1, hcD); }
     }
+    if (HS === 'dredy') { top(0.04); for (let i = 0; i < 9; i++) { const a = i / 8; hb(0.035, 0.3 + (i % 3) * 0.04, 0.035, -0.12 + a * 0.24, -0.06 - (i % 3) * 0.02, -0.15, i % 2 ? hair : hD); } for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) hb(0.035, 0.26, 0.035, sd * 0.15, -0.04 - (i % 2) * 0.03, -0.09 + i * 0.06, i % 2 ? hD : hair); }
+    if (HS === 'ciro') { if (!covered) { hb(0.06, 0.13, 0.28, 0, 0.2, -0.005); hb(0.05, 0.05, 0.05, 0, 0.27, 0.11, hL); } back(0.06, 0.12); }
+    if (HS === 'afro') { if (!covered) { hb(0.36, 0.22, 0.34, 0, 0.17, -0.025); hb(0.32, 0.05, 0.3, 0, 0.295, -0.025, hL); } for (const sd of [-1, 1]) hb(0.05, 0.2, 0.26, sd * 0.16, 0.05, -0.04); back(-0.04, 0.12); }
+    if (HS === 'holy' || HS === 'none') { }
     // vousy
     const BD = l.beard, bm = hair;
     if (BD === 'strniste') { const s = new THREE.MeshLambertMaterial({ color: HR, transparent: true, opacity: 0.45 }); box(0.22, 0.08, 0.01, 0, -0.12, 0.122, s, head); for (const sd of [-1, 1]) box(0.01, 0.12, 0.12, sd * 0.11, -0.08, 0.05, s, head); }
     if (BD === 'knir') { box(0.12, 0.03, 0.025, 0, -0.068, 0.135, bm, head); for (const sd of [-1, 1]) box(0.03, 0.05, 0.02, sd * 0.07, -0.085, 0.132, bm, head, 0, 0, sd * 0.4); }
     if (BD === 'bradka') { box(0.08, 0.025, 0.02, 0, -0.068, 0.134, bm, head); box(0.06, 0.08, 0.04, 0, -0.16, 0.11, bm, head); }
     if (BD === 'plnovous') { box(0.23, 0.13, 0.07, 0, -0.13, 0.095, bm, head); box(0.12, 0.03, 0.03, 0, -0.068, 0.138, bm, head); for (const sd of [-1, 1]) box(0.025, 0.14, 0.14, sd * 0.118, -0.05, 0.03, bm, head); box(0.08, 0.02, 0.012, 0, -0.1, 0.132, M(shade(SK, 0.55)), head); }
-    // ----- pokrývka hlavy -----
+    // ----- pokrývka hlavy (hranatá, sedí přesně na hlavu 0,25 × 0,24 × 0,25) -----
+    const hx = (w, h, d, x, y, z, m, rx, ry, rz) => box(w, h, d, x, y, z, m, head, rx, ry, rz);
     if (H === 'klobouk') {
-      const br = cyl(0.27, 0.27, 0.02, 0, 0.155, 0, hc, head, 0, 0, 24); br.scale.z = 0.85;
-      for (const sd of [-1, 1]) box(0.1, 0.02, 0.34, sd * 0.235, 0.18, 0, hc, head, 0, 0, -sd * 0.55);
-      const cr = cyl(0.12, 0.145, 0.17, 0, 0.245, 0, hc, head, 0, 0, 16); cr.scale.z = 0.85;
-      box(0.03, 0.03, 0.2, 0, 0.33, 0, hcD, head);                              // promáčknutí
-      const bd = cyl(0.147, 0.147, 0.035, 0, 0.18, 0, dark, head, 0, 0, 16); bd.scale.z = 0.86;
+      hx(0.52, 0.024, 0.46, 0, 0.152, 0, hc);                                       // krempa
+      for (const sd of [-1, 1]) hx(0.08, 0.024, 0.44, sd * 0.285, 0.172, 0, hc, 0, 0, -sd * 0.5);   // ohnuté kraje
+      hx(0.52, 0.024, 0.06, 0, 0.145, 0.24, hc, -0.25);                              // předek krempy dolů
+      hx(0.27, 0.15, 0.255, 0, 0.24, 0, hc);                                         // koruna
+      hx(0.06, 0.03, 0.2, 0, 0.31, 0, hcD); for (const sd of [-1, 1]) hx(0.04, 0.05, 0.03, sd * 0.06, 0.29, 0.13, hcD);   // promáčknutí
+      hx(0.276, 0.035, 0.261, 0, 0.183, 0, dark); hx(0.03, 0.03, 0.01, 0.09, 0.183, 0.132, gold);   // stuha se sponou
     }
     if (H === 'ksiltovka') {
-      sph(0.145, 0, 0.1, -0.005, hc, head, 0.75, 0, Math.PI / 2);
-      const v = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.014, 16, 1, false, -Math.PI / 2, Math.PI), hcD); v.position.set(0, 0.1, 0.06); v.rotation.x = 0.12; v.castShadow = true; head.add(v);
-      sph(0.018, 0, 0.21, 0, hcD, head); box(0.1, 0.06, 0.01, 0, 0.14, 0.135, white, head, -0.35);
+      hx(0.27, 0.1, 0.27, 0, 0.175, 0, hc); hx(0.2, 0.03, 0.2, 0, 0.235, 0, hc);
+      hx(0.25, 0.02, 0.15, 0, 0.135, 0.2, hcD, 0.12);                               // kšilt
+      hx(0.035, 0.025, 0.035, 0, 0.26, 0, hcD); hx(0.1, 0.06, 0.008, 0, 0.18, 0.136, white);
+      hx(0.08, 0.03, 0.01, 0, -0.0 + 0.155, -0.137, dark);                          // přezka vzadu
     }
-    if (H === 'kulich') { sph(0.142, 0, 0.09, 0, hc, head, 0.95, 0, Math.PI / 2); cyl(0.143, 0.143, 0.06, 0, 0.1, 0, hcD, head); sph(0.05, 0, 0.24, 0, white, head); }
-    if (H === 'satek') { sph(0.14, 0, 0.09, -0.005, hc, head, 0.75, 0, Math.PI / 2); for (const sd of [-1, 1]) box(0.04, 0.14, 0.02, sd * 0.03, 0.02, -0.15, hc, head, 0.35, 0, sd * 0.3); for (let i = 0; i < 6; i++) box(0.015, 0.015, 0.005, Math.cos(i) * 0.1, 0.13, 0.1, white, head); }
-    if (H === 'turban') { for (let i = 0; i < 4; i++) tor(0.13 - i * 0.025, 0.045, 0, 0.1 + i * 0.045, 0, i % 2 ? hc : hcD, head, Math.PI / 2); box(0.04, 0.05, 0.02, 0, 0.13, 0.17, M(0x30a0e0), head); box(0.06, 0.02, 0.02, 0, 0.16, 0.168, gold, head); }
+    if (H === 'kulich') { hx(0.27, 0.1, 0.27, 0, 0.175, 0, hc); hx(0.2, 0.04, 0.2, 0, 0.24, 0, hc); hx(0.278, 0.055, 0.278, 0, 0.14, 0, hcD); hx(0.09, 0.09, 0.09, 0, 0.3, 0, white); for (let i = 0; i < 5; i++) hx(0.012, 0.09, 0.005, -0.1 + i * 0.05, 0.19, 0.137, hcD); }
+    if (H === 'satek') {
+      hx(0.272, 0.07, 0.272, 0, 0.165, 0, hc); hx(0.276, 0.03, 0.276, 0, 0.13, 0, hcD);
+      hx(0.07, 0.06, 0.05, 0, 0.13, -0.16, hcD); for (const sd of [-1, 1]) hx(0.05, 0.13, 0.015, sd * 0.03, 0.06, -0.17, hc, 0.3, 0, sd * 0.3);
+      for (let i = 0; i < 6; i++) hx(0.016, 0.016, 0.005, -0.1 + i * 0.04, 0.16 + (i % 2) * 0.02, 0.138, white);
+    }
+    if (H === 'turban') {
+      hx(0.29, 0.06, 0.29, 0, 0.15, 0, hcD); hx(0.28, 0.06, 0.28, 0, 0.205, 0.0, hc, 0, 0.12); hx(0.24, 0.05, 0.24, 0, 0.255, 0, hcD, 0, -0.1); hx(0.16, 0.04, 0.16, 0, 0.295, 0, hc, 0, 0.2);
+      hx(0.05, 0.06, 0.02, 0, 0.2, 0.15, M(0x30a0e0)); hx(0.07, 0.02, 0.02, 0, 0.235, 0.148, gold);
+    }
     if (H === 'sombrero') {
-      cyl(0.42, 0.42, 0.02, 0, 0.16, 0, hc, head, 0, 0, 28); tor(0.41, 0.02, 0, 0.175, 0, hcD, head, Math.PI / 2);
-      cyl(0.09, 0.15, 0.22, 0, 0.28, 0, hc, head); for (let i = 0; i < 3; i++) tor(0.115 + i * 0.01, 0.01, 0, 0.21 - i * 0.03, 0, M([0xd02020, 0x20a040, 0xe0c020][i]), head, Math.PI / 2);
+      hx(0.84, 0.024, 0.84, 0, 0.152, 0, hc);
+      for (const [x, z, w, d] of [[0, 0.41, 0.84, 0.03], [0, -0.41, 0.84, 0.03], [0.41, 0, 0.03, 0.84], [-0.41, 0, 0.03, 0.84]]) hx(w, 0.06, d, x, 0.18, z, hcD);
+      hx(0.24, 0.2, 0.24, 0, 0.26, 0, hc); hx(0.18, 0.04, 0.18, 0, 0.375, 0, hc);
+      [0xd02020, 0x20a040, 0xe0c020].forEach((c, i) => hx(0.245, 0.02, 0.245, 0, 0.18 + i * 0.03, 0, M(c)));
     }
-    if (H === 'helma') {
-      // skořepina přes celou hlavu, vepředu okno s tmavým lesklým hledím
-      const R = 0.232, P = Math.PI, W = 0.8, sh = shiny(HC, 110, 0xffffff), part = (ps, pl, ts, tl, m) => { const o = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 14, ps, pl, ts, tl), m); o.position.set(0, -0.005, -0.008); o.castShadow = true; head.add(o); return o; };
-      part(0, P * 2, 0, P * 0.34, sh);                                           // vršek
-      part(P / 2 + W, P * 2 - W * 2, P * 0.34, P * 0.42, sh);                    // boky a týl
-      part(P / 2 - W, W * 2, P * 0.6, P * 0.16, sh);                             // bradový díl
-      part(P / 2 - W, W * 2, P * 0.34, P * 0.26, shiny(0x0e1418, 160, 0xccddee)); // hledí
-      box(0.05, 0.2, 0.01, 0, 0.12, -0.2, white, head, 0.75);                    // pruh
-      tor(0.17, 0.012, 0, -0.165, -0.008, dark, head, Math.PI / 2);
+    if (H === 'helma') {   // hranatá integrálka: skořepina kolem hlavy, vepředu lesklé hledí
+      const sh = shiny(HC, 110, 0xffffff), shD = shiny(shade(HC, 0.7), 90, 0xaaaaaa);
+      hx(0.3, 0.05, 0.3, 0, 0.17, 0, sh); hx(0.3, 0.33, 0.03, 0, 0.0, -0.15, sh);
+      for (const sd of [-1, 1]) { hx(0.03, 0.33, 0.3, sd * 0.15, 0.0, 0, sh); hx(0.035, 0.05, 0.05, sd * 0.16, 0.03, 0.08, shD); }
+      hx(0.3, 0.1, 0.035, 0, -0.12, 0.15, sh); hx(0.3, 0.04, 0.035, 0, 0.13, 0.15, sh);
+      hx(0.24, 0.14, 0.012, 0, 0.025, 0.157, shiny(0x0e1418, 160, 0xccddee));     // hledí
+      hx(0.05, 0.006, 0.3, 0, 0.196, 0, white); hx(0.18, 0.02, 0.02, 0, -0.165, 0.15, dark);
     }
     if (H === 'pilot') {
-      const lt = M(0x6b4426); sph(0.15, 0, 0.06, 0, lt, head, 0.95, 0, Math.PI / 2);
-      for (const sd of [-1, 1]) box(0.03, 0.16, 0.12, sd * 0.14, -0.03, -0.01, lt, head);
-      for (const sd of [-1, 1]) { tor(0.04, 0.012, sd * 0.055, 0.13, 0.125, metal, head, -0.3); const ln = cyl(0.034, 0.034, 0.01, sd * 0.055, 0.13, 0.125, shiny(0x6ab0c8, 120, 0xffffff), head, Math.PI / 2 - 0.3); ln.castShadow = false; }
-      box(0.27, 0.025, 0.27, 0, 0.12, 0, M(0x3a2414), head);
+      const lt = M(0x6b4426), ltD = M(0x4a2e1a);
+      hx(0.275, 0.08, 0.275, 0, 0.17, 0, lt); hx(0.2, 0.025, 0.2, 0, 0.22, 0, lt);
+      for (const sd of [-1, 1]) { hx(0.025, 0.18, 0.13, sd * 0.14, -0.03, -0.01, lt); hx(0.03, 0.02, 0.06, sd * 0.14, -0.13, 0.03, ltD); }
+      hx(0.28, 0.03, 0.28, 0, 0.135, 0, M(0x8a7050));                              // kožíšek
+      hx(0.28, 0.022, 0.012, 0, 0.17, 0.14, dark);
+      for (const sd of [-1, 1]) { hx(0.08, 0.06, 0.03, sd * 0.055, 0.175, 0.15, metal); const ln = hx(0.06, 0.042, 0.01, sd * 0.055, 0.175, 0.167, shiny(0x6ab0c8, 120, 0xffffff)); ln.castShadow = false; }
     }
     if (H === 'viking') {
-      sph(0.155, 0, 0.08, 0, metal, head, 1, 0, Math.PI / 2); cyl(0.158, 0.158, 0.035, 0, 0.09, 0, M(0x8a6a3a), head);
-      box(0.03, 0.1, 0.02, 0, 0.04, 0.155, metal, head);
-      for (const sd of [-1, 1]) { const hn = new THREE.Group(); hn.position.set(sd * 0.15, 0.13, 0); hn.rotation.z = -sd * 0.9; head.add(hn); cyl(0.038, 0.03, 0.12, 0, 0.06, 0, M(0xf0e6c8), hn); const t2 = cyl(0.03, 0.005, 0.12, 0, 0.16, 0, M(0xe8dcbc), hn); t2.rotation.z = sd * 1.0; t2.position.x = sd * 0.04; }
+      const br = M(0x8a6a3a), bone = M(0xf0e6c8);
+      hx(0.275, 0.1, 0.275, 0, 0.17, 0, metal); hx(0.2, 0.04, 0.2, 0, 0.235, 0, metal); hx(0.04, 0.03, 0.29, 0, 0.23, 0, br);
+      hx(0.28, 0.035, 0.28, 0, 0.13, 0, br); hx(0.035, 0.11, 0.02, 0, 0.07, 0.143, metal);
+      for (let i = 0; i < 6; i++) hx(0.015, 0.015, 0.01, -0.11 + i * 0.044, 0.13, 0.142, metal);   // nýty
+      for (const sd of [-1, 1]) { hx(0.07, 0.07, 0.07, sd * 0.17, 0.18, 0, bone); hx(0.055, 0.1, 0.055, sd * 0.22, 0.24, 0, bone, 0, 0, -sd * 0.5); hx(0.04, 0.08, 0.04, sd * 0.245, 0.31, 0, M(0xe0d4b0), 0, 0, -sd * 0.15); }
     }
     if (H === 'koruna') {
-      cyl(0.135, 0.135, 0.07, 0, 0.17, 0, gold, head, 0, 0, 16, true).material.side = THREE.DoubleSide;
-      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, c = cyl(0.025, 0.001, 0.08, Math.sin(a) * 0.135, 0.245, Math.cos(a) * 0.135, gold, head, 0, 0, 4); sph(0.012, Math.sin(a) * 0.135, 0.29, Math.cos(a) * 0.135, gold, head); }
-      [0xd01a2a, 0x2050e0, 0x20b050].forEach((c, i) => { const a = (i - 1) * 0.6; sph(0.02, Math.sin(a) * 0.14, 0.17, Math.cos(a) * 0.14, shiny(c, 140, 0xffffff), head); });
+      for (const [x, z, w, d] of [[0, 0.13, 0.27, 0.015], [0, -0.13, 0.27, 0.015], [0.13, 0, 0.015, 0.27], [-0.13, 0, 0.015, 0.27]]) hx(w, 0.07, d, x, 0.17, z, gold);
+      for (const [x, z] of [[-0.125, 0.13], [0, 0.13], [0.125, 0.13], [-0.125, -0.13], [0, -0.13], [0.125, -0.13], [-0.13, 0], [0.13, 0]]) { hx(0.03, 0.06, 0.03, x, 0.235, z, gold, 0, Math.PI / 4); hx(0.022, 0.022, 0.022, x, 0.275, z, gold); }
+      [0xd01a2a, 0x2050e0, 0x20b050].forEach((c, i) => hx(0.035, 0.035, 0.012, (i - 1) * 0.08, 0.17, 0.14, shiny(c, 140, 0xffffff)));
     }
-    if (H === 'svatozar') { const t = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, 8, 28), new THREE.MeshBasicMaterial({ color: 0xffe880 })); t.rotation.x = Math.PI / 2; t.position.y = 0.3; head.add(t); }
+    if (H === 'svatozar') { const hm = new THREE.MeshBasicMaterial({ color: 0xffe880 }); for (const [x, z, w, d] of [[0, 0.15, 0.32, 0.03], [0, -0.15, 0.32, 0.03], [0.15, 0, 0.03, 0.32], [-0.15, 0, 0.03, 0.32]]) { const o = hx(w, 0.03, d, x, 0.3, z, hm); o.castShadow = false; } }
     // ----- obličej -----
     const F = l.face;
     if (F === 'bryle') {   // pilotky: kapkovitá skla, kovový rámeček, nožičky k uším
