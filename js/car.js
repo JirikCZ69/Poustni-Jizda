@@ -239,7 +239,7 @@ class Car {
     if (this.running && ratio !== 0 && this.shiftT <= 0 && es) {
       const curve = U.clamp(1 - Math.pow((this.rpm - 4000) / 4200, 2), 0.35, 1);
       const indMul = es.ind === 1 ? 1 + (es.indTq - 1) * this.boost : es.ind === 2 ? 1 + (es.indTq - 1) * (0.55 + 0.45 * U.smooth(700, 5200, this.rpm)) : 1;
-      Fd = es.torque * indMul * curve * thr * this.powerMul * env.powerMul * ratio * FIN * 0.85 / WR;
+      Fd = es.torque * indMul * curve * thr * this.powerMul * env.powerMul * (this.nitroMul || 1) * ratio * FIN * 0.85 / WR;
       if (thr === 0) Fd -= Math.sign(vf) * (this.rpm / 6000) * 500 * Math.abs(ratio) / 3;
     }
     const Nr = m * g * this.a / L, Nf = m * g * this.b / L, lim = muRb * Nr * 1.1;

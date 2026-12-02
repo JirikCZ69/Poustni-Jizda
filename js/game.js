@@ -95,14 +95,15 @@ const Game = {
     addEventListener('resize', () => { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(innerWidth, innerHeight); });
     $('playBtn').onclick = () => Odysea.openPick(() => this.begin());
     // dílna a ovládání v okně nad menu (menu se tak vejde na jednu obrazovku)
-    const modal = (what) => { $('perks').style.display = what === 'perks' ? '' : 'none'; $('career').style.display = what === 'career' ? '' : 'none'; $('mmKeys').style.display = what === 'keys' ? '' : 'none'; $('mmModal').classList.toggle('on', !!what); if (what === 'career') Career.render(); };
+    const modal = (what) => { $('perks').style.display = what === 'perks' ? '' : 'none'; $('career').style.display = what === 'career' ? '' : 'none'; $('mmKeys').style.display = what === 'keys' ? '' : 'none'; $('avatarUi').style.display = what === 'avatar' ? '' : 'none'; $('mmModal').classList.toggle('on', !!what); if (what === 'career') Career.render(); if (what === 'avatar') Avatar.render(); };
+    $('avatarBtn').onclick = () => modal('avatar');
     $('careerBtn').onclick = () => modal('career');
     $('perksBtn').onclick = () => modal('perks'); $('keysBtn').onclick = () => modal('keys');
     $('mmClose').onclick = () => modal(null);
     $('mmModal').addEventListener('click', (e) => { if (e.target.id === 'mmModal') modal(null); });
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && $('mmModal').classList.contains('on')) modal(null); });
     // přezdívka (pamatuje si ji prohlížeč)
-    Account.init();
+    Account.init(); Avatar.applyHands();
     $('boardBtn').onclick = () => Account.openBoard();
     // multiplayer menu
     Net.ui = (t, cls) => { this._lbStatus = t ? `<span class="${cls || ''}">${t}</span>` : ''; this.renderLobby(); };
@@ -142,7 +143,7 @@ const Game = {
       else if (this.playing && Player.alive && !this.uiOpen) { this.paused = true; $('pause').style.display = 'flex'; }
     });
     addEventListener('mousemove', (e) => {
-      if (document.pointerLockElement !== cv || !this.playing || !Player.alive || this.uiOpen) return;
+      if (document.pointerLockElement !== cv || !this.playing || (!Player.alive && !Player.downed) || this.uiOpen) return;
       // prohlížeče občas po zamčení myši pošlou obří skok – ten zahodíme, aby kamera neuskočila
       if (performance.now() - this.lockT < 150) return;
       const dx = e.movementX, dy = e.movementY, m = Math.hypot(dx, dy);
@@ -182,6 +183,7 @@ const Game = {
       if (has('stash')) this.stash();
       if (has('radio')) Radio.toggle();
       if (has('give')) Odysea.toggleGive();
+      if (has('ability')) Career.ability();
       if (has('radioNext')) { Radio.next(); if (inCar) car.radioAnim = 0.5; }
       if (has('help')) { Settings.s.help = this.showHelp = !this.showHelp; Settings.save(); }
       if (inCar && has('engine')) car.toggleEngine();
@@ -626,6 +628,12 @@ const Game = {
   },
   die(reason) {
     if (!Player.alive) return;
+    // talent Druhý dech: jednou za výpravu tě vrátí místo smrti
+    if (Career.run && !Career.run.wind && Career.tal('wind') && !(this.inCar && this.car.exploded)) {
+      Career.run.wind = true; Player.health = Math.round(Player.maxHealth * 0.3); Player.hurtT = 0; this.flash(0.8);
+      this.bigText('😤 DRUHÝ DECH!'); this.msg('😤 Druhý dech – ještě nekončíš! (' + reason + ')', 'good'); Sfx.tone && Sfx.tone(520, 0.5, 0.25, 'triangle');
+      return;
+    }
     if (Odysea.coop) {   // koop: nejdřív jen „dolů“ (kámoš oživí), jinak definitivně
       if (Odysea.tryDown(reason)) { if (this.uiOpen) { this.uiOpen = false; $('panel').style.display = 'none'; } return; }
       Player.alive = false; Odysea.finalDeath(reason); return;

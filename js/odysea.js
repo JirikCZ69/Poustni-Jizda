@@ -60,15 +60,15 @@ const Odysea = {
   passengers() { return this.coop ? this.mates().filter(p => p.target && p.target.rd === Net.slot && !p.target.dd) : []; },
   paxHas(c) { return this.passengers().some(p => p.target.cl === c); },
   trunkBonus() { return this.has('mrchozrout') ? 4 : 0; },
-  scrapMul() { return this.has('mrchozrout') ? 1.5 * Career.mf() : 1; },
-  wearMul() { return this.has('mechanik') ? 0.7 / Career.mf() : 1; },
+  scrapMul() { return (this.has('mrchozrout') ? 1.5 * Career.mf() : 1) * (Career.tal('recycle') ? 1.3 : 1); },
+  wearMul() { return (this.has('mechanik') ? 0.7 / Career.mf() : 1) * (Career.tal('golden') ? 0.8 : 1); },
   fatalBonus() { return this.has('kaskader') ? 7 : 0; },
-  carDmgMul() { return this.has('kaskader') ? 0.65 / Career.mf() : this.paxHas('kaskader') ? 0.65 : 1; },
-  consMul() { return (this.has('zved') ? 0.8 / Career.mf() : 1) * (this.paxHas('zved') ? 0.75 : 1); },
-  gunMul() { return this.has('strelec') ? (this.riding() ? 1.6 : 1.35) * Career.mf() : 1; },
+  carDmgMul() { return (this.has('kaskader') ? 0.65 / Career.mf() : this.paxHas('kaskader') ? 0.65 : 1) * (Career.tal('armor') ? 0.8 : 1); },
+  consMul() { return (this.has('zved') ? 0.8 / Career.mf() : 1) * (this.paxHas('zved') ? 0.75 : 1) * (Career.tal('eco') ? 0.9 : 1); },
+  gunMul() { return (this.has('strelec') ? (this.riding() ? 1.6 : 1.35) * Career.mf() : 1) * (Career.tal('sharp') ? 1.15 : 1); },
   // v koopu je každý na něco specialista: lékárnička a opravná sada fungují naplno jen u své třídy
   healAmt() { return this.has('medik') ? Math.round(80 * Career.mf()) : this.coop ? 35 : 50; },
-  repairMul() { return this.has('mechanik') ? 1.6 * Career.mf() : this.coop ? 0.7 : 1; },
+  repairMul() { return (this.has('mechanik') ? 1.6 * Career.mf() : this.coop ? 0.7 : 1) * (Career.tal('golden') ? 1.3 : 1); },
   runMul() { return (this.energyT > 0 ? 1.45 : 1) * (this.has('kaskader') ? 1.15 : 1); },
   mateNear(x, z, r) { return this.aliveMates().some(p => { const q = this.matePos(p); return !p.target.dn && Math.hypot(q.x - x, q.z - z) < r; }); },
   medikNear(r) { return this.aliveMates().some(p => p.target.cl === 'medik' && !p.target.dn && Math.hypot(this.matePos(p).x - Player.x, this.matePos(p).z - Player.z) < r); },
@@ -92,6 +92,7 @@ const Odysea = {
         if (this.riding() || this.passengers().length || this.mateNear(Player.x, Player.z, 40)) { if (!this.has('medik') && this.medikNear(40)) rg *= 2; }
         else { rg = 0; if (Player.hurtT > 4 && (this._lonelyT = (this._lonelyT || 0) - dt) <= 0) { this._lonelyT = 25; Game.msg('🩸 Daleko od kámošů se nehojíš – drž se u nich (do 40 m)', 'warn'); } }
       }
+      if (Career.tal('regen')) rg *= 2;
       if (Player.hurtT > 4) Player.health = Math.min(Player.maxHealth, Player.health + dt * rg);
     }
     // mechanik jako spolujezdec průběžně spravuje auto

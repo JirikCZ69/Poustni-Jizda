@@ -191,7 +191,7 @@ const Hazards = {
     if (b.hp > 0) return;
     const i = this.bandits.indexOf(b); if (i >= 0) this.bandits.splice(i, 1);
     this.scene.remove(b.mesh);
-    const loot = Math.round((10 + Math.random() * 12) * (Perks.has('sberac') ? 1.5 : 1));
+    const loot = Math.round((10 + Math.random() * 12) * (Perks.has('sberac') ? 1.5 : 1) * (Career.tal('bounty') ? 2 : 1));
     Game.scrap += loot;
     const y = World.groundAt(b.x, b.z);
     Items.spawn(U.pickWeighted(Math.random(), [['ammo_pistol', 3], ['ammo_shotgun', 2], ['ammo_rifle', 2], ['canister', 1]]), b.x, y, b.z);

@@ -85,5 +85,5 @@ const Hands = (() => {
     arm(st, 1, new V(0.62, 1.04, -0.38), wl, st.la, st.lf, st.L, dt);
     arm(st, -1, new V(0.14, 1.04, -0.38), rt, st.ra, st.rf, st.R, dt);
   }
-  return { hand, attachToWeapon, holder, carRig, updateCar };
+  return { hand, attachToWeapon, holder, carRig, updateCar, mats: { skin, sleeve } };
 })();

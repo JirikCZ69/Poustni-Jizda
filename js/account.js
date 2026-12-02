@@ -1,5 +1,5 @@
 // account.js – účet (jméno + heslo), žebříček a postup hry uložený na serveru (přihlásíš se odkudkoli a máš svůj progres)
-const SYNC_KEYS = ['pj_rally', 'pj_drag', 'pj_dragsb', 'pj_xp', 'pj_perks', 'pj_best', 'pj_cars', 'pj_air', 'pj_ody', 'pj_cls'];
+const SYNC_KEYS = ['pj_rally', 'pj_drag', 'pj_dragsb', 'pj_xp', 'pj_perks', 'pj_best', 'pj_cars', 'pj_air', 'pj_ody', 'pj_cls', 'pj_look'];
 const Account = {
   token: null, name: null, me: null, sentKm: 0, sentT: 0, recShown: false,
   init() {

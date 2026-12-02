@@ -33,6 +33,7 @@ const Player = {
   lookDir(out) { return out.set(0, 0, -1).applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ')); },
 
   update(dt, keys, car) {
+    if (this.downed && !this.inCar) return this.crawl(dt, keys);
     if (!this.alive || this.inCar) return;
     const fwd = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
     const run = keys.ShiftLeft || keys.ShiftRight;
@@ -70,6 +71,23 @@ const Player = {
     this.cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     this.holder.position.y = -0.34 + Math.sin(this.bob * 0.5) * 0.015;
     for (const h of this.heldHands) h.visible = !!this.held;
+  },
+  // koop: jsi dole → plazíš se po zemi (pomalu), kamera těsně nad zemí
+  crawl(dt, keys) {
+    const fwd = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+    const sx = -Math.sin(this.yaw), sz = -Math.cos(this.yaw), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+    let mx = sx * fwd + rx * str * 0.5, mz = sz * fwd + rz * str * 0.5;
+    const ml = Math.hypot(mx, mz), sp = 0.75;
+    if (ml > 0) { mx /= ml; mz /= ml; this.bob += dt * 5; }
+    this.x += mx * sp * dt; this.z += mz * sp * dt;
+    World.forCols(this.x, this.z, (c) => { const r = U.circleVs(this.x, this.z, 0.35, c); if (r) { this.x += r.nx * r.depth; this.z += r.nz * r.depth; } });
+    this.y = World.groundAt(this.x, this.z); this.vy = 0;
+    this.pitch = U.clamp(this.pitch, -0.6, 0.9);
+    const sway = ml > 0 ? Math.sin(this.bob) * 0.06 : 0;
+    this.cam.position.set(this.x + rx * sway, this.y + 0.38 + Math.abs(Math.sin(this.bob)) * 0.05, this.z + rz * sway);
+    this.cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    for (const h of this.heldHands) h.visible = false;
+    this.fist.visible = false;
   },
   punch() { if (this.punchT <= 0) { this.punchT = 0.3; return true; } return false; },
 

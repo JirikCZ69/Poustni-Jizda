@@ -22,6 +22,25 @@ const CAREER_REWARDS = {
   26: { d: '🔧 Opravná sada a lepení na startu', start: ['repairkit', 'tirekit'] },
   30: { d: '🌟 Bůh pouště: zlatá jmenovka, +20 max. zdraví', hp: 20 },
 };
+// talentový strom: za každou hodnost 1 bod, úroveň větve stojí 1 / 2 / 3 body (musí jít popořadě)
+const CAREER_TAL = {
+  jezdec: { n: 'Jezdec', ic: '🏎', col: '#ff9a3c', t: [
+    ['nitro', '🚀 Nitro', 'Z v autě: 4 s výkon ×1,7 (nabití 45 s)'],
+    ['armor', '🛡 Pancéřování', 'auto bere o 20 % menší poškození'],
+    ['turbo', '🔥 Turbo nitro', 'nitro ×2,1 na 5 s, nabití jen 25 s']] },
+  prezivsi: { n: 'Přeživší', ic: '❤', col: '#ff6a6a', t: [
+    ['tough', '💪 Tvrďák', '+15 max. zdraví'],
+    ['regen', '🩹 Rychlé hojení', 'hojíš se 2× rychleji'],
+    ['wind', '😤 Druhý dech', 'jednou za výpravu tě místo smrti vrátí s 30 % zdraví']] },
+  bojovnik: { n: 'Bojovník', ic: '🎯', col: '#ffd84a', t: [
+    ['sharp', '🎯 Ostrostřelec', '+15 % poškození zbraní'],
+    ['bounty', '💰 Lovec odměn', 'bandité dají 2× šrot a +50 % XP'],
+    ['flare', '🧨 Světlice', 'Z pěšky: přivolá zásobovací bednu (jednou za 3 km)']] },
+  kutil: { n: 'Kutil', ic: '🔧', col: '#7fd3ff', t: [
+    ['eco', '⛽ Úsporná jízda', 'spotřeba −10 %'],
+    ['recycle', '♻ Recyklace', 'šrot z vraků ×1,3'],
+    ['golden', '✋ Zlaté ruce', 'opravy ×1,3, opotřebení dílů −20 %']] },
+};
 // mistrovství tříd: XP hraním za třídu → úroveň 1–5
 const MASTERY_XP = [0, 250, 700, 1500, 3000];
 const MASTERY_START = {
@@ -67,6 +86,46 @@ const Career = {
   rank() { return this.rankOf(this.sv().xp).r; },
   title(r) { return CAREER_TITLES[(r || this.rank()) - 1]; },
   perk(key) { let s = 0; const r = this.rank(); for (const k in CAREER_REWARDS) if (+k <= r && CAREER_REWARDS[k][key]) s += typeof CAREER_REWARDS[k][key] === 'number' ? CAREER_REWARDS[k][key] : 1; return s; },
+  tal(k) { return !!(this.sv().tal || {})[k]; },
+  talSpent() { const t = this.sv().tal || {}; let s = 0; for (const b of Object.values(CAREER_TAL)) b.t.forEach(([k], i) => { if (t[k]) s += i + 1; }); return s; },
+  talPts() { return Math.max(0, this.rank() - 1 - this.talSpent()); },
+  talBuy(k) {
+    const sv = this.sv(); sv.tal = sv.tal || {};
+    for (const b of Object.values(CAREER_TAL)) {
+      const i = b.t.findIndex(x => x[0] === k); if (i < 0) continue;
+      if (sv.tal[k] || (i > 0 && !sv.tal[b.t[i - 1][0]]) || this.talPts() < i + 1) return false;
+      sv.tal[k] = 1; this.store(); return true;
+    }
+    return false;
+  },
+  talReset() { this.sv().tal = {}; this.store(); },
+  // schopnost na Z: nitro v autě / světlice pěšky
+  ability() {
+    if (!this.run || !Game.playing || !Player.alive) return;
+    const A = this.ab;
+    if (Game.inCar && !Game.car.exploded && this.tal('nitro')) {
+      if (A.cd > 0) { Game.msg(`🚀 Nitro se nabíjí – ještě ${Math.ceil(A.cd)} s`, 'warn'); return; }
+      const tb = this.tal('turbo'); A.t = tb ? 5 : 4; A.cd = tb ? 25 : 45; A.mul = tb ? 2.1 : 1.7;
+      Game.flash && Game.flash(0.15); Sfx.tone && Sfx.tone(180, 0.6, 0.3, 'sawtooth'); Sfx.tone && setTimeout(() => Sfx.tone(320, 0.5, 0.2, 'sawtooth'), 120);
+      Game.msg(tb ? '🔥 TURBO NITRO!' : '🚀 NITRO!', 'good');
+    } else if (!Game.inCar && this.tal('flare')) {
+      const left = A.flareKm === null ? 0 : 3 - (A.km - A.flareKm);
+      if (left > 0) { Game.msg(`🧨 Další světlice za ${left.toFixed(1)} km`, 'warn'); return; }
+      A.flareKm = A.km;
+      const a = Player.yaw, x = Player.x - Math.sin(a) * 25, z = Player.z - Math.cos(a) * 25;
+      Odysea.spawnDrop(x, z, 2000 + Math.floor(Math.random() * 1e6), true);
+      Sfx.tone && Sfx.tone(900, 0.3, 0.2, 'square');
+      Game.msg('🧨 Světlice odpálena – bedna padá 25 m před tebou!', 'good');
+    } else if (Game.inCar) Game.msg('🚀 Nitro se odemyká v kariéře (talent Jezdec)', 'warn');
+    else Game.msg('🧨 Světlice se odemyká v kariéře (talent Bojovník)', 'warn');
+  },
+  abHud() {
+    if (!this.run) return '';
+    const A = this.ab, key = Settings.keyName(Settings.key('ability'));
+    if (Game.inCar && this.tal('nitro')) return A.t > 0 ? `<br><b style="color:#ff9a3c">🚀 NITRO ${A.t.toFixed(1)} s</b>` : `<br><span style="font-size:12px;opacity:.85">🚀 Nitro (${key}): ${A.cd > 0 ? Math.ceil(A.cd) + ' s' : '<b style="color:#8fe38a">připraveno</b>'}</span>`;
+    if (!Game.inCar && this.tal('flare')) { const l = A.flareKm === null ? 0 : 3 - (A.km - A.flareKm); return `<br><span style="font-size:12px;opacity:.85">🧨 Světlice (${key}): ${l > 0 ? l.toFixed(1) + ' km' : '<b style="color:#8fe38a">připravena</b>'}</span>`; }
+    return '';
+  },
   mastery(c) { const x = this.sv().cls[c || Odysea.cls] || 0; let l = 1; for (let i = 1; i < MASTERY_XP.length; i++) if (x >= MASTERY_XP[i]) l = i + 1; return l; },
   // hlavní schopnost třídy roste s mistrovstvím (úroveň 3: +10 %, úroveň 5: +20 %)
   mf() { return [1, 1, 1.1, 1.1, 1.2][this.mastery() - 1]; },
@@ -96,7 +155,8 @@ const Career = {
   startRun() {
     this.fill();
     const sv = this.sv();
-    this.run = { xp: 0, lines: {}, best: {}, cls: Odysea.cls, nightWas: false, nightKm: 0, lastKm: 0, scrap: Game.scrap, hp: Player.health };
+    this.run = { xp: 0, lines: {}, best: {}, cls: Odysea.cls, nightWas: false, nightKm: 0, lastKm: 0, scrap: Game.scrap, hp: Player.health, wind: false };
+    this.ab = { cd: 0, t: 0, mul: 1, km: 0, flareKm: null };
     sv.st.runs = (sv.st.runs || 0) + 1;
     for (const c of sv.con) if (this.def(c) && this.def(c).set) c.p = 0;   // „v jedné výpravě“ se počítá znovu
     this.store();
@@ -108,7 +168,7 @@ const Career = {
     for (const k in CAREER_REWARDS) if (+k <= r && CAREER_REWARDS[k].start) CAREER_REWARDS[k].start.forEach(t => add(t));
     if (this.perk('gun')) { Weapons.add('pistol'); Weapons.ammo.ammo_pistol = (Weapons.ammo.ammo_pistol || 0) + 12; }
     if (this.perk('lamp')) Odysea.lamp = true;
-    const hp = this.perk('hp'); if (hp) { Player.maxHealth += hp; Player.health = Player.maxHealth; }
+    const hp = this.perk('hp') + (this.tal('tough') ? 15 : 0); if (hp) { Player.maxHealth += hp; Player.health = Player.maxHealth; }
     const m = this.mastery(), ms = MASTERY_START[Odysea.cls] || [];
     for (let l = 2; l <= m && l - 2 < 3; l += 2) for (const t of ms[(l - 2) / 2] || []) {
       if (t.startsWith('w_')) Weapons.add(t.slice(2)); else if (t.startsWith('ammo_')) Weapons.ammo[t] = (Weapons.ammo[t] || 0) + 12; else add(t);
@@ -143,7 +203,7 @@ const Career = {
     amount = amount === undefined ? 1 : amount;
     const sv = this.sv();
     if (!(opt && opt.set)) sv.st[name] = (sv.st[name] || 0) + amount;
-    if (CAREER_EV_XP[name]) this.gain(CAREER_EV_XP[name] * amount, { bandit: 'bandita', coyote: 'kojot', drop: 'bedna', treasure: 'poklad', wreck: 'vrak', part: 'lepší díl', night: 'přežitá noc', revive: 'oživení', gold: 'zlato', valuable: 'cennost' }[name]);
+    if (CAREER_EV_XP[name]) this.gain(CAREER_EV_XP[name] * amount * (name === 'bandit' && this.tal('bounty') ? 1.5 : 1), { bandit: 'bandita', coyote: 'kojot', drop: 'bedna', treasure: 'poklad', wreck: 'vrak', part: 'lepší díl', night: 'přežitá noc', revive: 'oživení', gold: 'zlato', valuable: 'cennost' }[name]);
     for (let i = 0; i < sv.con.length; i++) {
       const c = sv.con[i], d = this.def(c); if (!d || d.ev !== name) continue;
       if (d.id === 'cls' && (opt && opt.cls) !== c.cls) continue;
@@ -160,7 +220,13 @@ const Career = {
   },
   update(dt, km) {
     if (!this.run || !Game.playing) return;
-    const R = this.run;
+    const R = this.run, A = this.ab;
+    A.km = km; A.cd = Math.max(0, A.cd - dt);
+    if (A.t > 0) { A.t -= dt; if (A.t <= 0 || !Game.inCar) A.t = 0; }
+    if (Game.car) Game.car.nitroMul = A.t > 0 ? A.mul : 1;
+    if (A.t > 0 && Game.inCar) { Game.camera.fov = U.lerp(Game.camera.fov, this._fov0 + 12, dt * 6); Game.camera.updateProjectionMatrix(); this._fovOn = true; }
+    else if (this._fovOn) { Game.camera.fov = U.lerp(Game.camera.fov, this._fov0, dt * 4); if (Math.abs(Game.camera.fov - this._fov0) < 0.1) { Game.camera.fov = this._fov0; this._fovOn = false; } Game.camera.updateProjectionMatrix(); }
+    else this._fov0 = Game.camera.fov;
     // km v jedné výpravě, noc, šrot, léčení
     if (km - R.lastKm >= 0.05) {
       const d = km - R.lastKm; R.lastKm = km;
@@ -186,7 +252,7 @@ const Career = {
     sv.st.km = (sv.st.km || 0) + km; sv.st.best = Math.max(sv.st.best || 0, km);
     this.store();
     const rk = this.rankOf(sv.xp), lines = Object.entries(R.lines).filter(([, v]) => v > 0).map(([k, v]) => `${k} +${v}`).join(' · ');
-    this.run = null;
+    this.run = null; if (Game.car) Game.car.nitroMul = 1;
     return `<b style="color:#ffe14a">+${R.xp} XP</b> <span style="opacity:.8">(${lines})</span><br>🏅 Hodnost ${rk.r} – ${this.title(rk.r)}${rk.next ? ` · do další ${rk.next - rk.cur} XP` : ''} · ⭐ ${CLASSES[R.cls].n} úr. ${this.mastery(R.cls)}<br><span style="opacity:.8">XP jdou i do dílny (celkem ${Perks.xp()} XP na vylepšení)</span>`;
   },
   masteryText(c, l) {
@@ -197,7 +263,7 @@ const Career = {
   // ---------- HUD a obrazovka kariéry ----------
   hud() {
     const sv = this.sv(), rk = this.rankOf(sv.xp);
-    let h = `<br><span style="color:#ffe14a">🏅 ${rk.r}. ${this.title(rk.r)}</span> <span style="opacity:.75;font-size:12px">${rk.next ? rk.cur + '/' + rk.next + ' XP' : 'MAX'}</span>`;
+    let h = this.abHud() + `<br><span style="color:#ffe14a">🏅 ${rk.r}. ${this.title(rk.r)}</span> <span style="opacity:.75;font-size:12px">${rk.next ? rk.cur + '/' + rk.next + ' XP' : 'MAX'}</span>`;
     for (const c of sv.con) h += `<br><span style="font-size:12px;opacity:.85">📋 ${this.text(c)} · <b>${Math.floor(Math.min(c.p, c.g) * 10) / 10}/${c.g}</b></span>`;
     return h;
   },
@@ -207,6 +273,17 @@ const Career = {
     const bar = (a, b, col) => `<div style="height:9px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden;margin:4px 0"><div style="height:100%;width:${b ? Math.min(100, a / b * 100) : 100}%;background:${col || '#ffb347'}"></div></div>`;
     let h = `<h3>🏅 Kariéra v Pouštní odysei</h3>`;
     h += `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="font-size:40px;line-height:1">${rk.r >= 20 ? '👑' : rk.r >= 10 ? '🎖' : '🏅'}</div><div style="flex:1;min-width:200px"><b style="font-size:20px;color:${rk.r >= 30 ? '#ffd040' : '#ffcf86'}">Hodnost ${rk.r}: ${this.title(rk.r)}</b>${bar(rk.cur, rk.next)}<span style="font-size:12px;opacity:.8">${rk.next ? `${rk.cur} / ${rk.next} XP do hodnosti ${rk.r + 1} (${this.title(rk.r + 1)})` : 'Nejvyšší hodnost!'} · celkem ${sv.xp} XP${Account.name ? ' · ☁ ukládá se k účtu ' + esc(Account.name) : ' · ⚠ přihlas se, ať postup nepřijde vniveč'}</span></div></div>`;
+    const pts = this.talPts(), tl = sv.tal || {};
+    h += `<h4 style="margin:12px 0 4px;color:#ffcf86">🌳 Talenty <span style="font-weight:normal;opacity:.8;font-size:12px">volné body: <b style="color:${pts ? '#8fe38a' : '#ffcf86'}">${pts}</b> · 1 bod za každou hodnost · úroveň stojí 1/2/3 body</span>${this.talSpent() ? ' <button data-car="treset" style="font-size:11px">↺ Vrátit body</button>' : ''}</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px">`;
+    for (const [, b] of Object.entries(CAREER_TAL)) {
+      h += `<div style="background:rgba(255,255,255,.05);border-radius:8px;padding:6px 8px;border-top:3px solid ${b.col}"><b style="color:${b.col}">${b.ic} ${b.n}</b>`;
+      b.t.forEach(([k, n, d], i) => {
+        const own = tl[k], can = !own && (i === 0 || tl[b.t[i - 1][0]]) && pts >= i + 1;
+        h += `<button data-car="tal:${k}" ${can ? '' : 'disabled'} title="${d}" style="display:block;width:100%;margin-top:5px;text-align:left;padding:5px 6px;border-radius:6px;font-size:12px;line-height:1.25;cursor:${can ? 'pointer' : 'default'};background:${own ? b.col : can ? 'rgba(143,227,138,.18)' : 'rgba(0,0,0,.25)'};color:${own ? '#1a1008' : '#f3e2c8'};border:1px solid ${own ? b.col : can ? '#8fe38a' : 'rgba(255,255,255,.1)'};opacity:${own || can ? 1 : 0.55}"><b>${own ? '✔ ' : ''}${n}</b> <span style="opacity:.75">${own ? '' : '· ' + (i + 1) + ' b.'}</span><br><span style="font-size:11px;opacity:.85">${d}</span></button>`;
+      });
+      h += '</div>';
+    }
+    h += '</div>';
     h += `<h4 style="margin:12px 0 4px;color:#ffcf86">📋 Zakázky <span style="font-weight:normal;opacity:.7;font-size:12px">(splněno ${sv.done} · každá 5. = +100 XP · výměna za 15 XP z dílny)</span></h4>`;
     h += sv.con.map((c, i) => `<div class="row"><span class="nm">${this.text(c)}${bar(Math.min(c.p, c.g), c.g, '#8fe38a')}<span style="font-size:12px;opacity:.75">${Math.floor(Math.min(c.p, c.g) * 10) / 10} / ${c.g}${this.def(c).set ? ' · v jedné výpravě' : ''}</span></span><b style="color:#ffe14a;white-space:nowrap">+${c.xp} XP</b><button data-car="re:${i}" ${Perks.xp() < 15 ? 'disabled' : ''}>Vyměnit</button></div>`).join('');
     h += `<h4 style="margin:12px 0 4px;color:#ffcf86">⭐ Mistrovství tříd</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px">`;
@@ -218,8 +295,13 @@ const Career = {
     h += `<h4 style="margin:12px 0 4px;color:#ffcf86">🎁 Odměny za hodnosti</h4><div style="font-size:13px;columns:2;column-gap:18px">` + Object.entries(CAREER_REWARDS).map(([k, w]) => `<div style="${+k <= rk.r ? 'color:#8fe38a' : 'opacity:.6'}">${+k <= rk.r ? '✔' : '🔒'} ${k}. ${w.d}</div>`).join('') + '</div>';
     h += `<h4 style="margin:12px 0 4px;color:#ffcf86">📊 Statistiky</h4><div style="font-size:13px;opacity:.9">Výprav ${st.runs || 0} · ujeto ${(st.km || 0).toFixed(1)} km · nejdál ${(st.best || 0).toFixed(2)} km · bandité ${st.bandit || 0} · kojoti ${st.coyote || 0} · bedny ${st.drop || 0} · poklady ${st.treasure || 0} · vraky ${st.wreck || 0} · noci ${st.night || 0} · oživení ${st.revive || 0}</div>`;
     $('career').innerHTML = h;
-    $('career').onclick = (e) => { const b = e.target.closest('[data-car]'); if (b && b.dataset.car.startsWith('re:') && this.reroll(+b.dataset.car.slice(3))) { Sfx.click && Sfx.click(); this.render(); Game.renderPerks(); } };
-    if ($('careerBtnSub')) $('careerBtnSub').textContent = `${rk.r}. ${this.title(rk.r)}`;
+    $('career').onclick = (e) => {
+      const b = e.target.closest('[data-car]'); if (!b) return; const a = b.dataset.car;
+      if (a.startsWith('re:') && this.reroll(+a.slice(3))) { Sfx.click && Sfx.click(); this.render(); Game.renderPerks(); }
+      else if (a.startsWith('tal:') && this.talBuy(a.slice(4))) { Sfx.coin && Sfx.coin(); this.render(); }
+      else if (a === 'treset' && confirm('Vrátit všechny talentové body?')) { this.talReset(); Sfx.click && Sfx.click(); this.render(); }
+    };
+    if ($('careerBtnSub')) $('careerBtnSub').textContent = `${rk.r}. ${this.title(rk.r)}${this.talPts() ? ' · 🌳' + this.talPts() : ''}`;
   },
 };
 window.Career = Career;
