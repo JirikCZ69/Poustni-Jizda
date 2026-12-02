@@ -95,7 +95,7 @@ const Game = {
     addEventListener('resize', () => { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(innerWidth, innerHeight); });
     $('playBtn').onclick = () => Odysea.openPick(() => this.begin());
     // dílna a ovládání v okně nad menu (menu se tak vejde na jednu obrazovku)
-    const modal = (what) => { $('perks').style.display = what === 'perks' ? '' : 'none'; $('career').style.display = what === 'career' ? '' : 'none'; $('mmKeys').style.display = what === 'keys' ? '' : 'none'; $('avatarUi').style.display = what === 'avatar' ? '' : 'none'; $('mmModal').classList.toggle('on', !!what); if (what === 'career') Career.render(); if (what === 'avatar') Avatar.render(); };
+    const modal = (what) => { $('perks').style.display = what === 'perks' ? '' : 'none'; $('career').style.display = what === 'career' ? '' : 'none'; $('mmKeys').style.display = what === 'keys' ? '' : 'none'; $('avatarUi').style.display = what === 'avatar' ? '' : 'none'; document.querySelector('.mmModalBox').classList.toggle('wide', what === 'avatar'); $('mmModal').classList.toggle('on', !!what); if (what === 'career') Career.render(); if (what === 'avatar') Avatar.render(); };
     $('avatarBtn').onclick = () => modal('avatar');
     $('careerBtn').onclick = () => modal('career');
     $('perksBtn').onclick = () => modal('perks'); $('keysBtn').onclick = () => modal('keys');
@@ -245,7 +245,7 @@ const Game = {
     this.buildWorld(seed);
     this.begin();
     this.freezeT = 3.99;
-    if (coop) this.msg(`Koop výprava – ${Object.keys(Net.players).length} kámoši! Držte se u sebe (konvoj = víc XP) a hlídejte si záda.`, 'warn');
+    if (coop) this.msg(`Koop výprava – ${Object.keys(Net.players).length} kámoši! Cíl není – jeďte spolu co nejdál. Držte se u sebe (konvoj = víc XP) a hlídejte si záda.`, 'warn');
     else this.msg(`Závod na ${RACE_KM} km, ${Object.keys(Net.players).length} hráči! Kdo dřív dojede do cíle, vyhrává.`, 'warn');
     this.msg('Klikni do hry, aby šla ovládat myš.');
   },
@@ -895,7 +895,7 @@ const Game = {
     const car = this.car, bio = World.biome(Player.z);
     if (bio.name !== this.biomeName) { this.biomeName = bio.name; this.bigText(bio.name.toUpperCase()); }
     let html = `<div style="opacity:.85">👤 <b>${this.nick()}</b></div>`;
-    html += Net.active ? `<div style="color:#ffcf86"><b>ZÁVOD DO ${RACE_KM} KM</b></div>` + [{ slot: Net.slot, nick: this.nick(), km }].concat(Net.others().map(p => ({ slot: p.slot, nick: p.nick, km: p.km || 0, dead: p.dead })))
+    html += Net.active ? (Odysea.coop ? `<div style="color:#ffcf86"><b>♾ BEZ CÍLE – JEĎTE CO NEJDÁL</b></div>` : `<div style="color:#ffcf86"><b>ZÁVOD DO ${RACE_KM} KM</b></div>`) + [{ slot: Net.slot, nick: this.nick(), km }].concat(Net.others().map(p => ({ slot: p.slot, nick: p.nick, km: p.km || 0, dead: p.dead })))
       .sort((a, b) => b.km - a.km).map((p, i) => `<div style="color:${SLOT_COL[p.slot]}">${i + 1}. ${String(p.nick).replace(/[<>&]/g, '')}: ${p.km.toFixed(2)} km</div>`).join('') : '';
     if (Odysea.coop) html += `<div style="color:#8fe38a"><b>🤝 KOOP${Odysea.convoy ? ' · KONVOJ ×1,5 XP' : ''}</b></div>` + Odysea.mates().map(p => { const t = p.target || {}; return `<div style="color:${SLOT_COL[p.slot]}">${String(p.nick).replace(/[<>&]/g, '')}: ${t.dd ? '☠' : t.dn ? '⛑ DOLE' : Math.round((t.hp || 0) * 100) + ' % ❤'} · ${(p.km || 0).toFixed(2)} km</div>`; }).join('');
     html += `<div class="big">${km.toFixed(2)} km</div>Rekord: ${Math.max(this.best, km).toFixed(2)} km · Etapa ${this.stage + 1}<br>${bio.name} · ${Hazards.clock()}${Hazards.isNight() ? ' 🌙' : ''}<br>Šrot: <b>${this.scrap} kg</b> · Kufr ${this.trunk.length}/${this.trunkCap()}`;

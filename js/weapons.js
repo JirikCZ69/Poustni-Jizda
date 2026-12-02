@@ -88,6 +88,7 @@ const Weapons = {
   tryFire(origin, dir, inCar) {
     const w = this.w, id = this.id;
     if (this.cd > 0 || this.reloadT > 0) return;
+    this.fired = (this.fired || 0) + 1;
     if (w.melee) {
       if (inCar) return;
       const A = MELEE_ANIM[id];
@@ -96,7 +97,7 @@ const Weapons = {
       this._mo = origin.clone(); this._md = dir.clone();
       return;
     }
-    if ((this.mag[id] || 0) <= 0) { this.cd = 0.25; Sfx.click(); this.reload(); return; }
+    if ((this.mag[id] || 0) <= 0) { this.fired--; this.cd = 0.25; Sfx.click(); this.reload(); return; }
     this.mag[id]--; this.cd = w.rate; this.kick = 1;
     this.flash.visible = true; this._ft = 0.05;
     Sfx.shot(id);

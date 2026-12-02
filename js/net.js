@@ -329,7 +329,7 @@ const Net = {
   removeRemote(slot) {
     const pl = this.players[slot]; if (!pl || !pl.r) return;
     const r = pl.r, sc = this.scene;
-    if (sc) { sc.remove(r.parts.root); sc.remove(r.avatar); sc.remove(r.tag); sc.remove(r.blood); }
+    if (sc) { sc.remove(r.parts.root); sc.remove(r.avatar); sc.remove(r.tag); sc.remove(r.blood); if (r.flash) sc.remove(r.flash); }
     r.col.z = -99999; pl.r = null;
   },
   drawTag(pl) {
@@ -349,7 +349,7 @@ const Net = {
       this.cosT = (this.cosT || 0) - 1;
       const o = { t: 's', cx: c.x, cy: c.y, cz: c.z, cyaw: c.yaw, cp: c.pitch, cr: c.roll, st: c.steer, vf: c.vf, lt: c.lights ? 1 : 0, ex: c.exploded ? 1 : 0,
         px: Player.x, py: Player.y, pz: Player.z, pyaw: Player.yaw, in: Game.inCar ? 1 : 0, km: Game.maxS / 1000,
-        hp: +(Player.health / Player.maxHealth).toFixed(2), dn: Player.downed ? 1 : 0, dd: !Player.alive && !Player.downed ? 1 : 0, cl: Odysea.cls, rd: Odysea.riding() ? Odysea.ride : -1, hl: Odysea.lampOn && Odysea.lamp ? 1 : 0 };
+        hp: +(Player.health / Player.maxHealth).toFixed(2), dn: Player.downed ? 1 : 0, dd: !Player.alive && !Player.downed ? 1 : 0, cl: Odysea.cls, rd: Odysea.riding() ? Odysea.ride : -1, hi: Player.held ? 'i:' + Player.held.type : Game.inCar ? '' : 'w:' + Weapons.id, fs: Weapons.fired || 0, hl: Odysea.lampOn && Odysea.lamp ? 1 : 0 };
       if (this.cosT <= 0) { this.cosT = 30; o.pc = c.paint; o.co = Object.keys(c.cosm).filter(k => c.cosm[k]).map(k => [k, c.cosm[k].kind, c.cosm[k].data.col]); o.bd = Dealer.sel(); o.sk = Dealer.skinSel(); o.av = Avatar.clean(Avatar.look()); o.rk = Career.rank(); }
       this.send(o);
     }
@@ -379,7 +379,24 @@ const Net = {
       r._pc = undefined; r._co = undefined;
     }
     const avs = pl.av ? JSON.stringify(pl.av) : '';
-    if (avs !== r._av) { r._av = avs; const vis = r.avatar.visible; this.scene.remove(r.avatar); r.avatar = Avatar.build(pl.av || { shirt: [0, 1, 3, 9][pl.slot] || 0 }); r.avatar.visible = vis; this.scene.add(r.avatar); }
+    if (avs !== r._av) { r._av = avs; const vis = r.avatar.visible; this.scene.remove(r.avatar); r.avatar = Avatar.build(pl.av || { shirt: [0, 1, 3, 9][pl.slot] || 0 }); r.avatar.visible = vis; this.scene.add(r.avatar); r._hi = undefined; }
+    const hi = typeof t.hi === 'string' ? t.hi.slice(0, 24) : '';
+    if (hi !== r._hi) { r._hi = hi; Avatar.hold(r.avatar, hi); }
+    // kámoš vystřelil / máchl: záblesk z hlavně a zvuk, když je blízko
+    if (typeof t.fs === 'number') {
+      if (r._fs !== undefined && t.fs > r._fs && r.avatar.visible) {
+        r.swing = 1; const k = r.avatar.userData.holdKind;
+        if (k && k !== 'item' && k !== 'melee') {
+          if (!r.flash) { r.flash = new THREE.PointLight(0xffc060, 0, 8); this.scene.add(r.flash); }
+          r.avatar.userData.hands[0].getWorldPosition(r.flash.position); r.flash.intensity = 3; r.flashT = 0.06;
+          const dd = Math.hypot(r.flash.position.x - Player.x, r.flash.position.z - Player.z);
+          if (dd < 90 && Sfx.shot) Sfx.shot(hi.slice(2));
+        } else if (k === 'melee' && Sfx.swish) Sfx.swish();
+      }
+      r._fs = t.fs;
+    }
+    if (r.flashT > 0) { r.flashT -= dt; if (r.flashT <= 0) r.flash.intensity = 0; }
+    r.swing = Math.max(0, (r.swing || 0) - dt * 4);
     const p = r.parts;
     p.root.visible = !t.ex;
     if (pl.pc !== undefined && pl.pc !== r._pc) { r._pc = pl.pc; if (p.skin && p.skin !== 'none') Dealer.skinApply(p, p.skin, pl.pc); else p.paintMat.color.setHex(pl.pc); }
@@ -428,6 +445,7 @@ const Net = {
       U_.legs.forEach((l, i) => { l.rotation.x = Math.sin(U_.ph + i * Math.PI) * 0.6 * Math.min(1, moved * 4); l.rotation.z = 0; });
       U_.arms.forEach((a, i) => { a.rotation.x = -Math.sin(U_.ph + i * Math.PI) * 0.5 * Math.min(1, moved * 4); a.rotation.z = 0; });
       U_.body.position.y = 0; if (U_.head) U_.head.rotation.x = 0;
+      Avatar.pose(av, r.swing);
     }
     Avatar.tick(av, performance.now() / 1000, moved * 8);
     // kaluž krve roste pod ležícím
