@@ -517,7 +517,8 @@ const Air = {
   gfx(ph, dt) {
     const n = ph.n;
     this.maxG = Math.max(this.maxG * Math.exp(-dt * 0.05), n);
-    if (n > 5.5) this.gStress += 0.085 * Math.pow(n - 5.5, 1.5) * dt; else this.gStress -= dt * (n < 3 ? 0.45 : 0.15);
+    const gt = 5.5 + (ph.P.gSuit || 0);   // anti-G oblek posouvá hranici zatmění
+    if (n > gt) this.gStress += 0.085 * Math.pow(n - gt, 1.5) * dt; else this.gStress -= dt * (n < 3 ? 0.45 : 0.15);
     this.gStress = U.clamp(this.gStress, 0, 1.3);
     if (n < -2) this.red += (-n - 2) * 0.25 * dt; else this.red -= dt * 0.5;
     this.red = U.clamp(this.red, 0, 1);
@@ -700,6 +701,7 @@ const Air = {
       if (ph.stall > 0.25 || (ph.alpha > ph.P.aStall - 0.025 && ph.V > 8 && !ph.onGround)) w = 'PÁD! POVOL KNIPL';
       else if (!ph.onGround && vs < -8 && agl / -vs < 3.2) w = 'TERÉN! VYTÁHNI!';
       else if (ph.n > ph.P.nMax * 0.95) w = 'PŘETÍŽENÍ!';
+      else if (ph.sb > 0.3) w = 'BRZDA';
       else if (ph.V < this.vstall(me.plane) * 1.15 && !ph.onGround && ph.V > 5) w = 'MALÁ RYCHLOST';
     }
     warn.textContent = w; warn.style.display = w ? 'block' : 'none';

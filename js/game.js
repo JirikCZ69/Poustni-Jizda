@@ -188,6 +188,7 @@ const Game = {
       else if (has('reload')) Weapons.reload();
       if (inCar && has('shiftDown')) car.shiftDown();
       if (inCar && has('horn')) Sfx.horn();
+      if (!inCar && has('lights') && Odysea.riding() === false && !Odysea.toggleLamp() && !Odysea.lamp) this.msg('Nemáš čelovku – najdeš ji v domech a bednách', 'warn');
       if (inCar && has('lights')) {
         if (!car.battery || car.battery.charge <= 0) this.msg('Světla nefungují – není baterka', 'bad');
         else { car.lights = !car.lights; Sfx.click(); }
@@ -384,7 +385,12 @@ const Game = {
     const held = Player.held, car = this.car;
     const lab = held ? `<span style="color:${Items.color(held)}">${Items.label(held)}</span>` : '';
     if (t && (t.kind === 'mate' || t.kind === 'mateCar')) return Odysea.mateAction(t);
-    if (t && t.kind === 'drop') return { text: '<b>Drž E</b> – otevřít zásobovací bednu 📦', hold: true, time: 1.5 };
+    if (t && t.kind === 'drop') return Odysea.heavy(t.o) && !Odysea.mateNear(t.o.x, t.o.z, 6) ? { text: '📦 <b>Těžká bedna</b> – sám ji nezvedneš. Zavolej kámoše k bedně (do 6 m)!' } : { text: '<b>Drž E</b> – otevřít zásobovací bednu 📦', hold: true, time: 1.5 };
+    if (held && t && t.kind === 'car' && t.zone === 'trunk') return { text: `<b>E</b> uložit do kufru: ${lab} (${this.trunk.length}/${this.trunkCap()})`, run: () => this.stash() };
+    if (held && held.type === 'food' && (!t || t.kind !== 'item')) return { text: '<b>E</b> sníst fazole (+20 zdraví) · <b>G</b> zahodit', run: () => { if (Player.health >= Player.maxHealth) return this.msg('Nemáš hlad', 'warn'); Odysea.eatFood(); Player.consumeHeld(); } };
+    if (held && held.type === 'headlamp' && (!t || t.kind !== 'item')) return { text: '<b>E</b> nasadit čelovku · <b>G</b> zahodit', run: () => { if (Odysea.lamp) return this.msg('Čelovku už máš – můžeš ji dát kámošovi', 'warn'); Odysea.equipLamp(); Player.consumeHeld(); } };
+    if (held && held.type === 'map' && (!t || t.kind !== 'item')) return { text: '<b>E</b> rozbalit mapu pokladu · <b>G</b> zahodit', run: () => { if (Odysea.useMap()) Player.consumeHeld(); } };
+    if (held && held.def.cat === 'valuable' && (!t || t.kind !== 'item')) return { text: `Cennost – prodej obchodníkovi nebo rozeber v kufru za šrot (${this.scrapVal(held)} kg) · <b>${Settings.keyName(Settings.key('stash'))}</b> do kufru` };
     if (held && held.type === 'medkit' && (!t || t.kind !== 'item')) return { text: '<b>E</b> ošetřit se · <b>G</b> zahodit', run: () => this.heal() };
     if (held && held.type === 'energy' && (!t || t.kind !== 'item')) return { text: '<b>E</b> vypít energiťák · <b>G</b> zahodit', run: () => { Odysea.useEnergy(); Player.consumeHeld(); } };
     if (held && held.type === 'tirekit' && t && t.kind === 'car' && t.zone.startsWith('tire:')) return { text: '<b>E</b> zalepit kolo (lepení na pneu)', run: () => { if (Odysea.fixTire(this.car, +t.zone.slice(5), 70, 'Zalepeno')) Player.consumeHeld(); } };
@@ -428,6 +434,7 @@ const Game = {
     const car = this.car;
     if (this.inCar && this.radioAim) return this.radioAct(this.radioAim);
     if (this.inCar) { if (car.speed > 3) return this.msg('Nejdřív zastav', 'warn'); return this.exitCar(); }
+    if (Odysea.riding()) return Odysea.rideExit();
     const a = this.actionFor(this.target);
     if (a && a.run) a.run();
   },
@@ -506,7 +513,7 @@ const Game = {
     const held = Player.held, cap = this.trunkCap();
     let h = `<h2>Kufr</h2><div>${this.trunk.length}/${cap} míst · Šrot: <b>${this.scrap} kg</b></div>`;
     if (held) h += `<h3>V ruce</h3>` + this.itemRow(held, `<button data-act="store" ${this.trunk.length >= cap ? 'disabled' : ''}>Uložit do kufru</button>`);
-    const usable = (it) => ['medkit', 'energy', 'repairkit', 'canister', 'tirekit', 'tire'].includes(it.type);
+    const usable = (it) => ['medkit', 'energy', 'repairkit', 'canister', 'tirekit', 'tire', 'food', 'headlamp', 'map'].includes(it.type);
     h += `<div style="font-size:13px;opacity:.75">Tip: <b>${Settings.keyName(Settings.key('stash'))}</b> hodí věc z ruky rovnou do kufru (u auta) a v autě otevře kufr.</div>`;
     h += '<h3>Obsah</h3>' + (this.trunk.length ? this.trunk.map((it, i) => this.itemRow(it,
       (usable(it) ? `<button data-act="use" data-i="${i}">Použít</button>` : '') + `<button data-act="take" data-i="${i}" ${held || this.inCar ? 'disabled' : ''}>Vzít</button><button data-act="scrap" data-i="${i}">Rozebrat (+${this.scrapVal(it)} kg)</button>`)).join('') : '<div class="row">Prázdno</div>');
@@ -518,6 +525,9 @@ const Game = {
     let ok = false;
     if (it.type === 'medkit') { if (Player.health >= Player.maxHealth) this.msg('Jsi zdravý', 'warn'); else { Player.health = Math.min(Player.maxHealth, Player.health + Odysea.healAmt()); this.msg(`Ošetřeno (+${Odysea.healAmt()} zdraví)`, 'good'); ok = true; } }
     else if (it.type === 'energy') { Odysea.useEnergy(); ok = true; }
+    else if (it.type === 'food') { if (Player.health >= Player.maxHealth) this.msg('Nemáš hlad', 'warn'); else { Odysea.eatFood(); ok = true; } }
+    else if (it.type === 'headlamp') { if (Odysea.lamp) this.msg('Čelovku už máš', 'warn'); else { Odysea.equipLamp(); ok = true; } }
+    else if (it.type === 'map') ok = Odysea.useMap();
     else if (it.type === 'tirekit') ok = Odysea.fixTire(this.car, Odysea.worstTire(this.car), 70, 'Zalepeno');
     else {
       const res = this.car.useItem(it, null); this.msg(res.msg, res.ok ? 'good' : 'warn'); ok = res.ok && res.consumed;
@@ -799,15 +809,17 @@ const Game = {
         this.camera.position.set(0.38 + Math.sin(this._sh) * sh, 1.25 + Math.sin(this._sh * 1.3) * sh, -0.3);
         this.camera.rotation.set(Player.lookPitch, Math.PI + Player.lookYaw, 0);
       }
-    } else Player.update(dt, k, car);
+    } else if (Odysea.riding()) Odysea.rideUpdate(dt);
+    else Player.update(dt, k, car);
+    const seated = this.inCar || Odysea.riding();
     if (!Player.alive) this.camera.rotation.z = U.lerp(this.camera.rotation.z, 0.9, dt * 2);
     else if (!this.inCar) this.camera.rotation.z = 0;
     this.camera.getWorldPosition(this._eye);
     // zbraně: z auta jen střelné, s věcí v ruce se nestřílí
-    const canFire = Player.alive && !Player.held && !(this.inCar && Weapons.w.melee);
+    const canFire = Player.alive && !Player.held && !(seated && Weapons.w.melee);
     this.camera.updateMatrixWorld(); this.camera.getWorldDirection(this._fdir);
-    Weapons.update(dt, { firing: canFire && this.mouseDown, click: this.clickQueued, origin: this._eye, dir: this._fdir, inCar: this.inCar,
-      aim: canFire && this.aim, show: !this.inCar && Player.alive && !Player.held });
+    Weapons.update(dt, { firing: canFire && this.mouseDown, click: this.clickQueued, origin: this._eye, dir: this._fdir, inCar: seated,
+      aim: canFire && this.aim, show: !seated && Player.alive && !Player.held });
     this.clickQueued = false;
     World.update(this._eye.x, this._eye.z);
     const pr = World.progress(Player.x, Player.z);
@@ -816,7 +828,7 @@ const Game = {
     Account.tick(km);
     const st = Math.floor(this.maxS / 5000);
     if (st > this.stage) { this.stage = st; this.scrap += 15; this.bigText(`ETAPA ${st + 1}`); this.msg(`Ujel jsi ${st * 5} km! Bonus +15 kg šrotu`, 'good'); Sfx.coin(); }
-    Hazards.update(dt, { player: Player, car, inCar: this.inCar, km, eye: this._eye });
+    Hazards.update(dt, { player: Player, car, inCar: seated, km, eye: this._eye });
     Weather.update(dt, { player: Player, car, inCar: this.inCar, km, eye: this._eye });
     Ambient.update(dt, this._eye, Hazards.env, World.biome(this._eye.z).name, Hazards.df);
     Odysea.update(dt, km);
@@ -839,7 +851,7 @@ const Game = {
     this._radT = (this._radT || 0) - dt;
     if (this.inCar && this._radT <= 0) { this._radT = 0.1; CarModel.drawRadio(car.parts, Radio.info(), true, !!this.radioAim); }
     // míření a držení E u vraku
-    this.target = (!this.inCar && Player.alive) ? this.computeTarget() : null;
+    this.target = (!seated && Player.alive) ? this.computeTarget() : null;
     const ha = this.target && k.KeyE && Player.alive ? (this.target.kind === 'wreck' ? { hold: true, time: 3 } : this.actionFor(this.target)) : null;
     if (ha && ha.hold) {
       this.holdT += dt; this.holdMax = ha.time || 3;
@@ -875,11 +887,14 @@ const Game = {
       if (miss.length) html += `<br><span style="opacity:.8;font-size:13px">chybí: ${miss.join(', ')}</span>`;
       html += `<br>${ok(car.fuel > 10)} benzín (${car.fuel.toFixed(0)} l)<br>${ok(car.oil > 2.5)} olej<br>${ok(car.coolant > 4)} chladicí kapalina<br>${ok(car.running)} nastartovat (C v autě)`;
     }
-    for (const dr of Odysea.drops) if (!dr.opened) { const d = Math.hypot(Player.x - dr.x, Player.z - dr.z); if (d < 700) html += `<br><span style="color:#ff8a5a">📦 Zásobovací bedna: ${Math.round(d)} m</span>`; }
+    for (const dr of Odysea.drops) if (!dr.opened) { const d = Math.hypot(Player.x - dr.x, Player.z - dr.z); if (d < 700 || Odysea.has('zved')) html += `<br><span style="color:#ff8a5a">${Odysea.arrow(dr.x, dr.z)} ${dr.solo ? '🗺 Poklad' : '📦 Zásobovací bedna'}: ${Math.round(d)} m</span>`; }
+    if (Odysea.has('zved')) { const q = Odysea.dropPos(Odysea.nextDrop); if (q) html += `<br><span style="color:#8fe38a">${Odysea.arrow(q.x, q.z)} 🧭 Příští bedna spadne za ${(Math.hypot(Player.x - q.x, Player.z - q.z) / 1000).toFixed(2)} km</span>`; }
+    if (Odysea.riding()) html += `<br><span style="color:#8fe38a">🚗 Spolujezdec u ${String((Net.players[Odysea.ride] || {}).nick || '').replace(/[<>&]/g, '')} · E vystoupit</span>`;
+    if (Odysea.lamp) html += `<br><span style="opacity:.8">🔦 Čelovka ${Odysea.lampOn ? 'svítí' : 'vypnutá'} (${Settings.keyName(Settings.key('lights'))})</span>`;
     if (Odysea.energyT > 0) html += `<br><span style="color:#ffe14a">⚡ Energiťák ${Math.ceil(Odysea.energyT)} s</span>`;
     if (!this.inCar && !car.exploded) {
       const d = Math.hypot(Player.x - car.x, Player.z - car.z);
-      if (d > 25) html += `<br>Auto: ${Math.round(d)} m`;
+      if (d > 25) html += `<br>${Odysea.arrow(car.x, car.z)} Tvoje auto: ${Math.round(d)} m`;
     }
     $('stats').innerHTML = html;
     $('healthFill').style.width = (Player.health / Player.maxHealth * 100) + '%';

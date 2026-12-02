@@ -74,25 +74,6 @@ const DRAG_CATS = [
     { n: 'Bez padáku', on: 0, lvl: 1, price: 0 },
     { n: 'Brzdicí padák', d: 'Po cíli rychle zastavíš (a vypadá to cool)', on: 1, lvl: 4, price: 3000 },
   ] },
-  { id: 'fun', name: '🤪 Blázniviny', items: [
-    { n: 'Nic šíleného', fx: null, lvl: 1, price: 0 },
-    { n: 'Křeček v kolečku', d: '+0,5 koně. Křeček Pepa do toho dává úplně všechno.', fx: 'hamster', lvl: 1, price: 300 },
-    { n: 'Kráva na střeše', d: '+600 kg a nula výkonu navíc. V cíli zabučí. Proč? Protože můžeš.', fx: 'cow', kg: 600, lvl: 1, price: 900 },
-    { n: 'Hradní katapult', d: 'Na zelenou tě vystřelí z místa rovnou na 50 km/h', fx: 'catapult', kg: 90, lvl: 2, price: 2500 },
-    { n: 'Pogo pérování', d: 'Boing! Auto skáče po dráze a každý doskok ho nakopne dopředu', fx: 'pogo', kg: 40, lvl: 3, price: 4200 },
-    { n: 'Teleport z bazaru', d: 'Na 150 m tě přenese o 45 m dál… většinou. Bazar je bazar.', fx: 'teleport', kg: 60, lvl: 5, price: 9000 },
-    { n: 'Křídla z dopravního letadla', d: 'Nad 160 km/h vzlétneš – ve vzduchu skoro žádný odpor a táhne vrtule', fx: 'wings', kg: 150, lvl: 7, price: 22000 },
-    { n: 'Obří magnet na cílovou pásku', d: 'Čím blíž cíli, tím víc tě to tam táhne (až 20 kN)', fx: 'magnet', kg: 120, lvl: 9, price: 45000 },
-    { n: 'Černá díra v kufru', d: 'Vesmír se ohýbá a auto padá dopředu tahem 30 kN. Pojištění to nekryje.', fx: 'blackhole', lvl: 14, price: 160000 },
-  ] },
-  { id: 'party', name: '🪩 Párty', items: [
-    { n: 'Žádná párty', fx: null, lvl: 1, price: 0 },
-    { n: 'Obří gumová kachna', d: 'Na kapotě. Žlutá. Obrovská.', fx: 'duck', lvl: 1, price: 400 },
-    { n: 'Disko koule', d: 'Točí se a hraje všemi barvami', fx: 'disco', lvl: 2, price: 1200 },
-    { n: 'Klakson s melodií', d: 'Na startu i v cíli zatroubí fanfáru', fx: 'horn', lvl: 2, price: 1500 },
-    { n: 'Duhový kouř', d: 'Za autem se táhne duha a gumy kouří všemi barvami', fx: 'rainbow', lvl: 3, price: 2500 },
-    { n: 'Konfetový výfuk', d: 'Z výfuků létají konfety – každá jízda je oslava', fx: 'confetti', lvl: 4, price: 3800 },
-  ] },
 ];
 const DRAG_COSM = [['wing', 600], ['spoiler', 300], ['scoop', 400], ['stripes', 300], ['fenders', 500], ['exhaust', 500], ['rims_chrome', 400], ['rims_gold', 900], ['rims_black', 300]];
 // sandbox: posuvníky na šílenosti
@@ -102,24 +83,21 @@ const SB_SLIDERS = [
 ];
 const SB_DEF = { hp: 1, kg: 0, mu: 1, g: 1, jet: 0, rocket: 0, nitro: 1, inf: false, rinf: false };
 const SB_PRESETS = [
-  ['🔄 Původní', {}, { fun: 0, party: 0 }], ['🌙 Měsíc', { g: 0.17, hp: 3 }], ['🪐 Jupiter', { g: 2.5, hp: 6, mu: 2 }], ['🧈 Mýdlo', { mu: 0.3, hp: 4 }],
+  ['🔄 Původní', {}], ['🌙 Měsíc', { g: 0.17, hp: 3 }], ['🪐 Jupiter', { g: 2.5, hp: 6, mu: 2 }], ['🧈 Mýdlo', { mu: 0.3, hp: 4 }],
   ['🚀 Raketový šílenec', { rocket: 1500, rinf: true, mu: 3 }], ['✈ Letiště', { jet: 450, kg: 1500 }], ['💥 Všechno na max', { hp: 25, mu: 6, jet: 600, rocket: 2000, nitro: 15, inf: true, rinf: true }], ['🐌 Traktor', { hp: 0.5, kg: 4000 }],
-  ['🦘 Klokan', { hp: 3, mu: 2 }, { fun: 4, party: 1 }], ['🛫 Létající auto', { hp: 5, mu: 3 }, { fun: 6, party: 3 }], ['🌀 Černá díra', { g: 0.4, hp: 2 }, { fun: 8, party: 2 }], ['🐄 Kravská párty', { hp: 2 }, { fun: 2, party: 5 }], ['🏰 Středověk', { hp: 0.5 }, { fun: 3, party: 3 }],
 ];
 const RIVALS = [
-  { n: 'Děda Franta', car: 'Škoda 105 s kufrem plným brambor', hp: 46, kg: 980, mu: 0.85, gears: 4, shift: 0.6, red: 5600, lay: 'i4', cyl: 4, paint: 0x8a9a6a, rt: [0.42, 0.7], money: 250, xp: 50, fun: 'cow' },
+  { n: 'Děda Franta', car: 'Škoda 105 s kufrem plným brambor', hp: 46, kg: 980, mu: 0.85, gears: 4, shift: 0.6, red: 5600, lay: 'i4', cyl: 4, paint: 0x8a9a6a, rt: [0.42, 0.7], money: 250, xp: 50 },
   { n: 'Pepa z vesnice', car: 'Felicie s laděným výfukem', hp: 82, kg: 960, mu: 0.95, gears: 5, shift: 0.45, red: 6400, lay: 'i4', cyl: 4, paint: 0xd8c040, rt: [0.35, 0.55], money: 400, xp: 70 },
-  { n: 'Kluci z benzínky', car: 'Golf GTI na spodku', hp: 185, kg: 1150, mu: 1.05, gears: 5, shift: 0.32, red: 7000, lay: 'i4', cyl: 4, paint: 0x2a2a2a, rt: [0.28, 0.48], money: 750, xp: 100, party: 'disco' },
+  { n: 'Kluci z benzínky', car: 'Golf GTI na spodku', hp: 185, kg: 1150, mu: 1.05, gears: 5, shift: 0.32, red: 7000, lay: 'i4', cyl: 4, paint: 0x2a2a2a, rt: [0.28, 0.48], money: 750, xp: 100 },
   { n: 'Lucka Rychlá', car: 'Subaru Impreza s turbem', hp: 290, ind: 1, indMul: 1.25, lag: 0.8, kg: 1250, mu: 1.3, gears: 6, shift: 0.22, red: 7300, lay: 'boxer', cyl: 4, paint: 0x2a4aa8, rt: [0.24, 0.42], money: 1400, xp: 150 },
-  { n: 'Big Mike', car: 'Mustang s V8', hp: 520, kg: 1500, mu: 1.45, gears: 6, shift: 0.18, red: 6900, lay: 'v8', cyl: 8, paint: 0xd85a1a, rt: [0.22, 0.4], money: 2500, xp: 210, wing: 1, party: 'rainbow' },
+  { n: 'Big Mike', car: 'Mustang s V8', hp: 520, kg: 1500, mu: 1.45, gears: 6, shift: 0.18, red: 6900, lay: 'v8', cyl: 8, paint: 0xd85a1a, rt: [0.22, 0.4], money: 2500, xp: 210, wing: 1 },
   { n: 'Pan Inženýr', car: 'Bavorák s twin turbem', hp: 480, ind: 1, indMul: 1.55, lag: 1, kg: 1450, mu: 1.7, gears: 8, shift: 0.08, red: 7400, lay: 'i6', cyl: 6, paint: 0xeeeeee, rt: [0.2, 0.36], money: 4200, xp: 290 },
-  { n: 'Sestry Novákovy', car: 'Japonská raketa na slickách', hp: 820, ind: 1, indMul: 1.4, lag: 1, kg: 1400, mu: 2.1, gears: 8, shift: 0.06, red: 7800, lay: 'v6', cyl: 6, nitro: [300, 4], paint: 0xe04080, rt: [0.18, 0.32], money: 7000, xp: 400, wing: 1, party: 'confetti' },
+  { n: 'Sestry Novákovy', car: 'Japonská raketa na slickách', hp: 820, ind: 1, indMul: 1.4, lag: 1, kg: 1400, mu: 2.1, gears: 8, shift: 0.06, red: 7800, lay: 'v6', cyl: 6, nitro: [300, 4], paint: 0xe04080, rt: [0.18, 0.32], money: 7000, xp: 400, wing: 1 },
   { n: 'Šílený Ota', car: 'Dragster s dvěma kompresory', hp: 1500, ind: 2, indMul: 1.6, blower: 2, kg: 1150, mu: 2.5, gears: 6, shift: 0.04, red: 7600, lay: 'v8', cyl: 8, wbar: 1, chute: 1, paint: 0x40c040, rt: [0.17, 0.3], money: 11000, xp: 520 },
   { n: 'Kapitán Raketa', car: 'Kombík s vojenskou raketou', hp: 1300, ind: 1, indMul: 1.6, lag: 1, kg: 1100, mu: 2.4, gears: 8, shift: 0.03, red: 8000, lay: 'v8', cyl: 8, rocket: [20000, 2.5, 0.8], wbar: 1, chute: 1, paint: 0xc0c0c0, rt: [0.15, 0.28], money: 17000, xp: 680 },
   { n: 'Baron Turbína', car: 'Auto s motorem ze stíhačky', hp: 1600, ind: 2, indMul: 1.8, kg: 1050, mu: 2.6, gears: 8, shift: 0.02, red: 8200, lay: 'v8', cyl: 12, jet: [16000, 0.95], nitro: [500, 4], wbar: 1, chute: 1, paint: 0x1a1a1a, rt: [0.14, 0.26], money: 28000, xp: 850 },
   { n: 'Pouštní duch', car: 'Nikdo neví, co má pod kapotou', hp: 3300, ind: 2, indMul: 2.4, blower: 2, kg: 950, mu: 2.9, gears: 8, shift: 0.02, red: 8000, lay: 'v8', cyl: 24, jet: [40000, 1.35], rocket: [60000, 2, 1.2], nitro: [4000, 4], wbar: 1, chute: 1, paint: 0xf4efe2, rt: [0.12, 0.22], money: 65000, xp: 1600, wing: 1 },
-  { n: 'Kouzelník Teleportini', car: 'Kabriolet s teleportem z bazaru (jemu vždycky vyjde)', hp: 3600, ind: 2, indMul: 2.4, blower: 2, kg: 950, mu: 3.0, gears: 8, shift: 0.02, red: 8000, lay: 'v8', cyl: 24, jet: [40000, 1.35], rocket: [90000, 2, 1.2], nitro: [4000, 4], wbar: 1, chute: 1, paint: 0x8a2ae0, rt: [0.11, 0.2], money: 95000, xp: 2100, wing: 1, fun: 'teleport', party: 'rainbow' },
-  { n: 'Mimozemšťan Zdeněk', car: 'Létající talíř s černou dírou v kufru', hp: 4200, ind: 2, indMul: 2.4, blower: 2, kg: 900, mu: 3.2, gears: 8, shift: 0.02, red: 8000, lay: 'v8', cyl: 24, jet: [40000, 1.35], rocket: [90000, 2, 1.2], nitro: [4000, 4], wbar: 1, chute: 1, paint: 0x4ae0a0, rt: [0.1, 0.18], money: 160000, xp: 3200, fun: 'blackhole', party: 'disco' },
 ];
 
 // ---------- fyzika jednoho auta na dráze (1D: zrychlení, prokluz, wheelie, turbo, nitro, tah) ----------
@@ -128,14 +106,12 @@ class DragCar {
   reset() {
     Object.assign(this, { x: 0, v: 0, ws: 0, rpm: 900, gear: 0, launched: false, shiftT: 0, clutchT: 0, boost: 0, jet: 0, wh: 0, spin: false, acc: 0,
       finished: false, done: false, foul: false, t: 0, launchT: null, finishT: null, trap: 0, rt: null, chuteOut: false, nitroOn: false, rocketOn: false,
-      thr: 0, limiter: false, nitroLeft: this.s.nitroDur, rocketT: -1, auto: false, autoAt: 0.95, autoSlow: 1.3, launchRpm: 900, lastQ: null, dnf: false,
-      alt: 0, altV: 0, air: false, tpDone: false, flash: 0, boing: 0 });
+      thr: 0, limiter: false, nitroLeft: this.s.nitroDur, rocketT: -1, auto: false, autoAt: 0.95, autoSlow: 1.3, launchRpm: 900, lastQ: null, dnf: false });
   }
   launch(green) {
     if (this.launched) return;
     this.launched = true; this.gear = 1; this.clutchT = 0.5; this.launchRpm = this.rpm; this.launchT = this.t;
     this.rt = this.t - green; this.foul = this.rt < 0;
-    if (this.s.fun === 'catapult') { this.v = this.ws = 14; }   // katapult: z nuly rovnou na 50 km/h
   }
   shiftUp() {
     const n = this.s.ratios.length;
@@ -161,11 +137,6 @@ class DragCar {
     if (inp.rocket && this.rocketT < 0 && s.rocketN && this.launched && !this.finished) this.rocketT = 0;
     this.rocketOn = this.rocketT >= 0 && this.rocketT < s.rocketDur;
     if (this.rocketOn) { this.rocketT += h; Fext += s.rocketN; }
-    const fx = s.fun;
-    if (this.launched && !this.finished) {
-      if (fx === 'magnet') Fext += 20000 * Math.pow(U.clamp(this.x / DRAG_LEN, 0, 1), 2);
-      else if (fx === 'blackhole') Fext += 30000;
-    }
     if (!this.launched) {   // stojí na startu, motor se dá vytočit
       const lcOn = s.lc && s.lcR && thr > 0.3;   // launch control: plyn na podlaze = ideální otáčky
       const tgt = 900 + (lcOn ? s.lcR : thr) * (s.red * 1.03 - 900);
@@ -189,16 +160,6 @@ class DragCar {
       const T = P * f / (Math.max(this.rpm, 1300) * Math.PI / 30);
       Fd = thr * T * ratio * 0.9 / WR;
     }
-    // blázniviny: pogo skáče, křídla vzlétnou
-    if (fx === 'pogo') {
-      if (this.alt <= 0 && this.v > 6 && !this.finished) { this.altV = 3.6; this.alt = 0.001; }
-      if (this.alt > 0) { this.altV -= g * h; this.alt += this.altV * h; if (this.alt <= 0) { this.alt = 0; this.altV = 0; if (!this.finished) { this.v += 4; this.ws = this.v; this.boing++; } } }
-    } else if (fx === 'wings') {
-      const ta = this.finished ? 0 : U.clamp((this.v - 44) * 0.3, 0, 9);
-      this.alt += (ta - this.alt) * Math.min(1, h * (ta > this.alt ? 0.9 : 0.6));
-      if (ta === 0 && this.alt < 0.03) this.alt = 0;
-    }
-    const air = this.air = this.alt > 0.3;
     // přilnavost zadních kol roste s přenosem hmotnosti dozadu
     const tr = m * this.acc * 0.5 / 2.6;
     const Nr = U.clamp(m * g * 0.48 + tr, m * g * 0.3, m * g), Fmax = s.mu * Nr;
@@ -210,23 +171,18 @@ class DragCar {
     this.ws = Math.min(this.ws, this.v + 35);
     // wheelie: když přenos hmotnosti přeroste zatížení předku, auto se zvedne
     const lift = (tr - m * g * 0.52) / (m * g);
-    let whT = lift > 0 && !air ? Math.min(0.75, lift * 2.2) : 0;
+    let whT = lift > 0 ? Math.min(0.75, lift * 2.2) : 0;
     if (s.wbar) whT = Math.min(whT, 0.05);
     this.wh += (whT - this.wh) * Math.min(1, h * (whT > this.wh ? 3 : 5));
     if (this.wh > 0.25) Ft *= 0.8;
-    if (air) { Ft = fx === 'wings' ? Math.min(Fd, P * 0.85 / Math.max(this.v, 10)) : 0; this.spin = false; this.ws = this.v; }   // ve vzduchu kola netáhnou (křídla mají vrtuli)
     let Fb = 0;
-    if (this.finished) Fb = Math.min(this.v * m / h, (air ? 0 : m * 9.81 * 0.65) + (this.chuteOut ? 1.6 * this.v * this.v : 0));
-    const Fdrag = (air && fx === 'wings' ? 0.12 : 0.45) * this.v * this.v + (this.v > 0.1 && !air ? 0.012 * m * g : 0);
+    if (this.finished) Fb = Math.min(this.v * m / h, m * 9.81 * 0.65 + (this.chuteOut ? 1.6 * this.v * this.v : 0));
+    const Fdrag = 0.45 * this.v * this.v + (this.v > 0.1 ? 0.012 * m * g : 0);
     const a = (Ft + Fext - Fdrag - Fb) / m;
     this.acc += (a - this.acc) * Math.min(1, h * 10);
     this.v = Math.max(0, this.v + a * h);
     if (!this.spin) this.ws = this.v;
     this.x += this.v * h;
-    if (fx === 'teleport' && !this.tpDone && !this.finished && this.x >= 150) {   // teleport z bazaru: většinou dopředu
-      this.tpDone = true; const fw = this.noRand || this.tpLuck || Math.random() < 0.78;
-      this.x += fw ? 45 : -25; this.flash = fw ? 1 : -1;
-    }
     if (!this.finished && this.x >= DRAG_LEN) { this.finished = true; this.finishT = this.t; this.trap = this.v; if (s.chute) this.chuteOut = true; }
     if (this.finished && this.v < 0.3) this.done = true;
     if (!this.finished && this.t > DRAG_GREEN + 30) { this.dnf = true; }
@@ -247,7 +203,7 @@ const Drag = {
     const d = U.store.get('pj_dragsb', null) || {};
     this.sbv = Object.assign({ eq: {}, paint: 0x3a8ae0, cosm: {}, auto: true }, d);
     this.sbv.mul = Object.assign({}, SB_DEF, d.mul || {});
-    for (const c of DRAG_CATS) if (this.sbv.eq[c.id] === undefined) this.sbv.eq[c.id] = c.id === 'fun' || c.id === 'party' ? 0 : c.items.length - 1;
+    for (const c of DRAG_CATS) if (this.sbv.eq[c.id] === undefined) this.sbv.eq[c.id] = c.items.length - 1;
   },
   P() { return this.sb ? this.sbv : this.sv; },
   // stavba auta v sandboxu: díly + posuvníky
@@ -278,26 +234,25 @@ const Drag = {
     return { engine: { hp: r.hp, red: r.red, kg: 0, lay: r.lay, cyl: r.cyl }, ind: { mul: r.indMul || 1, ind: r.ind || 0, lag: r.lag || 0, blower: r.blower || 0 },
       gb: { gears: r.gears, shift: r.shift }, tires: { mu: r.mu, slick: r.mu > 1.4 ? 1 : 0 }, nitro: { hp: r.nitro ? r.nitro[0] : 0, dur: r.nitro ? r.nitro[1] : 0 },
       weight: { kg: r.kg - 1100 }, jet: { N: r.jet ? r.jet[0] : 0, size: r.jet ? r.jet[1] : 0 }, rocket: { N: r.rocket ? r.rocket[0] : 0, dur: r.rocket ? r.rocket[1] : 0, size: r.rocket ? r.rocket[2] : 0 },
-      wbar: { on: r.wbar || 0 }, chute: { on: r.chute || 0 }, lc: { on: 0 }, fun: { fx: r.fun || null }, party: { fx: r.party || null } };
+      wbar: { on: r.wbar || 0 }, chute: { on: r.chute || 0 }, lc: { on: 0 } };
   },
   stats(b, minMass) {
     const e = b.engine, n = b.gb.gears;
-    const mass = Math.max(minMass || 650, 1100 + (e.kg || 0) + (b.weight.kg || 0) + (b.jet.N ? 140 * b.jet.size : 0) + (b.rocket.N ? 90 * b.rocket.size : 0) + (b.nitro.hp ? 25 : 0) + ((b.fun && b.fun.kg) || 0));
+    const mass = Math.max(minMass || 650, 1100 + (e.kg || 0) + (b.weight.kg || 0) + (b.jet.N ? 140 * b.jet.size : 0) + (b.rocket.N ? 90 * b.rocket.size : 0) + (b.nitro.hp ? 25 : 0));
     const r1 = 3.3, rn = 0.8, k = Math.pow(rn / r1, 1 / (n - 1)), ratios = [];
     for (let i = 0; i < n; i++) ratios.push(r1 * Math.pow(k, i));
     const P = e.hp * (b.ind.mul || 1) * 745.7 * 0.88, vtop = Math.min(135, Math.cbrt(2 * P / (1.2 * 0.75)) * 1.03);
     const fin = (e.red * Math.PI / 30 * WR) / (vtop * ratios[n - 1]);
-    const fun = (b.fun && b.fun.fx) || null;
-    return { hp: e.hp + (fun === 'hamster' ? 0.5 : 0), red: e.red, mass, fun, mu: b.tires.mu, ratios, fin, shift: b.gb.shift, ind: b.ind.ind || 0, indMul: b.ind.mul || 1, lag: b.ind.lag || 0,
+    return { hp: e.hp, red: e.red, mass, mu: b.tires.mu, ratios, fin, shift: b.gb.shift, ind: b.ind.ind || 0, indMul: b.ind.mul || 1, lag: b.ind.lag || 0,
       nitroHP: b.nitro.hp || 0, nitroDur: b.nitro.dur || 0, jetN: b.jet.N || 0, rocketN: b.rocket.N || 0, rocketDur: b.rocket.dur || 0,
       wbar: !!b.wbar.on, chute: !!b.chute.on, lc: !!(b.lc && b.lc.on), lay: e.lay, cyl: e.cyl, vtop };
   },
-  vis(b) { return { jet: b.jet.N ? b.jet.size : 0, rocket: b.rocket.N ? b.rocket.size : 0, slick: b.tires.slick || 0, wbar: b.wbar.on ? 1 : 0, chute: b.chute.on ? 1 : 0, blower: b.ind.blower || 0, turbo: b.ind.ind === 1 ? 1 : 0, fun: (b.fun && b.fun.fx) || null, party: (b.party && b.party.fx) || null }; },
+  vis(b) { return { jet: b.jet.N ? b.jet.size : 0, rocket: b.rocket.N ? b.rocket.size : 0, slick: b.tires.slick || 0, wbar: b.wbar.on ? 1 : 0, chute: b.chute.on ? 1 : 0, blower: b.ind.blower || 0, turbo: b.ind.ind === 1 ? 1 : 0 }; },
   // odhad času na čtvrt míle (simulace s ideálním řidičem)
   estimate(s) {
     let best = null;
     for (const lr of [0.35, 0.5, 0.65, 0.8]) {
-      const c = new DragCar(s); c.auto = true; c.autoSlow = 1; c.autoAt = 0.96; c.noRand = true;
+      const c = new DragCar(s); c.auto = true; c.autoSlow = 1; c.autoAt = 0.96;
       const h = 1 / 120; let guard = 0;
       while (c.t < DRAG_GREEN - 0.01) c.step(h, { thr: lr });
       c.launch(DRAG_GREEN);
@@ -367,130 +322,6 @@ const Drag = {
     return p;
   },
   dispose(p) { for (const m of p.mirrors || []) m.rt.dispose(); },
-  // blázniviny a párty doplňky (modely)
-  addFun(p, v, g, add, metal, dark) {
-    const glow = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o || 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
-    const grp = (x, y, z, par) => { const o = new THREE.Group(); o.position.set(x, y, z); (par || g).add(o); return o; };
-    const wood = U.mat(0x7a5230), white = U.mat(0xf4f0e8), red = U.mat(0xc8201a);
-    switch (v.fun) {
-      case 'hamster': {
-        for (const sx of [-0.3, 0.3]) add(new THREE.BoxGeometry(0.04, 0.5, 0.06), metal, sx, 1.7, -0.25);
-        const w = p.hamWheel = grp(0, 1.95, -0.25);
-        add(new THREE.TorusGeometry(0.45, 0.03, 6, 26), metal, 0, 0, 0, 0, Math.PI / 2, 0, w);
-        for (let k = 0; k < 6; k++) add(new THREE.BoxGeometry(0.02, 0.9, 0.02), metal, 0, 0, 0, k * Math.PI / 6, 0, 0, w);
-        for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; add(new THREE.BoxGeometry(0.5, 0.02, 0.02), metal, 0, Math.cos(a) * 0.45, Math.sin(a) * 0.45, 0, 0, 0, w); }
-        const ham = add(new THREE.SphereGeometry(0.15, 10, 8), U.mat(0xd89a5a), 0, 1.66, -0.25); ham.scale.set(0.9, 0.8, 1.3);
-        add(new THREE.SphereGeometry(0.08, 8, 6), U.mat(0xe8b880), 0, 1.72, -0.07);
-        for (const sx of [-0.05, 0.05]) { add(new THREE.SphereGeometry(0.035, 6, 5), U.mat(0xf0a0a0), sx, 1.8, -0.1); add(new THREE.SphereGeometry(0.015, 5, 4), dark, sx * 0.8, 1.74, 0.0); }
-        break;
-      }
-      case 'cow': {
-        const spot = U.mat(0x1a1a1a), pink = U.mat(0xf0a0b0);
-        add(new THREE.BoxGeometry(0.75, 0.55, 1.25), white, 0, 1.95, -0.35);
-        add(new THREE.BoxGeometry(0.77, 0.3, 0.35), spot, 0, 2.02, -0.6); add(new THREE.BoxGeometry(0.4, 0.25, 0.3), spot, 0.2, 2.15, -0.05);
-        for (const [sx, sz] of [[-0.25, 0.15], [0.25, 0.15], [-0.25, -0.8], [0.25, -0.8]]) add(new THREE.BoxGeometry(0.13, 0.3, 0.13), white, sx, 1.6, -0.35 + sz + 0.1);
-        add(new THREE.BoxGeometry(0.4, 0.4, 0.45), white, 0, 2.15, 0.45); add(new THREE.BoxGeometry(0.34, 0.2, 0.12), pink, 0, 2.05, 0.71);
-        for (const sx of [-0.18, 0.18]) { add(new THREE.ConeGeometry(0.04, 0.18, 6), U.mat(0xe8e0c8), sx, 2.42, 0.45, 0, 0, sx < 0 ? 0.5 : -0.5); add(new THREE.BoxGeometry(0.16, 0.06, 0.08), white, sx * 1.6, 2.28, 0.4); }
-        add(new THREE.SphereGeometry(0.12, 8, 6), pink, 0, 1.68, -0.6);
-        add(new THREE.BoxGeometry(0.04, 0.04, 0.45), white, 0, 2.05, -1.15, -0.6);
-        break;
-      }
-      case 'catapult': {
-        for (const sx of [-0.32, 0.32]) { add(new THREE.BoxGeometry(0.08, 0.5, 0.08), wood, sx, 1.72, -1.5); add(new THREE.BoxGeometry(0.08, 0.08, 0.8), wood, sx, 1.5, -1.5); }
-        add(new THREE.CylinderGeometry(0.05, 0.05, 0.8, 8), dark, 0, 1.95, -1.5, 0, 0, Math.PI / 2);
-        const arm = p.catArm = grp(0, 1.95, -1.5);
-        add(new THREE.BoxGeometry(0.12, 0.12, 1.7), wood, 0, 0, -0.85, 0, 0, 0, arm);
-        add(new THREE.CylinderGeometry(0.2, 0.12, 0.14, 10, 1, true), wood, 0, 0.08, -1.65, 0, 0, 0, arm);
-        p.catRock = add(new THREE.DodecahedronGeometry(0.17), U.mat(0x8a8478), 0, 0.2, -1.65, 0, 0, 0, arm);
-        break;
-      }
-      case 'pogo': {
-        const sp = p.pogo = grp(0, 0.32, -0.1);
-        for (let k = 0; k <= 9; k++) add(new THREE.TorusGeometry(0.24, 0.03, 5, 16), metal, 0, -k / 9, 0, Math.PI / 2, 0, 0, sp);
-        add(new THREE.CylinderGeometry(0.32, 0.36, 0.05, 14), U.mat(0x2a2a2a), 0, -1, 0, 0, 0, 0, sp);
-        sp.scale.y = 0.05;
-        break;
-      }
-      case 'teleport': {
-        add(new THREE.CylinderGeometry(0.25, 0.3, 0.14, 14), dark, 0, 1.55, -0.3);
-        const r = p.tpRing = add(new THREE.TorusGeometry(0.32, 0.05, 6, 22), glow(0x40ffe8, 0.9), 0, 1.95, -0.3);
-        add(new THREE.CylinderGeometry(0.015, 0.015, 0.7, 5), metal, 0.18, 1.9, -0.55);
-        add(new THREE.SphereGeometry(0.05, 6, 5), glow(0xff40c0, 1), 0.18, 2.26, -0.55);
-        const f = p.tpFlash = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), glow(0x40ffe8, 0.7)); f.position.set(0, 1, 0); f.visible = false; g.add(f);
-        r.userData.y0 = 1.95;
-        break;
-      }
-      case 'wings': {
-        const wm = U.mat(0xe8eaee), st = U.mat(0x2a5ad0);
-        add(new THREE.BoxGeometry(5.4, 0.07, 1.1), wm, 0, 0.98, -0.15);
-        for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(0.06, 0.4, 0.6), st, sx * 2.7, 1.15, -0.3); add(new THREE.BoxGeometry(1.6, 0.075, 0.18), st, sx * 1.8, 0.985, 0.3); }
-        add(new THREE.BoxGeometry(0.07, 0.85, 0.75), st, 0, 1.85, -2.0, -0.25);
-        add(new THREE.BoxGeometry(1.9, 0.06, 0.5), wm, 0, 1.5, -2.05);
-        const pr = p.prop = grp(0, 0.72, 2.45);
-        add(new THREE.ConeGeometry(0.13, 0.3, 10), U.mat(0xc8201a), 0, 0, 0.12, Math.PI / 2, 0, 0, pr);
-        for (const a of [0, Math.PI / 2]) add(new THREE.BoxGeometry(1.15, 0.12, 0.03), dark, 0, 0, 0.02, 0, 0, a, pr);
-        break;
-      }
-      case 'magnet': {
-        const m = grp(0, 0.78, 2.45);
-        add(new THREE.TorusGeometry(0.45, 0.13, 8, 20, Math.PI), red, 0, 0, 0, -Math.PI / 2, 0, 0, m);
-        for (const sx of [-0.45, 0.45]) { add(new THREE.BoxGeometry(0.26, 0.26, 0.55), red, sx, 0, 0.27, 0, 0, 0, m); add(new THREE.BoxGeometry(0.27, 0.27, 0.16), U.mat(0xd8d8dc), sx, 0, 0.6, 0, 0, 0, m); }
-        p.magnet = m;
-        break;
-      }
-      case 'blackhole': {
-        add(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 6), metal, 0, 1.4, -2.0);
-        const bh = p.bh = grp(0, 1.95, -2.05);
-        add(new THREE.SphereGeometry(0.38, 18, 14), new THREE.MeshBasicMaterial({ color: 0x000000 }), 0, 0, 0, 0, 0, 0, bh);
-        p.bhRing = add(new THREE.TorusGeometry(0.72, 0.09, 6, 36), glow(0xff8a2a, 0.85), 0, 0, 0, 1.25, 0, 0, bh);
-        p.bhRing2 = add(new THREE.TorusGeometry(1.0, 0.035, 5, 40), glow(0xa040ff, 0.7), 0, 0, 0, 1.4, 0.3, 0, bh);
-        p.bhGlow = add(new THREE.SphereGeometry(0.5, 14, 10), glow(0x6a30ff, 0.25), 0, 0, 0, 0, 0, 0, bh);
-        break;
-      }
-    }
-    switch (v.party) {
-      case 'duck': {
-        const y = U.mat(0xffd21a);
-        const dk = grp(0, v.blower ? 0.3 : 0, 0);
-        const b = add(new THREE.SphereGeometry(0.34, 14, 10), y, 0, 1.22, 1.15, 0, 0, 0, dk); b.scale.set(1, 0.75, 1.3);
-        add(new THREE.SphereGeometry(0.22, 12, 9), y, 0, 1.6, 1.45, 0, 0, 0, dk);
-        add(new THREE.BoxGeometry(0.2, 0.07, 0.2), U.mat(0xff7a1a), 0, 1.56, 1.68, 0, 0, 0, dk);
-        for (const sx of [-0.1, 0.1]) add(new THREE.SphereGeometry(0.035, 6, 5), dark, sx, 1.68, 1.62, 0, 0, 0, dk);
-        add(new THREE.ConeGeometry(0.12, 0.2, 8), y, 0, 1.38, 0.72, -1.2, 0, 0, dk);
-        break;
-      }
-      case 'disco': {
-        add(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 6), metal, 0, 1.25, 1.2);
-        const ball = p.disco = add(new THREE.SphereGeometry(0.26, 12, 9), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.75, 1.2);
-        ball.add(new THREE.Mesh(new THREE.SphereGeometry(0.265, 12, 9), new THREE.MeshBasicMaterial({ color: 0x111111, wireframe: true })));
-        p.discoGlow = add(new THREE.SphereGeometry(0.55, 12, 9), glow(0xffffff, 0.18), 0, 1.75, 1.2);
-        break;
-      }
-      case 'horn': {
-        for (const sx of [-0.35, 0.35]) { add(new THREE.ConeGeometry(0.12, 0.45, 10, 1, true), U.mat(0xd8b040), sx, 1.58, 0.35, Math.PI / 2); add(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), U.mat(0xd8b040), sx, 1.53, 0.05, Math.PI / 2); }
-        break;
-      }
-    }
-  },
-  // fanfára z klaksonu
-  hornTune() {
-    const n = [[392, 0], [392, 0.16], [392, 0.32], [523, 0.48], [659, 0.8], [392, 1.12], [392, 1.28], [392, 1.44], [523, 1.6], [659, 1.92]];
-    for (const [f, t] of n) { Sfx.tone(f, 0.2, 0.1, 'square', null, null, t); Sfx.tone(f * 1.26, 0.2, 0.05, 'square', null, null, t); }
-  },
-  // konfety (malé barevné lístečky s fyzikou)
-  confetti(x, y, z, n, burst) {
-    if (!this.conf || this.conf.sc !== this.tScene) {
-      this.conf = []; this.conf.sc = this.tScene;
-      const geo = new THREE.PlaneGeometry(0.13, 0.08);
-      for (let i = 0; i < 160; i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(Math.random(), 0.9, 0.6), side: THREE.DoubleSide })); m.visible = false; this.tScene.add(m); this.conf.push({ m, life: 0 }); }
-    }
-    for (let k = 0; k < n; k++) {
-      const c = this.conf.find(q => q.life <= 0); if (!c) return;
-      c.life = 1; c.m.visible = true; c.m.position.set(x + (Math.random() - 0.5) * 0.5, y, z);
-      const s = burst ? 9 : 3; c.vx = (Math.random() - 0.5) * s; c.vy = 1.5 + Math.random() * s; c.vz = (burst ? (Math.random() - 0.5) * s : -2 - Math.random() * 3);
-      c.rx = Math.random() * 10; c.ry = Math.random() * 10;
-    }
-  },
   // vizuální úpravy: proudový motor, raketa, slicky, wheelie bar, padák, kompresory, plameny
   addMods(p, v) {
     const g = new THREE.Group(); p.root.add(g); p.mods = g;
@@ -544,7 +375,6 @@ const Drag = {
       }
     }
     if (v.turbo) add(new THREE.TorusGeometry(0.1, 0.05, 6, 12), metal, 0.62, 1.0, 1.75, 0, Math.PI / 2);
-    this.addFun(p, v, g, add, metal, dark);
     // plameny z výfuků (řazení, nitro)
     for (const sx of [-0.45, 0.45]) { const f = flame(0.07, 0.7, 0x5ab0ff); f.position.set(sx, 0.32, -2.2); p.flames.push(f); }
     return g;
@@ -572,7 +402,6 @@ const Drag = {
     if (st.nitroHP) h += `<div class="gRow">Nitro <b>+${st.nitroHP} k / ${st.nitroDur} s</b></div>`;
     if (st.jetN) h += `<div class="gRow">Proudový tah <b>${(st.jetN / 1000).toFixed(1)} kN</b></div>`;
     if (st.rocketN) h += `<div class="gRow">Raketa <b>${(st.rocketN / 1000).toFixed(0)} kN / ${st.rocketDur} s</b></div>`;
-    if (st.fun) { const fi = DRAG_CATS.find(c => c.id === 'fun').items.find(i => i.fx === st.fun); h += `<div class="gRow">Šílenost <b>${fi ? fi.n : st.fun}</b></div>`; }
     h += `<div class="gEst">Odhad na čtvrt míle: <b>${est.et.toFixed(2)} s</b> · ${Math.round(est.trap)} km/h<br><span>ideální start při ${Math.round(est.lr * 100)} % otáček</span></div>`;
     h += `<label class="gAuto"><input type="checkbox" id="gAutoCb" ${P.auto ? 'checked' : ''}> Automatické řazení (pomalejší řazení, jednodušší)</label>`;
     $('gStats').innerHTML = h;
@@ -620,7 +449,7 @@ const Drag = {
     const b = e.target.closest('button'); if (!b) return;
     const sv = this.sv, d = b.dataset, P = this.P();
     if (d.gtab) this.tab = d.gtab;
-    else if (d.sbpre !== undefined) { this.sbv.mul = Object.assign({}, SB_DEF, SB_PRESETS[+d.sbpre][1]); if (SB_PRESETS[+d.sbpre][2]) Object.assign(this.sbv.eq, SB_PRESETS[+d.sbpre][2]); Sfx.install(); this.store(); this.refreshCar(); }
+    else if (d.sbpre !== undefined) { this.sbv.mul = Object.assign({}, SB_DEF, SB_PRESETS[+d.sbpre][1]); Sfx.install(); this.store(); this.refreshCar(); }
     else if (this.sb && d.geq !== undefined) { P.eq[this.tab] = +d.geq; Sfx.install(); this.store(); this.refreshCar(); }
     else if (this.sb && d.gcosm) { const k = d.gcosm, slot = COSM[k].slot; P.cosm[slot] = P.cosm[slot] === k ? null : k; Sfx.install(); this.store(); this.refreshCar(); }
     else if (this.sb && d.gpaint) { P.paint = +d.gpaint; Sfx.spray(); this.store(); this.refreshCar(); }
@@ -809,7 +638,7 @@ const Drag = {
     const sm = document.createElement('canvas'); sm.width = sm.height = 64; const sg = sm.getContext('2d');
     const gr = sg.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); sg.fillStyle = gr; sg.fillRect(0, 0, 64, 64);
     this.smokeTex = new THREE.CanvasTexture(sm); this.smoke = [];
-    for (let i = 0; i < 110; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.smokeTex, transparent: true, opacity: 0, depthWrite: false, color: 0xdedad4 })); s.visible = false; sc.add(s); this.smoke.push({ s, life: 0 }); }
+    for (let i = 0; i < 60; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.smokeTex, transparent: true, opacity: 0, depthWrite: false, color: 0xdedad4 })); s.visible = false; sc.add(s); this.smoke.push({ s, life: 0 }); }
     this.tCam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 3000); this.tCam.rotation.order = 'YXZ';
     sc.add(this.tCam);
   },
@@ -819,9 +648,9 @@ const Drag = {
     if (m === 'cockpit') { me.parts.root.add(cam); cam.position.set(0.38, 1.25, -0.3); cam.rotation.set(-0.06, Math.PI, 0); }
     else { this.tScene.add(cam); this._cp = null; }
   },
-  puff(x, y, z, big, col) {
+  puff(x, y, z, big) {
     const p = this.smoke.find(q => q.life <= 0); if (!p) return;
-    p.life = 1; p.s.visible = true; p.s.material.color.setHex(col || 0xdedad4); p.s.position.set(x + (Math.random() - 0.5) * 0.4, y, z); p.big = big;
+    p.life = 1; p.s.visible = true; p.s.position.set(x + (Math.random() - 0.5) * 0.4, y, z); p.big = big;
     p.vx = (Math.random() - 0.5) * 1.5; p.vy = 0.6 + Math.random(); p.vz = -1 - Math.random() * 2;
   },
   key(e) {
@@ -870,10 +699,7 @@ const Drag = {
     if (d.t === 'dcar') {
       this.tScene.remove(L.parts.root); this.dispose(L.parts);
       L.vis = d.vis || {}; L.paint = d.paint; L.cosm = d.cosm || {}; L.parts = this.makeCarModel(L.paint, L.cosm, L.vis); this.tScene.add(L.parts.root);
-    } else if (d.t === 'ds') {
-      if (L.x !== undefined && typeof d.x === 'number' && Math.abs(d.x - L.x) > 15) { L.flashT = 1; L.flashDir = d.x > L.x ? 1 : -1; L.sm = null; L.x = d.x; }   // teleport
-      L.alt = +d.al || 0;
-      if (!L.sm) L.sm = new U.NetSmooth(['x']); if (!L.sm.push(d)) return; L.tx = d.x; L.v = d.v; L.rpm = d.rpm; L.wht = d.wh; L.fl = d.fl; L.launched = d.l; if (L.x === undefined) L.x = d.x; }
+    } else if (d.t === 'ds') { if (!L.sm) L.sm = new U.NetSmooth(['x']); if (!L.sm.push(d)) return; L.tx = d.x; L.v = d.v; L.rpm = d.rpm; L.wht = d.wh; L.fl = d.fl; L.launched = d.l; if (L.x === undefined) L.x = d.x; }
     else if (d.t === 'dfin') L.res = { total: d.total, et: d.et, rt: d.rt, trap: d.trap, foul: d.foul, dnf: d.dnf };
   },
   netLeft(slot) {
@@ -929,7 +755,7 @@ const Drag = {
       this.sendT -= dt;
       if (this.sendT <= 0 && me.car) {
         this.sendT = 1 / 30; const c = me.car;
-        Net.send({ t: 'ds', x: c.x, v: c.v, rpm: Math.round(c.rpm), wh: c.wh, l: c.launched ? 1 : 0, al: +c.alt.toFixed(2), fl: (c.nitroOn ? 1 : 0) | (c.jet > 0.1 ? 2 : 0) | (c.rocketOn ? 4 : 0) | (c.chuteOut ? 8 : 0) | (c.spin ? 16 : 0) });
+        Net.send({ t: 'ds', x: c.x, v: c.v, rpm: Math.round(c.rpm), wh: c.wh, l: c.launched ? 1 : 0, fl: (c.nitroOn ? 1 : 0) | (c.jet > 0.1 ? 2 : 0) | (c.rocketOn ? 4 : 0) | (c.chuteOut ? 8 : 0) | (c.spin ? 16 : 0) });
       }
       for (const L of this.lanes) if (L.kind === 'net' && L.tx !== undefined) { const sm = L.sm && L.sm.update(dt); if (sm && sm.x !== undefined) L.x = sm.x; else { L.tx += (L.v || 0) * dt; L.x += (L.tx - L.x) * Math.min(1, dt * 8); } L.wh += ((L.wht || 0) - (L.wh || 0)) * Math.min(1, dt * 8); }
     }
@@ -952,15 +778,6 @@ const Drag = {
     if (me.car && me.car.foul) $('dragTree').lastChild.className = 'rd';
     // vizuál aut
     for (const L of this.lanes) this.updateLaneVis(L, dt);
-    // konfety
-    if (this.conf) for (const q of this.conf) {
-      if (q.life <= 0) continue;
-      q.life -= dt * 0.35; q.vy -= 4 * dt; q.vx *= 1 - dt * 1.2; q.vz *= 1 - dt * 1.2;
-      const P = q.m.position; P.x += q.vx * dt; P.y += q.vy * dt; P.z += q.vz * dt;
-      if (P.y < 0.02) { P.y = 0.02; q.vy = 0; q.vx = 0; q.vz = 0; }
-      if (q.vy) { q.rx += dt * 7; q.ry += dt * 5; } q.m.rotation.set(q.rx, q.ry, 0);
-      if (q.life <= 0) q.m.visible = false;
-    }
     // kouř
     for (const p of this.smoke) {
       if (p.life <= 0) continue;
@@ -972,12 +789,12 @@ const Drag = {
     const cam = this.tCam; cam.aspect = innerWidth / innerHeight;
     const v = me.car ? me.car.v : 0;
     if (this.camMode === 'chase') {
-      const intro = U.smooth(0, 2.2, tc), tx = me.lx, tz = me.x, ca = me.car ? me.car.alt : (me.alt || 0);
-      const want = new THREE.Vector3(tx + U.lerp(9, 0.6, intro), U.lerp(4.5, 2.4, intro) + ca, tz - U.lerp(-4, 7.5 + Math.min(4, v * 0.04), intro));
-      if (!this._cp) this._cp = want.clone(); else { this._cp.z += v * dt; this._cp.lerp(want, Math.min(1, dt * 6)); }   // kamera jede s autem, ať rychlá auta neutečou
+      const intro = U.smooth(0, 2.2, tc), tx = me.lx, tz = me.x;
+      const want = new THREE.Vector3(tx + U.lerp(9, 0.6, intro), U.lerp(4.5, 2.4, intro), tz - U.lerp(-4, 7.5 + Math.min(4, v * 0.04), intro));
+      if (!this._cp) this._cp = want.clone(); else this._cp.lerp(want, Math.min(1, dt * 6));
       const shake = (me.car && (me.car.nitroOn || me.car.rocketOn || me.car.spin) ? 0.06 : 0) + Math.min(0.04, v * 0.0004);
       cam.position.copy(this._cp).add(new THREE.Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0));
-      cam.lookAt(tx, 1.0 + ca, tz + 6);
+      cam.lookAt(tx, 1.0, tz + 6);
       cam.fov = Settings.s.fov - 5 + Math.min(28, v * 0.12);
     } else {
       cam.fov = Settings.s.fov + Math.min(18, v * 0.08);
@@ -1004,10 +821,8 @@ const Drag = {
     const p = L.parts, c = L.car, x = L.x || 0, wh = L.wh || 0;
     const fl = c ? (c.nitroOn ? 1 : 0) | (c.jet > 0.1 ? 2 : 0) | (c.rocketOn ? 4 : 0) | (c.chuteOut ? 8 : 0) | (c.spin ? 16 : 0) : (L.fl || 0);
     const jetLv = c ? c.jet : (fl & 2 ? 1 : 0);
-    const alt = c ? c.alt : (L.alt || 0), launched = c ? c.launched : L.launched, fin = c ? c.finished : !!L.res;
-    p.root.position.set(L.lx, Math.sin(wh) * 1.3 + alt, x - (1 - Math.cos(wh)) * 1.3);
-    p.root.rotation.set(-wh - (p.prop && alt > 0.3 ? 0.06 : 0), 0, p.prop && alt > 0.3 ? Math.sin(this.clock * 1.3 + L.lx) * 0.05 : 0);
-    this.funVis(L, p, c, dt, alt, launched, fin, x);
+    p.root.position.set(L.lx, Math.sin(wh) * 1.3, x - (1 - Math.cos(wh)) * 1.3);
+    p.root.rotation.set(-wh, 0, 0);
     const sp = (L.v || 0) * dt / WHEEL_R;
     p.wheels.forEach((w, i) => { w.spin.rotation.x += i >= 2 && (fl & 16) ? sp * 2.5 : sp; });
     if (p.jetFlame) { const k = jetLv * (0.85 + Math.random() * 0.3); p.jetFlame.visible = p.jetCore.visible = jetLv > 0.05; p.jetFlame.scale.set(1, 1, k); p.jetCore.scale.set(1, 1, k); }
@@ -1017,45 +832,7 @@ const Drag = {
     if (p.chute) { p.chute.visible = !!(fl & 8); p.chute.scale.setScalar(U.lerp(p.chute.scale.x || 0.1, 1, Math.min(1, dt * 3))); }
     p.tailMat.emissive.setHex(c && c.finished ? 0xff2010 : 0x300804);
     L.smokeT -= dt;
-    if ((fl & 16) && L.smokeT <= 0) { L.smokeT = 0.03; const rb = (L.vis || {}).party === 'rainbow'; for (const sx of [-0.8, 0.8]) this.puff(L.lx + sx, 0.3, x - 1.3, (L.v || 0) < 5, rb ? new THREE.Color().setHSL(Math.random(), 1, 0.6).getHex() : 0); }
-  },
-  funVis(L, p, c, dt, alt, launched, fin, x) {
-    const me = L.kind === 'me', t = this.clock, v = L.v || 0;
-    if (p.hamWheel) p.hamWheel.rotation.x += (2 + v * 0.8) * dt;
-    if (p.pogo) p.pogo.scale.y = 0.05 + alt;
-    if (c && c.boing !== (L.boing0 || 0)) { L.boing0 = c.boing; if (me) Sfx.tone(260, 0.22, 0.12, 'sine', 640); }
-    if (p.catArm) {
-      if (launched && !L.catGo) { L.catGo = true; L.catT = 1; if (me) { Sfx.tone(110, 0.35, 0.35, 'square', 45); this.hudMsg('KATAPULT!', 1, 'good'); } }
-      L.catT = Math.max(0, (L.catT || 0) - dt * 3);
-      p.catArm.rotation.x = 0.15 + 2.25 * (L.catGo ? U.smooth(0, 1, 1 - L.catT) : 0);
-      p.catRock.visible = !L.catGo || L.catT > 0.5;
-    }
-    if (p.tpRing) { p.tpRing.rotation.y += dt * 3; p.tpRing.position.y = 1.95 + Math.sin(t * 4) * 0.06; }
-    if (c && c.flash) { L.flashT = 1; L.flashDir = c.flash; c.flash = 0; }
-    if (p.tpFlash) {
-      if (L.flashT > 0 && L.flashT === 1 && me) { Sfx.tone(L.flashDir > 0 ? 300 : 1800, 0.5, 0.25, 'sine', L.flashDir > 0 ? 2400 : 150); this.hudMsg(L.flashDir > 0 ? 'TELEPORT! +45 m' : 'Bazar je bazar… −25 m', 1.6, L.flashDir > 0 ? 'good' : 'bad'); }
-      L.flashT = Math.max(0, (L.flashT || 0) - dt * 1.8);
-      p.tpFlash.visible = L.flashT > 0; p.tpFlash.scale.setScalar(1 + (1 - L.flashT) * 5); p.tpFlash.material.opacity = L.flashT * 0.8;
-      p.tpFlash.material.color.setHex(L.flashDir > 0 ? 0x40ffe8 : 0xff40a0);
-    }
-    if (p.prop) p.prop.rotation.z += dt * (launched && !fin ? 45 : 3);
-    if (p.magnet) { const k = U.clamp(x / DRAG_LEN, 0, 1); p.magnet.position.x = (Math.random() - 0.5) * 0.03 * k * (launched && !fin ? 1 : 0); }
-    if (p.bh) { p.bhRing.rotation.z += dt * 5; p.bhRing2.rotation.z -= dt * 3; p.bhGlow.scale.setScalar(1 + Math.sin(t * 6) * 0.15); p.bh.rotation.y += dt * 0.7; }
-    if (p.disco) { p.disco.rotation.y += dt * 2.5; p.disco.material.color.setHSL((t * 0.6) % 1, 0.9, 0.65); p.discoGlow.material.color.setHSL((t * 0.6 + 0.5) % 1, 1, 0.5); }
-    if (fin && !L.finFx) {
-      L.finFx = true;
-      const vis = L.vis || {};
-      if (vis.fun === 'cow') { Sfx.tone(170, 0.55, 0.22, 'sawtooth', 120); Sfx.tone(150, 1.0, 0.22, 'sawtooth', 95, null, 0.5); }
-      if (vis.party === 'confetti' || vis.party === 'disco') this.confetti(L.lx, 2, x, 50, true);
-      if (me && vis.party === 'horn') this.hornTune();
-    }
-    if (me && launched && !L.hornGo) { L.hornGo = true; if ((L.vis || {}).party === 'horn') this.hornTune(); }
-    const party = (L.vis || {}).party;
-    L.pfxT = (L.pfxT || 0) - dt;
-    if (L.pfxT <= 0 && v > 3 && x < DRAG_LEN + 150) {
-      if (party === 'rainbow') { L.pfxT = 0.06; const col = new THREE.Color().setHSL((t * 0.8) % 1, 1, 0.6).getHex(); this.puff(L.lx, 0.5 + alt, x - 2.4, false, col); }
-      else if (party === 'confetti') { L.pfxT = 0.05; for (const sx of [-0.45, 0.45]) this.confetti(L.lx + sx, 0.35 + alt, x - 2.3, 1); }
-    }
+    if ((fl & 16) && L.smokeT <= 0) { L.smokeT = 0.03; for (const sx of [-0.8, 0.8]) this.puff(L.lx + sx, 0.3, x - 1.3, (L.v || 0) < 5); }
   },
   updateHud(dt) {
     const me = this.me, c = me.car;

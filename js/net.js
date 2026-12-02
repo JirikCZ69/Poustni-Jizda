@@ -287,7 +287,7 @@ const Net = {
         if (d.co) { p.co = d.co; p.pc = d.pc; }
         p.target = d; p.km = d.km;
       } break;
-      case 'cdown': case 'crevused': case 'crevive': case 'cheal': case 'cgive': case 'cfix': Odysea.onNet(d); break;
+      case 'cdown': case 'crevused': case 'crevive': case 'cheal': case 'cgive': case 'cfix': case 'cride': Odysea.onNet(d); break;
       case 'cdead': if (p) Game.msg(`☠ ${p.nick} to nezvládl (${String(d.reason || '').slice(0, 60)})`, 'bad'); break;
       case 'dead': if (p && !this.raceOver) { p.dead = true; Game.msg(`${p.nick} umřel (${d.reason}) – minuta penalizace, jeď!`, 'good'); } break;
       case 'win': if (!this.raceOver) Game.raceEnd(d.from, `${this.nickOf(d.from)} dojel do cíle (${RACE_KM} km) jako první.`); break;
@@ -355,7 +355,7 @@ const Net = {
       this.cosT = (this.cosT || 0) - 1;
       const o = { t: 's', cx: c.x, cy: c.y, cz: c.z, cyaw: c.yaw, cp: c.pitch, cr: c.roll, st: c.steer, vf: c.vf, lt: c.lights ? 1 : 0, ex: c.exploded ? 1 : 0,
         px: Player.x, py: Player.y, pz: Player.z, pyaw: Player.yaw, in: Game.inCar ? 1 : 0, km: Game.maxS / 1000,
-        hp: +(Player.health / Player.maxHealth).toFixed(2), dn: Player.downed ? 1 : 0, dd: !Player.alive && !Player.downed ? 1 : 0, cl: Odysea.cls };
+        hp: +(Player.health / Player.maxHealth).toFixed(2), dn: Player.downed ? 1 : 0, dd: !Player.alive && !Player.downed ? 1 : 0, cl: Odysea.cls, rd: Odysea.riding() ? Odysea.ride : -1, hl: Odysea.lampOn && Odysea.lamp ? 1 : 0 };
       if (this.cosT <= 0) { this.cosT = 30; o.pc = c.paint; o.co = Object.keys(c.cosm).filter(k => c.cosm[k]).map(k => [k, c.cosm[k].kind, c.cosm[k].data.col]); }
       this.send(o);
     }
@@ -394,8 +394,13 @@ const Net = {
     p.headMat.emissive.setHex(t.lt ? 0xfff2c0 : 0); p.spot.intensity = t.lt ? 2.2 : 0;
     r.col.x = t.ex ? 0 : cu.cx; r.col.z = t.ex ? -99999 : cu.cz; r.col.ry = cu.cyaw;
     const av = r.avatar; av.visible = !t.in;
-    const moved = pl.sm ? Math.hypot(pl.sm.vel.px || 0, pl.sm.vel.pz || 0) * 0.12 : 0;
-    av.position.set(cu.px, cu.py, cu.pz); av.rotation.y = cu.pyaw + Math.PI;
+    const moved = pl.sm && !(t.rd >= 0) ? Math.hypot(pl.sm.vel.px || 0, pl.sm.vel.pz || 0) * 0.12 : 0;
+    // spolujezdec: sedí v autě řidiče (u mě nebo u jiného kámoše)
+    const host = t.rd >= 0 ? (t.rd === this.slot ? (Game.inCar && Game.car && !Game.car.exploded ? Game.car.parts.root : null) : (this.players[t.rd] && this.players[t.rd].r ? this.players[t.rd].r.parts.root : null)) : null;
+    av.userData.legs.forEach(l => { l.visible = !host; });
+    if (host) {
+      host.updateMatrixWorld(); av.position.set(-0.38, -0.45, -0.3).applyMatrix4(host.matrixWorld); host.getWorldQuaternion(av.quaternion);
+    } else { av.position.set(cu.px, cu.py, cu.pz); av.rotation.set(0, cu.pyaw + Math.PI, 0); }
     av.userData.ph += Math.min(moved * 6, 1) * dt * 9;
     av.userData.legs.forEach((l, i) => { l.rotation.x = Math.sin(av.userData.ph + i * Math.PI) * 0.6 * Math.min(1, moved * 4); });
     av.userData.arms.forEach((a, i) => { a.rotation.x = -Math.sin(av.userData.ph + i * Math.PI) * 0.5 * Math.min(1, moved * 4); });
