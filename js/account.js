@@ -1,5 +1,5 @@
 // account.js – účet (jméno + heslo), žebříček a postup hry uložený na serveru (přihlásíš se odkudkoli a máš svůj progres)
-const SYNC_KEYS = ['pj_rally', 'pj_drag', 'pj_dragsb', 'pj_xp', 'pj_perks', 'pj_best', 'pj_cars', 'pj_air'];
+const SYNC_KEYS = ['pj_rally', 'pj_drag', 'pj_dragsb', 'pj_xp', 'pj_perks', 'pj_best', 'pj_cars', 'pj_air', 'pj_ody', 'pj_cls'];
 const Account = {
   token: null, name: null, me: null, sentKm: 0, sentT: 0, recShown: false,
   init() {
@@ -113,7 +113,16 @@ const Account = {
       Game.msg && Game.msg(kind === 'register' ? `Účet ${d.name} vytvořen – vítej v žebříčku!` : `Přihlášen jako ${d.name}`, 'good');
     } catch (err) { $('acErr').textContent = err.message; }
   },
-  async logout() { if (this._pending) await this.pushSave(); try { await this.api('/api/logout', {}); } catch (e) { /* nevadí */ } this.clear(); },
+  async logout() {
+    let saved = !this._pending;
+    if (this._pending) { await this.pushSave(); saved = !this._pending; }
+    if (!saved && !confirm('Postup se nepodařilo uložit na server. Po odhlášení by se z tohoto prohlížeče smazal. Odhlásit i tak?')) return;
+    try { await this.api('/api/logout', {}); } catch (e) { /* nevadí */ }
+    this.clear();
+    for (const k of SYNC_KEYS) localStorage.removeItem(k);
+    localStorage.removeItem('pj_sync'); sessionStorage.removeItem('pj_synced');
+    location.reload();
+  },
 
   // ---------- zápis výsledků ----------
   newRun() { this.sentKm = 0; this.sentT = 0; this.recShown = false; this.rid = Math.random().toString(36).slice(2, 12); },   // rid = id jízdy → server ji započítá jednou, hned při prvním hlášení

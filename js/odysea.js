@@ -51,7 +51,8 @@ const Odysea = {
     Player.hurtT = 0; Player.downed = false; this.ride = null; this.lamp = this.has('zved'); this.lampOn = false;
     if (this.has('medik')) { Player.maxHealth += 20; Player.health = Player.maxHealth; }
     if (this.has('strelec')) { Weapons.add('pistol'); Weapons.ammo.ammo_pistol = (Weapons.ammo.ammo_pistol || 0) + 24; }
-    this.lampInit();
+    this.lampInit(); this.giveOn = false;
+    Career.startRun(); Career.loadout();
     if (this.coop) setTimeout(() => Game.msg('🤝 KOOP: hojíte se jen u sebe, těžké bedny otevřete jen ve dvou. Ke kámošovi do auta nastoupíš přes E (spolujezdec).', 'warn'), 6000);
     Game.msg(`${CLASSES[this.cls].ic} Hraješ za: ${CLASSES[this.cls].n}`, 'good');
   },
@@ -59,15 +60,15 @@ const Odysea = {
   passengers() { return this.coop ? this.mates().filter(p => p.target && p.target.rd === Net.slot && !p.target.dd) : []; },
   paxHas(c) { return this.passengers().some(p => p.target.cl === c); },
   trunkBonus() { return this.has('mrchozrout') ? 4 : 0; },
-  scrapMul() { return this.has('mrchozrout') ? 1.5 : 1; },
-  wearMul() { return this.has('mechanik') ? 0.7 : 1; },
+  scrapMul() { return this.has('mrchozrout') ? 1.5 * Career.mf() : 1; },
+  wearMul() { return this.has('mechanik') ? 0.7 / Career.mf() : 1; },
   fatalBonus() { return this.has('kaskader') ? 7 : 0; },
-  carDmgMul() { return this.has('kaskader') || this.paxHas('kaskader') ? 0.65 : 1; },
-  consMul() { return (this.has('zved') ? 0.8 : 1) * (this.paxHas('zved') ? 0.75 : 1); },
-  gunMul() { return this.has('strelec') ? (this.riding() ? 1.6 : 1.35) : 1; },
+  carDmgMul() { return this.has('kaskader') ? 0.65 / Career.mf() : this.paxHas('kaskader') ? 0.65 : 1; },
+  consMul() { return (this.has('zved') ? 0.8 / Career.mf() : 1) * (this.paxHas('zved') ? 0.75 : 1); },
+  gunMul() { return this.has('strelec') ? (this.riding() ? 1.6 : 1.35) * Career.mf() : 1; },
   // v koopu je každý na něco specialista: lékárnička a opravná sada fungují naplno jen u své třídy
-  healAmt() { return this.has('medik') ? 80 : this.coop ? 35 : 50; },
-  repairMul() { return this.has('mechanik') ? 1.6 : this.coop ? 0.7 : 1; },
+  healAmt() { return this.has('medik') ? Math.round(80 * Career.mf()) : this.coop ? 35 : 50; },
+  repairMul() { return this.has('mechanik') ? 1.6 * Career.mf() : this.coop ? 0.7 : 1; },
   runMul() { return (this.energyT > 0 ? 1.45 : 1) * (this.has('kaskader') ? 1.15 : 1); },
   mateNear(x, z, r) { return this.aliveMates().some(p => { const q = this.matePos(p); return !p.target.dn && Math.hypot(q.x - x, q.z - z) < r; }); },
   medikNear(r) { return this.aliveMates().some(p => p.target.cl === 'medik' && !p.target.dn && Math.hypot(this.matePos(p).x - Player.x, this.matePos(p).z - Player.z) < r); },
@@ -85,7 +86,7 @@ const Odysea = {
     // pomalé léčení: 4 s po zranění se začne doplňovat zdraví (Zdravotník 3× rychleji)
     if (Player.alive && Player.health < Player.maxHealth) {
       Player.hurtT = (Player.hurtT || 0) + dt;
-      let rg = (this.has('medik') ? 3.75 : 1.5) * (this.energyT > 0 ? 1.5 : 1);
+      let rg = (this.has('medik') ? 3.75 * Career.mf() : 1.5) * (this.energyT > 0 ? 1.5 : 1);
       // koop: hojíš se jen u kámošů (do 40 m nebo spolu v autě), u Zdravotníka 2× rychleji
       if (this.coop && this.aliveMates().length) {
         if (this.riding() || this.passengers().length || this.mateNear(Player.x, Player.z, 40)) { if (!this.has('medik') && this.medikNear(40)) rg *= 2; }
@@ -98,6 +99,7 @@ const Odysea = {
       const c = Game.car; if (!c.exploded) { if (c.body < 85) c.body = Math.min(85, c.body + dt * 1.2); for (const t of c.tires) if (t.cond > 0 && t.cond < 75) t.cond = Math.min(75, t.cond + dt * 0.6); }
     }
     this.lampUpdate(dt);
+    Career.update(dt, km);
     this.updateDrops(dt, km);
     if (this.coop) this.updateCoop(dt, km);
   },
@@ -202,6 +204,8 @@ const Odysea = {
     ];
     if (this.has('mrchozrout')) loot.push(Items.rollOne(U.pickWeighted(R(), [['cosm', 1], ['medkit', 1], ['repairkit', 1]]), km, R, 0.5));
     if (R() < 0.5) loot.push([U.pickWeighted(R(), [['headlamp', 1], ['gold', 0.5], ['watch', 1], ['map', 1]]), {}]);
+    if (Career.perk('drop')) loot.push([U.pickWeighted(R(), [['medkit', 1], ['energy', 1], ['repairkit', 1], ['watch', 0.6]]), {}]);
+    Career.ev(d.solo ? 'treasure' : 'drop');
     loot.forEach(([t, dd], i) => { const a = i / loot.length * Math.PI * 2, x = d.x + Math.cos(a) * 1.6, z = d.z + Math.sin(a) * 1.6; Items.spawn(t, x, World.groundAt(x, z), z, dd); });
     Game.msg('📦 Bedna otevřená! Kolem leží vzácné věci.', 'good');
     if (d.g.children[2]) d.g.children[2].visible = false;
@@ -317,6 +321,11 @@ const Odysea = {
     if (!this._over && this.deadFinal && this.mates().every(p => p.target && p.target.dd)) this.gameOver();
   },
   esc(t) { return String(t).replace(/[<>&]/g, ''); },
+  toggleGive() {
+    if (!this.coop) return;
+    this.giveOn = !this.giveOn; Sfx.click && Sfx.click();
+    Game.msg(this.giveOn ? `🤝 Předávání odemčeno – namiř na kámoše a E mu podá věc z ruky (${Settings.keyName(Settings.key('give'))} zamkne)` : '🔒 Předávání věcí zamčeno', this.giveOn ? 'good' : 'warn');
+  },
   matePos(p) { const t = p.target || {}; return t.in ? { x: t.cx, z: t.cz } : { x: t.px, z: t.pz }; },
   revInfo() {
     const defib = Game.trunk.filter(it => it.type === 'defib').length + (Player.held && Player.held.type === 'defib' ? 1 : 0);
@@ -332,6 +341,7 @@ const Odysea = {
     for (const p of this.mates()) {
       const t = p.target; if (!t || t.dd) continue;
       const pos = this.matePos(p), dx = pos.x - eye.x, dz = pos.z - eye.z, d = Math.hypot(dx, dz);
+      if (Player.held && !t.dn && !this.giveOn) continue;   // s věcí v ruce se kámošovi nic nepodá (zamčeno) → E funguje normálně
       if (d < (t.in ? 3.6 : 3) && (dx * dir.x + dz * dir.z) / (d * Math.hypot(dir.x, dir.z) || 1) > 0.55 && (!best || d < best.d)) best = { kind: 'mate', p, d };
       const cd = Math.hypot(t.cx - eye.x, t.cz - eye.z);
       if (!t.ex && cd < 4.5 && (!best || best.kind !== 'mate') && Player.held && Player.held.type === 'repairkit' && this.has('mechanik')) best = { kind: 'mateCar', p, d: cd };
@@ -355,7 +365,7 @@ const Odysea = {
     else if (Player.held && Player.held.type === 'defib') { Player.consumeHeld(); how = 'defibrilátor'; }
     else { const i = Game.trunk.findIndex(it => it.type === 'defib'); if (i >= 0 && Math.hypot(Game.car.x - Player.x, Game.car.z - Player.z) < 40) { Game.trunk.splice(i, 1); how = 'defibrilátor z kufru'; } }
     if (!how) { Game.msg('Nemáš čím oživit – sežeň defibrilátor (vzácný loot, zásobovací bedny)', 'bad'); return; }
-    Net.send({ t: 'crevive', to: p.slot }); Sfx.tone(880, 0.3, 0.2, 'sine');
+    Net.send({ t: 'crevive', to: p.slot }); Sfx.tone(880, 0.3, 0.2, 'sine'); Career.ev('revive');
     Game.msg(`⛑ Oživil jsi ${this.esc(p.nick)} (${how})!`, 'good');
   },
   onNet(d) {
@@ -394,14 +404,14 @@ const Odysea = {
   },
   gameOver(reason) {
     if (this._over) return; this._over = true;
-    const km = Game.maxS / 1000, xp = Math.round(km * 10 + this.convoyKm * 5) + Game.stage * 15;
-    Perks.addXp(xp); Account.run(km, true);
+    const km = Game.maxS / 1000, sum = Career.endRun(km, Game.stage, Math.round(this.convoyKm * 5)), xp = Math.round(km * 10 + this.convoyKm * 5) + Game.stage * 15;
+    Account.run(km, true);
     if (km > Game.best) { Game.best = km; U.store.set('pj_best', km); }
     $('death').style.display = 'none';
     const rows = [{ me: true, slot: Net.slot, nick: Game.nick(), km }].concat(this.mates().map(p => ({ slot: p.slot, nick: p.nick, km: p.km || 0 }))).sort((a, b) => b.km - a.km)
       .map(q => ({ me: q.me, col: SLOT_COL[q.slot], cells: [this.esc(q.nick), q.km.toFixed(2) + ' km'] }));
     Game.showResults({ win: km > 3, title: 'KONEC VÝPRAVY', text: `${reason ? reason + '. ' : ''}Spolu jste dojeli ${Math.max(...rows.map(r => parseFloat(r.cells[1]))).toFixed(2)} km. Konvoj (spolu do 150 m): ${this.convoyKm.toFixed(2)} km → bonus XP.`,
-      cols: ['Hráč', 'Dojeto'], rows, reward: `<div class="rwd"><span>⭐ +${xp} XP do dílny</span></div>`, buttons: [{ label: 'Zpět do menu', fn: () => location.reload() }] });
+      cols: ['Hráč', 'Dojeto'], rows, reward: `<div class="rwd"><span>${sum || '⭐ +' + xp + ' XP'}</span></div>`, buttons: [{ label: 'Zpět do menu', fn: () => location.reload() }] });
   },
 };
 window.Odysea = Odysea;

@@ -95,7 +95,8 @@ const Game = {
     addEventListener('resize', () => { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(innerWidth, innerHeight); });
     $('playBtn').onclick = () => Odysea.openPick(() => this.begin());
     // dílna a ovládání v okně nad menu (menu se tak vejde na jednu obrazovku)
-    const modal = (what) => { $('perks').style.display = what === 'perks' ? '' : 'none'; $('mmKeys').style.display = what === 'keys' ? '' : 'none'; $('mmModal').classList.toggle('on', !!what); };
+    const modal = (what) => { $('perks').style.display = what === 'perks' ? '' : 'none'; $('career').style.display = what === 'career' ? '' : 'none'; $('mmKeys').style.display = what === 'keys' ? '' : 'none'; $('mmModal').classList.toggle('on', !!what); if (what === 'career') Career.render(); };
+    $('careerBtn').onclick = () => modal('career');
     $('perksBtn').onclick = () => modal('perks'); $('keysBtn').onclick = () => modal('keys');
     $('mmClose').onclick = () => modal(null);
     $('mmModal').addEventListener('click', (e) => { if (e.target.id === 'mmModal') modal(null); });
@@ -180,6 +181,7 @@ const Game = {
       if (has('drop') && !inCar && Player.held) Player.dropHeld();
       if (has('stash')) this.stash();
       if (has('radio')) Radio.toggle();
+      if (has('give')) Odysea.toggleGive();
       if (has('radioNext')) { Radio.next(); if (inCar) car.radioAnim = 0.5; }
       if (has('help')) { Settings.s.help = this.showHelp = !this.showHelp; Settings.save(); }
       if (inCar && has('engine')) car.toggleEngine();
@@ -401,7 +403,7 @@ const Game = {
     if (t.kind === 'item' && (t.it.def.cat === 'weapon' || t.it.def.cat === 'ammo')) {
       return { text: `<b>E</b> sebrat: <span style="color:${Items.color(t.it)}">${Items.label(t.it)}</span>`, run: () => this.pickWeapon(t.it) };
     }
-    if (t.kind === 'item') return { text: `<b>E</b> vzít: <span style="color:${Items.color(t.it)}">${Items.label(t.it)}</span>`, run: () => { if (held) Player.dropHeld(); Player.hold(t.it); Sfx.pickup(); } };
+    if (t.kind === 'item') return { text: `<b>E</b> vzít: <span style="color:${Items.color(t.it)}">${Items.label(t.it)}</span>`, run: () => { if (held) Player.dropHeld(); Player.hold(t.it); Sfx.pickup(); this.picked(t.it); } };
     if (t.kind === 'wreck') return { text: '<b>Drž E</b> – rozebrat vrak (šrot + díly)', hold: true };
     if (t.kind === 'npc') return { text: '<b>E</b> obchodovat', run: () => this.openShop(t.h) };
     const z = t.zone;
@@ -438,8 +440,15 @@ const Game = {
     const a = this.actionFor(this.target);
     if (a && a.run) a.run();
   },
+  // kariéra: sebraná věc (každá jen jednou)
+  picked(it) {
+    if (it._cnt) return; it._cnt = true;
+    Career.ev('pick');
+    if (it.type === 'gold') Career.ev('gold');
+    if (it.def && it.def.cat === 'valuable') Career.ev('valuable');
+  },
   pickWeapon(it) {
-    Items.take(it); Sfx.pickup();
+    Items.take(it); Sfx.pickup(); this.picked(it);
     if (it.def.cat === 'weapon') this.msg(Weapons.add(it.def.id), 'good');
     else { Weapons.ammo[it.type] += it.data.amount; this.msg(`+${it.data.amount} ks: ${it.def.name}`, 'good'); }
   },
@@ -452,7 +461,8 @@ const Game = {
   feet() { const a = Player.yaw; return [Player.x - Math.sin(a) * 0.8, Player.z - Math.cos(a) * 0.8]; },
   dropAtFeet(type, data) { const [x, z] = this.feet(); return Items.spawn(type, x, World.groundAt(x, z), z, data); },
   useHeld(zone) {
-    const res = this.car.useItem(Player.held, zone);
+    const it0 = Player.held, res = this.car.useItem(Player.held, zone);
+    if (res.ok && it0 && PARTS[it0.type] && it0.data.tier >= 2) Career.ev('part');
     this.msg(res.msg, res.ok ? 'good' : 'warn');
     if (!res.ok) return;
     Sfx.install();
@@ -482,7 +492,7 @@ const Game = {
     Player.yaw = c.yaw + Math.PI + Player.lookYaw; Player.pitch = Player.lookPitch; // díváš se tam, kam ses díval v autě
   },
   finishWreck(o) {
-    o.dismantled = true;
+    o.dismantled = true; Career.ev('wreck');
     const g = Math.round((6 + Math.random() * 9) * (Perks.has('sberac') ? 1.5 : 1) * Odysea.scrapMul());
     this.scrap += g; Sfx.coin();
     let txt = `Vrak rozebrán: +${g} kg šrotu`;
@@ -495,7 +505,7 @@ const Game = {
   },
 
   // ---------------- panely: kufr a obchod ----------------
-  trunkCap() { return 10 + (Perks.has('kufr') ? 4 : 0) + Odysea.trunkBonus(); },
+  trunkCap() { return 10 + (Perks.has('kufr') ? 4 : 0) + Odysea.trunkBonus() + Career.perk('trunk'); },
   scrapVal(it) { return Math.max(1, Math.round(Items.value(it) * 0.5 * (Perks.has('sberac') ? 1.5 : 1) * Odysea.scrapMul())); },
   sellVal(it) { return Math.max(1, Math.round(Items.value(it) * (Perks.has('sberac') ? 1.5 : 1))); },
   buyPrice(it) { return Math.max(2, Math.round(Items.value(it) * 2.2)); },
@@ -594,7 +604,8 @@ const Game = {
   renderPerks() {
     const xp = Perks.xp();
     if ($('perksBtnSub')) $('perksBtnSub').textContent = xp + ' XP';
-    $('perks').innerHTML = `<h3>Dílna – trvalá vylepšení · ${xp} XP</h3><div style="font-size:13px;opacity:.8;margin-bottom:6px">XP dostaneš po každé smrti: 10 XP za kilometr a 15 XP za etapu. Vylepšení platí ve všech dalších hrách.</div>` +
+    if ($('careerBtnSub')) { const r = Career.rank(); $('careerBtnSub').textContent = `${r}. ${Career.title(r)}`; }
+    $('perks').innerHTML = `<h3>Dílna – trvalá vylepšení · ${xp} XP</h3><div style="font-size:13px;opacity:.8;margin-bottom:6px">XP sbíráš v Pouštní odysei (kilometry, etapy, bandité, bedny, zakázky – viz 🏅 Kariéra). Vylepšení platí ve všech dalších hrách.</div>` +
       PERKS.map(p => `<div class="row"><span class="nm"><b>${p.name}</b> – ${p.desc}</span>${Perks.has(p.id) ? '<span style="color:#8fd36b">✔ máš</span>' : `<button data-perk="${p.id}" ${xp < p.cost ? 'disabled' : ''}>${p.cost} XP</button>`}</div>`).join('');
     $('perks').onclick = (e) => {
       const b = e.target.closest('button[data-perk]');
@@ -643,13 +654,13 @@ const Game = {
     const km = this.maxS / 1000;
     Account.run(km, true);
     if (km > this.best) { this.best = km; U.store.set('pj_best', km); }
-    const xp = Math.floor((km - this.xpKm) * 10) + (this.stage - this.xpStage) * 15;
-    this.xpKm = km; this.xpStage = this.stage; Perks.addXp(Math.max(0, xp));
+    this.xpKm = km; this.xpStage = this.stage;
+    const sum = Career.endRun(km, this.stage);
     // sólo: smrt je konečná – žádný respawn, jen nová hra
     $('btnRespawn').style.display = 'none'; $('btnRestart').style.display = '';
     $('deathReason').textContent = reason;
     $('deathDist').textContent = `Dojel jsi ${km.toFixed(2)} km (rekord ${this.best.toFixed(2)} km)`;
-    $('deathXp').textContent = `+${Math.max(0, xp)} XP do dílny (celkem ${Perks.xp()} XP)`;
+    $('deathXp').innerHTML = sum;
     if (this.uiOpen) { this.uiOpen = false; $('panel').style.display = 'none'; }
     setTimeout(() => { $('death').style.display = 'flex'; if (document.exitPointerLock) document.exitPointerLock(); }, 1600);
   },
@@ -827,7 +838,7 @@ const Game = {
     const km = this.maxS / 1000;
     Account.tick(km);
     const st = Math.floor(this.maxS / 5000);
-    if (st > this.stage) { this.stage = st; this.scrap += 15; this.bigText(`ETAPA ${st + 1}`); this.msg(`Ujel jsi ${st * 5} km! Bonus +15 kg šrotu`, 'good'); Sfx.coin(); }
+    if (st > this.stage) { this.stage = st; Career.stage(st); this.scrap += 15; this.bigText(`ETAPA ${st + 1}`); this.msg(`Ujel jsi ${st * 5} km! Bonus +15 kg šrotu`, 'good'); Sfx.coin(); }
     Hazards.update(dt, { player: Player, car, inCar: seated, km, eye: this._eye });
     Weather.update(dt, { player: Player, car, inCar: this.inCar, km, eye: this._eye });
     Ambient.update(dt, this._eye, Hazards.env, World.biome(this._eye.z).name, Hazards.df);
@@ -892,6 +903,8 @@ const Game = {
     if (Odysea.riding()) html += `<br><span style="color:#8fe38a">🚗 Spolujezdec u ${String((Net.players[Odysea.ride] || {}).nick || '').replace(/[<>&]/g, '')} · E vystoupit</span>`;
     if (Odysea.lamp) html += `<br><span style="opacity:.8">🔦 Čelovka ${Odysea.lampOn ? 'svítí' : 'vypnutá'} (${Settings.keyName(Settings.key('lights'))})</span>`;
     if (Odysea.energyT > 0) html += `<br><span style="color:#ffe14a">⚡ Energiťák ${Math.ceil(Odysea.energyT)} s</span>`;
+    html += Career.hud();
+    if (Odysea.coop) html += `<br><span style="font-size:12px;opacity:.8">${Odysea.giveOn ? '🤝 předávání odemčeno' : '🔒 předávání zamčeno'} (${Settings.keyName(Settings.key('give'))})</span>`;
     if (!this.inCar && !car.exploded) {
       const d = Math.hypot(Player.x - car.x, Player.z - car.z);
       if (d > 25) html += `<br>${Odysea.arrow(car.x, car.z)} Tvoje auto: ${Math.round(d)} m`;

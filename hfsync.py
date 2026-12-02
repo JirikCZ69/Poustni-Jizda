@@ -5,13 +5,25 @@ Disk na bezplatném hostingu (Render) se při uspání/restartu smaže, proto:
   - každá změna se nahraje do ~8 s (touch), jinak kontrola každé 2 minuty a při vypínání.
   - dokud se obnova nepovede, NIC se nenahrává (prázdná databáze by přepsala zálohu);
     pozdější obnova se sloučí s tím, co mezitím vzniklo (callback on_late_restore).
-Aktivní jen když je nastaven HF_TOKEN a PJ_HF_DATASET (např. "jmeno/pouste-jizda-data").
+Aktivní, když je nastaven HF_TOKEN (PJ_HF_DATASET = "jmeno/dataset" je nepovinný, jinak se odvodí z účtu).
 Stav zálohy (bez citlivých údajů) vrací status() → /api/status.
 """
 import os, shutil, signal, sys, tempfile, threading, time
 
+# token se hledá ve víc proměnných; když je omylem v PJ_HF_DATASET (začíná „hf_“), použije se jako token
+# a název datasetu se odvodí z účtu (jmeno/pouste-jizda-data)
+_ENV_TOKENS = ['HF_TOKEN', 'HUGGINGFACE_TOKEN', 'HUGGING_FACE_HUB_TOKEN', 'HF_API_TOKEN', 'PJ_HF_TOKEN']
 REPO = os.environ.get('PJ_HF_DATASET', '').strip()
-TOKEN = os.environ.get('HF_TOKEN', '').strip()
+TOKEN = next((os.environ.get(k, '').strip() for k in _ENV_TOKENS if os.environ.get(k, '').strip()), '')
+_HINT = ''
+if REPO.startswith('hf_'):
+    if not TOKEN:
+        TOKEN = REPO
+    REPO = ''
+    _HINT = 'token byl v PJ_HF_DATASET – použit jako token, dataset se pojmenoval automaticky'
+elif REPO and '/' not in REPO:
+    _HINT = 'PJ_HF_DATASET má být ve tvaru jmeno/dataset – doplněno jméno účtu automaticky'
+_REPO_AUTO = not REPO or '/' not in REPO
 PATTERNS = ['leaderboard.json', 'saves/*.json', 'turn_usage.json']   # turn.json (klíče) se NIKDY nezálohuje
 INTERVAL = 120
 DEBOUNCE = 8
@@ -26,13 +38,24 @@ _st = {'restore': None, 'restoreErr': '', 'push': None, 'pushErr': '', 'pushes':
 
 
 def enabled():
-    return bool(REPO and TOKEN)
+    return bool(TOKEN)
+
+
+def _resolve_repo():
+    """Doplní název datasetu podle účtu, kterému patří token."""
+    global REPO
+    if REPO and '/' in REPO:
+        return REPO
+    from huggingface_hub import whoami
+    user = whoami(token=TOKEN)['name']
+    REPO = user + '/' + (REPO or 'pouste-jizda-data')
+    return REPO
 
 
 def status():
     now = time.time()
     ago = lambda t: None if t is None else round(now - t)
-    return {'enabled': enabled(), 'tokenSet': bool(TOKEN), 'repoSet': bool(REPO), 'restored': _restored,
+    return {'enabled': enabled(), 'tokenSet': bool(TOKEN), 'repoSet': bool(REPO), 'repoAuto': _REPO_AUTO, 'hint': _HINT, 'restored': _restored,
             'restoreAgo': ago(_st['restore']), 'restoreErr': _st['restoreErr'],
             'pushAgo': ago(_st['push']), 'pushErr': _st['pushErr'], 'pushes': _st['pushes'], 'fails': _st['fails'],
             'pending': _last is not None and _dir is not None and _sig(_dir) != _last}
@@ -61,6 +84,7 @@ def _sig(data_dir):
 
 def _download(target):
     from huggingface_hub import create_repo, snapshot_download
+    _resolve_repo()
     create_repo(REPO, repo_type='dataset', private=True, exist_ok=True, token=TOKEN)
     os.makedirs(target, exist_ok=True)
     snapshot_download(repo_id=REPO, repo_type='dataset', local_dir=target, token=TOKEN, allow_patterns=PATTERNS)
@@ -71,7 +95,7 @@ def restore(data_dir, tries=4):
     global _last, _dir, _restored
     _dir = data_dir
     if not enabled():
-        print('[záloha] vypnuto (chybí HF_TOKEN nebo PJ_HF_DATASET)', flush=True)
+        print('[záloha] vypnuto (chybí HF_TOKEN)', flush=True)
         return
     for i in range(tries):
         try:

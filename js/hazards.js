@@ -184,7 +184,7 @@ const Hazards = {
   },
   hurtCoyote(c, dmg, nx, nz, knock) {
     c.hp -= dmg; c.stun = 0.6; c.x += nx * knock; c.z += nz * knock;
-    if (c.hp <= 0 && !c.dead) { c.dead = 0.01; Game.msg('Kojot je mrtvý', 'good'); }
+    if (c.hp <= 0 && !c.dead) { c.dead = 0.01; Game.msg('Kojot je mrtvý', 'good'); Career.ev('coyote'); }
   },
   hurtBandit(b, dmg) {
     b.hp -= dmg; b.hitT = 0.12; Sfx.bump();
@@ -197,6 +197,7 @@ const Hazards = {
     Items.spawn(U.pickWeighted(Math.random(), [['ammo_pistol', 3], ['ammo_shotgun', 2], ['ammo_rifle', 2], ['canister', 1]]), b.x, y, b.z);
     if (Odysea.has('strelec')) Items.spawn(U.pickWeighted(Math.random(), [['ammo_pistol', 2], ['ammo_shotgun', 1], ['ammo_rifle', 2]]), b.x + 1.2, y, b.z + 0.6);
     if (Math.random() < 0.25) Items.spawn(U.pickWeighted(Math.random(), [['medkit', 3], ['energy', 2], ['tirekit', 2], ['defib', 0.35]]), b.x - 1.2, y, b.z - 0.6);
+    Career.ev('bandit');
     Game.msg(`Bandité zneškodněni! +${loot} kg šrotu, něco po nich zůstalo na silnici`, 'good');
     Sfx.crash(0.8); Game.flash(0.15);
   },

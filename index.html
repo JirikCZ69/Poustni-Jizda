@@ -44,7 +44,7 @@
   #menu #best.mmStat { margin:0; opacity:1; font-size:13px; color:#ffcf86; padding:0 16px; font-weight:700; }
   .mmCard::before { content:'▶'; position:absolute; right:14px; bottom:14px; width:30px; height:30px; border-radius:50%; background:var(--ac); color:#fff; font-size:12px; display:flex; align-items:center; justify-content:center; opacity:.35; transform:scale(.8); transition:.18s; z-index:2; }
   .mmCard:hover::before { opacity:1; transform:scale(1); }
-  .mmBar { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:10px; width:min(1120px,100%); margin-top:14px; }
+  .mmBar { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:10px; width:min(1120px,100%); margin-top:14px; }
   .mmSmall { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; column-gap:10px; align-items:center; text-align:left; padding:9px 12px; border-radius:12px; cursor:pointer; font:inherit; color:#f4e9d2; min-width:0;
     background:rgba(30,18,8,.72); border:1px solid rgba(255,207,134,.18); backdrop-filter:blur(4px); transition:background .15s, border-color .15s, transform .15s; }
   .mmSmall:hover, .mmSmall:focus-visible { background:rgba(70,40,14,.85); border-color:#ffcf86; transform:translateY(-2px); outline:none; }
@@ -58,7 +58,7 @@
   /* menu se musí vejít na obrazovku: na nízkých oknech menší logo a nadpis */
   @media (max-height:820px) { #menu .logo { width:min(190px,50vw); } #menu h1 { font-size:clamp(30px,4.6vw,52px); } #nickWrap { margin-bottom:8px; } }
   @media (max-height:660px) { #menu .logo { width:140px; margin-bottom:-14px; } #menu h1 { font-size:36px; } .mmDesc { font-size:12.5px; } .mmBar { margin-top:10px; } }
-  @media (max-width:1000px) { .mmBar { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+  @media (max-width:1000px) { .mmBar { grid-template-columns:repeat(4, minmax(0,1fr)); } }
   @media (max-width:760px) { .mmModes { grid-template-columns:repeat(2, minmax(0,1fr)); } }
   @media (max-width:480px) { .mmModes { gap:10px; } .mmDesc { display:none; } .mmBar { grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; } .mmSmall span { display:none; } .mmSmall { padding:8px 10px; } }
   #pause, #death { display:none; background:rgba(10,5,0,.7); }
@@ -395,12 +395,14 @@
     <button class="mmSmall" id="mpBtn"><i>👥</i><b>Multiplayer</b><span>až 4 hráči</span></button>
     <button class="mmSmall" id="dealerBtn"><i>🚗</i><b>Autosalon</b><span>kup si káru</span></button>
     <button class="mmSmall" id="boardBtn"><i>🏆</i><b>Žebříček</b><span>nejlepší jezdci</span></button>
+    <button class="mmSmall" id="careerBtn"><i>🏅</i><b>Kariéra</b><span id="careerBtnSub">hodnosti, zakázky</span></button>
     <button class="mmSmall" id="perksBtn"><i>🔧</i><b>Dílna</b><span id="perksBtnSub">vylepšení</span></button>
     <button class="mmSmall" id="keysBtn"><i>⌨</i><b>Ovládání</b><span>klávesy a myš</span></button>
     <button class="mmSmall" id="setBtn"><i>⚙</i><b>Nastavení</b><span>grafika, zvuk</span></button>
   </div>
   <div id="mmModal"><div class="mmModalBox"><button class="mmClose" id="mmClose" aria-label="Zavřít">✕</button>
     <div id="perks"></div>
+    <div id="career" style="display:none;padding:16px 20px;text-align:left"></div>
     <div id="mmKeys"><h3>Ovládání (pěšky a v autě)</h3><div class="keys">
       <span><b>WASD</b> chůze / jízda</span><span><b>Myš</b> rozhlížení</span>
       <span><b>E</b> vzít / použít / nastoupit</span><span><b>G</b> zahodit věc z ruky</span>
@@ -530,41 +532,42 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
-<script src="js/util.js?v=1796300000"></script>
-<script src="js/textures.js?v=1796300000"></script>
-<script src="js/world.js?v=1796300000"></script>
-<script src="js/props.js?v=1796300000"></script>
-<script src="js/buildings.js?v=1796300000"></script>
-<script src="js/items.js?v=1796300000"></script>
-<script src="js/dealer.js?v=1796300000"></script>
-<script src="js/skins.js?v=1796300000"></script>
-<script src="js/carmodel.js?v=1796300000"></script>
-<script src="js/car.js?v=1796300000"></script>
-<script src="js/hands.js?v=1796300000"></script>
-<script src="js/player.js?v=1796300000"></script>
-<script src="js/hazards.js?v=1796300000"></script>
-<script src="js/audio.js?v=1796300000"></script>
-<script src="js/weapons.js?v=1796300000"></script>
-<script src="js/odysea.js?v=1796300000"></script>
-<script src="js/ambient.js?v=1796300000"></script>
-<script src="js/weather.js?v=1796300000"></script>
-<script src="js/radio.js?v=1796300000"></script>
-<script src="js/garagedecor.js?v=1796300000"></script>
-<script src="js/rallytrack.js?v=1796300000"></script>
-<script src="js/rallycar.js?v=1796300000"></script>
-<script src="js/voiceworker.js?v=1796300000"></script>
-<script src="js/rally.js?v=1796300000"></script>
-<script src="js/rallyai.js?v=1796300000"></script>
-<script src="js/airplane.js?v=1796300000"></script>
-<script src="js/planemodel.js?v=1796300000"></script>
-<script src="js/aircockpit.js?v=1796300000"></script>
-<script src="js/aircourse.js?v=1796300000"></script>
-<script src="js/air.js?v=1796300000"></script>
-<script src="js/drag.js?v=1796300000"></script>
-<script src="js/net.js?v=1796300000"></script>
-<script src="js/settings.js?v=1796300000"></script>
-<script src="js/pad.js?v=1796300000"></script>
-<script src="js/account.js?v=1796300000"></script>
-<script src="js/game.js?v=1796300000"></script>
+<script src="js/util.js?v=1796400000"></script>
+<script src="js/textures.js?v=1796400000"></script>
+<script src="js/world.js?v=1796400000"></script>
+<script src="js/props.js?v=1796400000"></script>
+<script src="js/buildings.js?v=1796400000"></script>
+<script src="js/items.js?v=1796400000"></script>
+<script src="js/dealer.js?v=1796400000"></script>
+<script src="js/skins.js?v=1796400000"></script>
+<script src="js/carmodel.js?v=1796400000"></script>
+<script src="js/car.js?v=1796400000"></script>
+<script src="js/hands.js?v=1796400000"></script>
+<script src="js/player.js?v=1796400000"></script>
+<script src="js/hazards.js?v=1796400000"></script>
+<script src="js/audio.js?v=1796400000"></script>
+<script src="js/weapons.js?v=1796400000"></script>
+<script src="js/odysea.js?v=1796400000"></script>
+<script src="js/career.js?v=1796400000"></script>
+<script src="js/ambient.js?v=1796400000"></script>
+<script src="js/weather.js?v=1796400000"></script>
+<script src="js/radio.js?v=1796400000"></script>
+<script src="js/garagedecor.js?v=1796400000"></script>
+<script src="js/rallytrack.js?v=1796400000"></script>
+<script src="js/rallycar.js?v=1796400000"></script>
+<script src="js/voiceworker.js?v=1796400000"></script>
+<script src="js/rally.js?v=1796400000"></script>
+<script src="js/rallyai.js?v=1796400000"></script>
+<script src="js/airplane.js?v=1796400000"></script>
+<script src="js/planemodel.js?v=1796400000"></script>
+<script src="js/aircockpit.js?v=1796400000"></script>
+<script src="js/aircourse.js?v=1796400000"></script>
+<script src="js/air.js?v=1796400000"></script>
+<script src="js/drag.js?v=1796400000"></script>
+<script src="js/net.js?v=1796400000"></script>
+<script src="js/settings.js?v=1796400000"></script>
+<script src="js/pad.js?v=1796400000"></script>
+<script src="js/account.js?v=1796400000"></script>
+<script src="js/game.js?v=1796400000"></script>
 </body>
 </html>
