@@ -51,8 +51,8 @@ const AIR_PAINTS = [null, 0x2a6ad8, 0x1c1c1c, 0xf0f0ea, 0x8a2ad8, 0xff7a1a, 0x18
 
 // ---------------------------------------------------------------- fyzika
 class AirPhys {
-  constructor(id) {
-    this.id = id; this.P = PLANES[id];
+  constructor(id, Pm) {
+    this.id = id; this.P = Pm || PLANES[id]; this.boostN = this.P.boostN || 0; this.boostT = 0;
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.w = new THREE.Vector3();
     this.thr = 0.7; this.flaps = 0; this.gearDown = true; this.gearPos = 1; this.brake = 0; this.rpm = this.P.rpmIdle;
     this.da = 0; this.de = 0; this.dr = 0; this.steer = 0; this.trim = 0;
@@ -66,6 +66,7 @@ class AirPhys {
     this._F = new THREE.Vector3(); this._T = new THREE.Vector3(); this._qi = new THREE.Quaternion(); this._qd = new THREE.Quaternion();
     this._n = new THREE.Vector3(); this._f = new THREE.Vector3(); this._s = new THREE.Vector3(); this._r = new THREE.Vector3();
   }
+  boost() { if (this.boostN > 0 && this.boostT <= 0 && !this.crashed) { this.boostN--; this.boostT = this.P.boostDur || 4; return true; } return false; }
   // postaví letadlo do vzduchu (nebo na zem) s daným směrem letu
   place(x, y, z, yaw, speed, pitch) {
     this.pos.set(x, y, z); this.q.setFromEuler(new THREE.Euler(pitch || 0, yaw, 0, 'YXZ'));
@@ -103,7 +104,7 @@ class AirPhys {
     if (P.jet) {   // proudový motor: turbína se roztáčí pomaleji, nad 90 % plynu zapálí forsáž
       const tE = this.sb > 0.5 ? Math.min(this.thr, 0.5) : this.thr;   // s brzdou forsáž zhasne
       const rpmT = P.rpmIdle + (P.rpmMax - P.rpmIdle) * tE;
-      this.rpm += (rpmT - this.rpm) * Math.min(1, h / 1.1);
+      this.rpm += (rpmT - this.rpm) * Math.min(1, h * (P.spool || 1) / 1.1);
       const nn = U.clamp((this.rpm - P.rpmIdle) / (P.rpmMax - P.rpmIdle), 0, 1);
       this.ab = tE > 0.9 && this.rpm > P.rpmMax * 0.92 ? Math.min(1, (this.ab || 0) + h * 2.5) : Math.max(0, (this.ab || 0) - h * 4);
       thrust = P.T * (0.04 + 0.96 * Math.pow(nn, 1.6)) + (P.AB - P.T) * this.ab;
@@ -113,6 +114,7 @@ class AirPhys {
       pw = P.P * Math.pow(this.rpm / P.rpmMax, 2.2) * U.clamp(this.thr * 1.05, 0, 1);
       thrust = pw * P.eta / Math.max(u, P.Vp) - (1 - this.thr) * qd * 0.0035 * P.S;   // na volnoběh vrtule brzdí
     }
+    if (this.boostT > 0) { this.boostT = Math.max(0, this.boostT - h); thrust = Math.max(thrust, 0) * (P.boostK || 1.35) + (P.jet ? 0 : P.m * 1.2); }   // N2O / vstřik vody
     this.thrust = thrust;
     // ofukování ocasu vrtulí → kormidla fungují i při pojíždění (proudák má jen malou rezervu)
     const qTail = qd + (P.jet ? 400 : Math.max(0, thrust) * 2.4 / P.S);

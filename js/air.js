@@ -10,21 +10,65 @@ const AIR_ASSIST = ['Realismus', 'Částečná', 'Plná'];
 const AIR_SMOKE = [['Bílý', 0xffffff, 0], ['Červený', 0xff4a3a, 800], ['Modrý', 0x3a8aff, 800], ['Zelený', 0x3aff7a, 800], ['Žlutý', 0xffe03a, 800], ['Oranžový', 0xff8a1a, 1200], ['Fialový', 0xb04aff, 1500], ['Růžový', 0xff6ad0, 1500], ['Černý', 0x303034, 2500], ['Duhový', -1, 6000]];
 // šampionáty: každý pohár je pro jednu třídu letadel (plane), poslední je otevřený (letíš tím, co máš vybrané); rounds = indexy tratí
 const AIR_CUPS = [
-  { n: 'Pohár Čmeláků', d: 'Cvičné hornoplošníky nízko nad vodou a mezi skalami. Všichni na stejném stroji.', lvl: 1, plane: 'cmelak', tier: 0.15, cnt: 5, prize: 500, rounds: [0, 1, 0] },
-  { n: 'Akrobatický pohár', d: 'Lehké Sokoly, ostré obraty a pylony. Vyhraje ten, kdo nepřetáhne.', lvl: 3, plane: 'sokol', tier: 0.35, cnt: 5, prize: 1000, rounds: [1, 0, 2] },
-  { n: 'Stíhací liga', d: 'Závodní stíhačky s V12 v kaňonu. Šest set za hodinu mezi skalami.', lvl: 6, plane: 'strela', tier: 0.55, cnt: 5, prize: 1600, rounds: [0, 2, 1] },
-  { n: 'Nadzvukový pohár', d: 'Proudové Blesky s forsáží. Brány se blíží rychleji, než stihneš mrknout.', lvl: 9, plane: 'blesk', tier: 0.75, cnt: 5, prize: 2400, rounds: [2, 1, 0] },
-  { n: 'Velká cena pouště', d: 'Otevřená třída – letíš svým vybraným letadlem proti nejlepším pilotům.', lvl: 12, plane: null, tier: 0.95, cnt: 5, prize: 3500, rounds: [1, 2, 0] },
+  { n: 'Pohár Čmeláků', d: 'Cvičné hornoplošníky nízko nad vodou a mezi skalami. Všichni na stejném stroji.', lvl: 1, plane: 'cmelak', tier: 0.15, cnt: 5, prize: 1500, rounds: [0, 1, 0] },
+  { n: 'Akrobatický pohár', d: 'Lehké Sokoly, ostré obraty a pylony. Vyhraje ten, kdo nepřetáhne.', lvl: 3, plane: 'sokol', tier: 0.35, cnt: 5, prize: 3000, rounds: [1, 0, 2] },
+  { n: 'Stíhací liga', d: 'Závodní stíhačky s V12 v kaňonu. Šest set za hodinu mezi skalami.', lvl: 6, plane: 'strela', tier: 0.55, cnt: 5, prize: 5000, rounds: [0, 2, 1] },
+  { n: 'Nadzvukový pohár', d: 'Proudové Blesky s forsáží. Brány se blíží rychleji, než stihneš mrknout.', lvl: 9, plane: 'blesk', tier: 0.75, cnt: 5, prize: 8000, rounds: [2, 1, 0] },
+  { n: 'Velká cena pouště', d: 'Otevřená třída – letíš svým vybraným letadlem proti nejlepším pilotům.', lvl: 12, plane: null, tier: 0.95, cnt: 5, prize: 12000, rounds: [1, 2, 0] },
+];
+// vylepšení letadel – každé letadlo má vlastní díly (cena × třída letadla), kupují se postupně, nasadit jde kterýkoli koupený stupeň
+const AIR_UPK = { cmelak: 1, sokol: 1.7, strela: 2.8, blesk: 4 };
+const AIR_UPG = [
+  { id: 'motor', n: 'Motor', ic: 'bolt', d: 'Víc koní = rychlejší rovinky a výstup.', jn: 'Turbína', jd: 'Víc tahu na sucho i s forsáží.',
+    lv: [['Sériový', 0, 1], ['Vyladěný karburátor', 500, 1], ['Sportovní vačky', 1300, 3], ['Kompresor', 2800, 5], ['Závodní speciál', 5200, 8], ['Rekordní motor', 9000, 11]],
+    jlv: [['Sériová', 0, 1], ['Vyladěné lopatky', 500, 1], ['Keramické lopatky', 1300, 3], ['Vyšší teplota turbíny', 2800, 5], ['Závodní řídicí jednotka', 5200, 8], ['Prototyp', 9000, 11]],
+    fs: (i, k, j) => `+${Math.round((k - 1) * 100)} % ${j ? 'tahu' : 'výkonu'}`,
+    fx: [1, 1.07, 1.14, 1.22, 1.31, 1.4], ap(P, k) { if (P.jet) { P.T *= k; P.AB *= k; } else P.P *= k; } },
+  { id: 'prop', n: 'Vrtule', ic: 'gauge', d: 'Lepší tah z nízké rychlosti – rychlejší rozjezd a výlet ze zatáček.', jn: 'Dýza', jd: 'Stavitelná dýza: silnější forsáž a rychlejší roztočení.',
+    lv: [['Dřevěná', 0, 1], ['Kompozitní', 700, 2], ['Stavitelná', 1800, 4], ['Závodní pětilistá', 4000, 7]],
+    jlv: [['Pevná', 0, 1], ['Dvoupolohová', 700, 2], ['Stavitelná', 1800, 4], ['Vektorovaná', 4000, 7]],
+    fs: (i, k, j) => j ? `forsáž +${i * 5} %, roztočení turbíny +${i * 25} %${i >= 3 ? ', vektorování tahu (ostřejší přitažení)' : ''}` : `+${Math.round(i * 7)} % tahu při rozjezdu a ve stoupání`,
+    fx: [0, 1, 2, 3], ap(P, i) { if (P.jet) { P.AB *= 1 + i * 0.05; P.spool = 1 + i * 0.25; if (i >= 3) P.Cmde *= 1.15; } else { P.eta = Math.min(0.92, P.eta + i * 0.022); P.Vp *= 1 - i * 0.07; } } },
+  { id: 'aero', n: 'Aerodynamika', ic: 'wind', d: 'Nižší odpor – vyšší maximálka a menší ztráta rychlosti v zatáčce.',
+    lv: [['Sériová', 0, 1], ['Zapuštěné nýty', 400, 1], ['Kryty kol a spár', 1100, 3], ['Kapotáže a vyleštění', 2600, 6], ['Závodní úprava', 5000, 9]],
+    fs: (i, k) => `−${Math.round((1 - k) * 100)} % odporu`,
+    fx: [1, 0.95, 0.9, 0.85, 0.8], ap(P, k) { P.CD0 *= k; P.gearCD *= k; } },
+  { id: 'light', n: 'Odlehčení', ic: 'scale', d: 'Lehčí letadlo zrychluje, zatáčí i stoupá líp.',
+    lv: [['Sériové', 0, 1], ['Bez zbytečné výbavy', 600, 2], ['Kompozitové panely', 1700, 4], ['Uhlíkový drak', 4200, 8]],
+    fs: (i, k) => `−${Math.round((1 - k) * 100)} % hmotnosti, lehčí na kniplu`,
+    fx: [1, 0.96, 0.91, 0.86], ap(P, k) { P.m *= k; P.I = P.I.map(v => v * (0.5 + k * 0.5) * k); } },
+  { id: 'ctrl', n: 'Řízení', ic: 'gamepad', d: 'Rychlejší výkrut a ostřejší reakce kniplu.',
+    lv: [['Lanka', 0, 1], ['Táhla na ložiskách', 500, 2], ['Větší křidélka', 1400, 4], ['Hydraulický posilovač', 3000, 6], ['Fly-by-wire', 6000, 10]],
+    fs: (i, k) => `+${Math.round((k - 1) * 100)} % rychlost výkrutu, ostřejší výšková a směrovka`,
+    fx: [1, 1.1, 1.2, 1.32, 1.45], ap(P, k) { P.Clda *= k; P.Cmde *= 1 + (k - 1) * 0.6; P.Cndr *= 1 + (k - 1) * 0.5; } },
+  { id: 'wing', n: 'Křídlo', ic: 'plane', d: 'Větší vztlak a pozdější odtržení proudu – ostřejší zatáčky bez pádu.',
+    lv: [['Sériové', 0, 1], ['Vírové generátory', 800, 3], ['Sloty náběžné hrany', 2000, 5], ['Závodní profil', 4500, 9]],
+    fs: (i) => `+${i * 4} % vztlaku, pád o ${(i * 0.86).toFixed(1).replace('.', ',')}° později`,
+    fx: [0, 1, 2, 3], ap(P, i) { P.CLa *= 1 + i * 0.04; P.aStall += i * 0.015; } },
+  { id: 'frame', n: 'Drak', ic: 'shield', d: 'Pevnější konstrukce snese větší přetížení – asistence pustí víc G.',
+    lv: [['Sériový', 0, 1], ['Vyztužený nosník', 900, 3], ['Ocelové kování', 2200, 6], ['Titanový drak', 4800, 10]],
+    fs: (i) => `+${i} G pro asistenci, konstrukce snese +${(i * 1.2).toFixed(1).replace('.', ',')} G`,
+    fx: [0, 1, 2, 3], ap(P, i) { P.nLim += i; P.nMax += i * 1.2; } },
+  { id: 'gsuit', n: 'G-oblek', ic: 'user', d: 'Zatmění před očima přijde až při vyšším přetížení.',
+    lv: [['Bez obleku', 0, 1], ['Dýchací technika', 400, 2], ['Anti-G kalhoty', 1200, 4], ['Plný anti-G oblek', 2800, 7]],
+    fs: (i) => `zatmění o ${i} G později`,
+    fx: [0, 1, 2, 3], ap(P, i) { P.gSuit = (P.gSuit || 0) + i; } },
+  { id: 'boost', n: 'Boost', ic: 'flame', d: 'Oxid dusný do motoru: klávesa B = 4 s tahu navíc. Láhve se plní před každým závodem.', jn: 'Vstřik vody', jd: 'Vstřik vody a metanolu do turbíny: klávesa B = 4 s tahu navíc.',
+    lv: [['Žádný', 0, 1], ['1 láhev N₂O', 900, 2], ['2 láhve N₂O', 2200, 5], ['3 láhve, závodní ventil', 4800, 9]],
+    jlv: [['Žádný', 0, 1], ['1 nádrž', 900, 2], ['2 nádrže', 2200, 5], ['3 nádrže, závodní čerpadlo', 4800, 9]],
+    fs: (i) => `${i}× na závod · 4 s · tah +${30 + i * 5} %`,
+    fx: [0, 1, 2, 3], ap(P, i) { P.boostN = i; P.boostK = 1.3 + i * 0.05; P.boostDur = 4; } },
 ];
 const AIR_CHALL = [
-  { id: 'gates', n: 'Proleť brány', g: [100, 800, 3000], r: [50, 250, 900] },
-  { id: 'wins', n: 'Vyhraj závod proti AI', g: [1, 10, 40], r: [100, 400, 1200] },
-  { id: 'clean', n: 'Dolet bez penalizace', g: [1, 10, 30], r: [100, 300, 900] },
-  { id: 'km', n: 'Nalétej kilometry v závodech', g: [50000, 500000, 2000000], r: [50, 300, 1050], f: (v) => Math.floor(v / 1000) + ' km' },
-  { id: 'speed', n: 'Nejvyšší rychlost', g: [300, 650, 1200], r: [100, 400, 1200], f: (v) => Math.floor(v) + ' km/h' },
-  { id: 'gmax', n: 'Přetížení v zatáčce', g: [5, 8, 11], r: [50, 200, 750], f: (v) => v.toFixed(1).replace('.', ',') + ' G' },
-  { id: 'pbs', n: 'Rekordy (trať × letadlo)', g: [1, 4, 12], r: [100, 400, 1200] },
-  { id: 'cups', n: 'Vyhraj šampionát', g: [1, 3, 5], r: [300, 900, 2200] },
+  { id: 'gates', n: 'Proleť brány', g: [100, 800, 3000], r: [150, 750, 2700] },
+  { id: 'wins', n: 'Vyhraj závod proti AI', g: [1, 10, 40], r: [300, 1200, 3600] },
+  { id: 'clean', n: 'Dolet bez penalizace', g: [1, 10, 30], r: [300, 900, 2700] },
+  { id: 'km', n: 'Nalétej kilometry v závodech', g: [50000, 500000, 2000000], r: [150, 900, 3150], f: (v) => Math.floor(v / 1000) + ' km' },
+  { id: 'speed', n: 'Nejvyšší rychlost', g: [300, 650, 1200], r: [300, 1200, 3600], f: (v) => Math.floor(v) + ' km/h' },
+  { id: 'gmax', n: 'Přetížení v zatáčce', g: [5, 8, 11], r: [150, 600, 2250], f: (v) => v.toFixed(1).replace('.', ',') + ' G' },
+  { id: 'pbs', n: 'Rekordy (trať × letadlo)', g: [1, 4, 12], r: [300, 1200, 3600] },
+  { id: 'cups', n: 'Vyhraj šampionát', g: [1, 3, 5], r: [900, 2700, 6600] },
+  { id: 'parts', n: 'Kup vylepšení letadel', g: [3, 15, 40], r: [300, 1200, 3500] },
 ];
 const AIR_PROG = { id: 'air', cur: 'Kč', chall: AIR_CHALL, cups: AIR_CUPS, scName: 'Čas',
   roundName: (ti) => AIR_TRACKS[ti].name, roundShort: (ti) => AIR_TRACKS[ti].name.split(' ').pop(), fmtSc: (t) => t < 0 || !isFinite(t) ? 'nedoletěl' : Air.fmt(t),
@@ -32,26 +76,39 @@ const AIR_PROG = { id: 'air', cur: 'Kč', chall: AIR_CHALL, cups: AIR_CUPS, scNa
 const Air = {
   active: false, mode: null, paused: false,
   load() {
-    this.sv = Object.assign({ plane: 'cmelak', paint: 0, track: 0, assist: 2, cam: 'chase', yoke: false, smoke: true, pb: {}, money: 0, xp: 0, lvl: 1, smk: 0, smkOwn: [0] }, U.store.get('pj_air', {}));
+    this.sv = Object.assign({ plane: 'cmelak', paint: 0, track: 0, assist: 2, cam: 'chase', yoke: false, smoke: true, pb: {}, money: 0, xp: 0, lvl: 1, smk: 0, smkOwn: [0], up: {} }, U.store.get('pj_air', {}));
+    if (!this.sv.up || typeof this.sv.up !== 'object') this.sv.up = {};
     if (!Array.isArray(this.sv.smkOwn)) this.sv.smkOwn = [0];
     if (!PLANES[this.sv.plane]) this.sv.plane = 'cmelak';
   },
   store() { U.store.set('pj_air', this.sv); },
   xpNeed(l) { return Math.round(200 * Math.pow(l, 1.35)); },
   addXp(n) { const sv = this.sv, ups = []; sv.xp += n; while (sv.xp >= this.xpNeed(sv.lvl)) { sv.xp -= this.xpNeed(sv.lvl); sv.lvl++; const b = 100 * sv.lvl; sv.money += b; ups.push([sv.lvl, b]); } return ups; },
+  // vylepšení: stav letadla { own: {kat: nejvyšší koupený}, eq: {kat: nasazený} }
+  upS(id) { const u = this.sv.up; if (!u[id]) u[id] = { own: {}, eq: {} }; return u[id]; },
+  upLv(c, P) { return P.jet && c.jlv ? c.jlv : c.lv; },
+  upPrice(c, i, id) { return Math.round(this.upLv(c, PLANES[id])[i][1] * AIR_UPK[id] * 0.5 / 50) * 50; },
+  // upravená kopie parametrů letadla podle nasazených dílů (eq může přepsat jiný výběr – náhled v obchodě)
+  pm(id, eq) {
+    const B = PLANES[id], P = Object.assign({}, B, { I: B.I.slice() }), E = eq || (this.sv && this.sv.up[id] ? this.sv.up[id].eq : {}) || {};
+    for (const c of AIR_UPG) { const i = E[c.id] | 0; if (i > 0) c.ap(P, c.fx[i]); }
+    P.Vrace = B.Vrace * Math.sqrt(this.vmax(id, P) / this.vmax(id));   // AI a respawn letí úměrně rychleji
+    return P;
+  },
+  upCount(id) { const s = this.sv.up[id]; return s ? Object.values(s.eq).reduce((a, b) => a + (b | 0), 0) : 0; },
   smokeHex(i, t) { const s = AIR_SMOKE[i] || AIR_SMOKE[0]; return s[1] >= 0 ? s[1] : new THREE.Color().setHSL(((t || 0) * 0.12) % 1, 0.9, 0.6).getHex(); },
   fmt(t) { if (!isFinite(t)) return '—'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; },
   esc(t) { return String(t).replace(/[<>&"]/g, ''); },
   // odhad maximální rychlosti ve vodorovném letu (tah = odpor)
-  vmax(id) {
-    const P = PLANES[id];
-    for (let V = P.jet ? this.vstall(id) * 1.2 : 20; V < 500; V += 0.5) {
+  vmax(id, Pm) {
+    const P = Pm || PLANES[id];
+    for (let V = P.jet ? this.vstall(id, P) * 1.2 : 20; V < 500; V += 0.5) {
       const qd = 0.5 * AIR_RHO * V * V, CL = P.m * AIR_G / (qd * P.S), D = qd * P.S * (P.CD0 + P.gearCD * (P.retract ? 0 : 1) + CL * CL / (Math.PI * P.b * P.b / P.S * P.e) + (P.jet ? 0.03 * U.smooth(280, 345, V) : 0));
       if ((P.jet ? P.AB : P.P * P.eta / Math.max(V, P.Vp)) < D) return V;
     }
     return 500;
   },
-  vstall(id) { const P = PLANES[id]; return Math.sqrt(2 * P.m * AIR_G / (AIR_RHO * P.S * (P.CL0 + P.CLa * P.aStall))); },
+  vstall(id, Pm) { const P = Pm || PLANES[id]; return Math.sqrt(2 * P.m * AIR_G / (AIR_RHO * P.S * (P.CL0 + P.CLa * P.aStall))); },
 
   // ---------------------------------------------------------------- scéna
   ensureScene(ti) {
@@ -293,15 +350,18 @@ const Air = {
   renderMenu() {
     const sv = this.sv, P = PLANES[sv.plane];
     let h = '<div class="amHead mHead"><h2>' + Ic('plane') + ' LETECKÉ ZÁVODY</h2><span>Brány, pylony a kaňony · realistický letový model</span></div><div class="amSide amL">';
-    h += '<h3>Letadlo</h3><div class="amCards">' + PLANE_IDS.map(id => {
-      const q = PLANES[id], vm = this.vmax(id) * 3.6, vs = this.vstall(id) * 3.6;
-      return `<button class="amCard${sv.plane === id ? ' on' : ''}" data-ap="plane:${id}"><b>${q.name}</b> <span class="amCls">${q.cls}</span><br><span>${q.desc}</span><div class="amSt">${q.jet ? `${Ic('flame')} ${Math.round(q.AB / 1000)} kN` : `${Ic('bolt')} ${Math.round(q.P / 1000 * 1.36)} k`} · ${Ic('scale')} ${q.m} kg · ⇢ ${Math.round(vm)} km/h · pád ${Math.round(vs)} km/h · ${q.nMax} G</div></button>`;
+    const lt = this.lt || 'plane';
+    h += `<div class="mpTabs amLt"><button class="gTab${lt === 'plane' ? ' on' : ''}" data-ap="lt:plane">${Ic('plane')} Letadlo</button><button class="gTab${lt === 'upg' ? ' on' : ''}" data-ap="lt:upg">${Ic('wrench')} Vylepšení${this.upCount(sv.plane) ? ' · ' + this.upCount(sv.plane) : ''}</button><button class="gTab${lt === 'look' ? ' on' : ''}" data-ap="lt:look">${Ic('star')} Vzhled</button></div>`;
+    if (lt === 'plane') h += '<h3>Letadlo</h3><div class="amCards">' + PLANE_IDS.map(id => {
+      const q = this.pm(id), vm = this.vmax(id, q) * 3.6, vs = this.vstall(id, q) * 3.6, uc = this.upCount(id);
+      return `<button class="amCard${sv.plane === id ? ' on' : ''}" data-ap="plane:${id}"><b>${q.name}</b> <span class="amCls">${q.cls}${uc ? ` · ${Ic('wrench')} ${uc}` : ''}</span><br><span>${q.desc}</span><div class="amSt">${q.jet ? `${Ic('flame')} ${Math.round(q.AB / 1000)} kN` : `${Ic('bolt')} ${Math.round(q.P / 1000 * 1.36)} k`} · ${Ic('scale')} ${Math.round(q.m)} kg · ⇢ ${Math.round(vm)} km/h · pád ${Math.round(vs)} km/h · ${+q.nMax.toFixed(1)} G</div></button>`;
     }).join('') + '</div>';
+    else if (lt === 'upg') h += this.upgHtml();
     const need = this.xpNeed(sv.lvl);
     h = h.replace('<div class="amSide amL">', `<div class="amSide amL"><div class="mpLvl"><b>${this.esc(Game.nick())}</b> · pilot level ${sv.lvl} · ${Ic('coins')} <b>${(sv.money || 0).toLocaleString('cs-CZ')} Kč</b><span class="gBar"><i style="width:${Math.min(100, sv.xp / need * 100)}%"></i></span><span style="font-size:11px;opacity:.7">${sv.xp} / ${need} XP${ModeProg.readyNote(sv, AIR_PROG)}</span></div>`);
-    h += '<h3>Barva</h3><div class="amPaints">' + AIR_PAINTS.map((c, i) => `<button class="amPaint${sv.paint === i ? ' on' : ''}" data-ap="paint:${i}" style="background:#${(c === null ? P.col : c).toString(16).padStart(6, '0')}"></button>`).join('') + '</div>';
-    h += '<h3>Barva kouře</h3><div class="amPaints">' + AIR_SMOKE.map(([n, c, pr], i) => { const own = sv.smkOwn.includes(i), bg = c >= 0 ? '#' + c.toString(16).padStart(6, '0') : 'linear-gradient(90deg,#f44,#fd4,#4f6,#4af,#c4f)'; return `<button class="amPaint${sv.smk === i ? ' on' : ''}" data-ap="smk:${i}" title="${n}${own ? '' : ' – ' + pr.toLocaleString('cs-CZ') + ' Kč'}" style="background:${bg};${own ? '' : 'opacity:.45'}">${own ? '' : Ic('lock')}</button>`; }).join('') + '</div>';
-    { const nb = AIR_SMOKE[sv.smk]; h += `<div class="amHint" style="margin-top:4px">Kouř: <b>${nb[0]}</b> · zamčené barvy koupíš kliknutím (výdělek ze závodů a šampionátů)</div>`; }
+    if (lt === 'look') h += '<h3>Barva</h3><div class="amPaints">' + AIR_PAINTS.map((c, i) => `<button class="amPaint${sv.paint === i ? ' on' : ''}" data-ap="paint:${i}" style="background:#${(c === null ? P.col : c).toString(16).padStart(6, '0')}"></button>`).join('') + '</div>';
+    if (lt === 'look') h += '<h3>Barva kouře</h3><div class="amPaints">' + AIR_SMOKE.map(([n, c, pr], i) => { const own = sv.smkOwn.includes(i), bg = c >= 0 ? '#' + c.toString(16).padStart(6, '0') : 'linear-gradient(90deg,#f44,#fd4,#4f6,#4af,#c4f)'; return `<button class="amPaint${sv.smk === i ? ' on' : ''}" data-ap="smk:${i}" title="${n}${own ? '' : ' – ' + pr.toLocaleString('cs-CZ') + ' Kč'}" style="background:${bg};${own ? '' : 'opacity:.45'}">${own ? '' : Ic('lock')}</button>`; }).join('') + '</div>';
+    if (lt === 'look') { const nb = AIR_SMOKE[sv.smk]; h += `<div class="amHint" style="margin-top:4px">Kouř: <b>${nb[0]}</b> · zamčené barvy koupíš kliknutím (výdělek ze závodů a šampionátů)</div>`; }
     h += '</div><div class="amSide amR">';
     const rStart = h.length;
     h += '<h3>Trať</h3><div class="amCards">' + AIR_TRACKS.map((t, i) => {
@@ -314,13 +374,44 @@ const Air = {
     h += '<details class="keysWrap"><summary>' + Ic('keyboard') + ' Ovládání letadla</summary><div class="keys">' +
       `<span><b>${Settings.keyName(Settings.key('forward'))} / ${Settings.keyName(Settings.key('back'))}</b> potlačit / přitáhnout (nos dolů / nahoru)</span><span><b>${Settings.keyName(Settings.key('left'))} / ${Settings.keyName(Settings.key('right'))}</b> křidélka (náklon)</span>` +
       '<span><b>Q / E</b> směrovka (pedály)</span><span><b>Shift / Ctrl</b> plyn + / − (nebo kolečko)</span><span><b>F</b> klapky</span><span><b>G</b> podvozek (Střela)</span>' +
-      '<span><b>Mezerník</b> brzdy kol</span><span><b>V</b> kamera</span><span><b>X</b> kouř</span><span><b>R</b> zpět na poslední bránu</span><span><b>Myš</b> rozhlížení (nebo knipl)</span><span><b>Gamepad</b> páčky + spouště</span><span><b>Esc</b> pauza</span>' +
+      '<span><b>B</b> boost (N₂O / vstřik vody)</span><span><b>Mezerník</b> brzdy kol</span><span><b>V</b> kamera</span><span><b>X</b> kouř</span><span><b>R</b> zpět na poslední bránu</span><span><b>Myš</b> rozhlížení (nebo knipl)</span><span><b>Gamepad</b> páčky + spouště</span><span><b>Esc</b> pauza</span>' +
       '</div></details>';
     h = h.slice(0, rStart) + ModeProg.tabs(sv, AIR_PROG, h.slice(rStart), 'ap', 'Trať');
     const CC = ModeProg.cur(sv, AIR_PROG);
     h += `</div><div class="amCenter"><div class="amSel"><b>${P.name}</b><span>${P.cls} · ${AIR_TRACKS[sv.track].name}</span></div></div>`;
     h += '<div class="amBot"><div class="amBtns">' + (CC ? `<button class="btn" data-ap="mpgo">${Ic('trophy')} ${this.esc(CC.cup.n).toUpperCase()} · ZÁVOD ${CC.C.rd + 1}/${CC.cup.rounds.length}</button>` : '') + '<button class="btn' + (CC ? ' alt' : '') + '" data-ap="go:ai">' + Ic('flag') + ' ZÁVOD S AI (3)</button><button class="btn" data-ap="go:solo">' + Ic('stopwatch') + ' ČASOVKA</button><button class="btn alt" data-ap="go:free">' + Ic('plane') + ' VOLNÝ LET Z LETIŠTĚ</button><button class="btn alt" data-ap="mp">' + Ic('users') + ' MULTIPLAYER</button><button class="btn alt" data-ap="back">← MENU</button></div></div>';
     $('airMenuBox').innerHTML = h;
+  },
+  // výkonové údaje pro porovnání sériové × vylepšené
+  pstat(id, P) {
+    const vm = this.vmax(id, P) * 3.6, vs = this.vstall(id, P) * 3.6, V = P.Vrace;
+    const roll = Math.abs(P.Clda * P.da / P.Clp) * 2 * V / P.b * 57.3;   // ustálený výkrut při závodní rychlosti
+    const pw = P.jet ? P.AB / 1000 : P.P / 1000 * 1.36, tw = P.jet ? P.AB / (P.m * AIR_G) : P.P / P.m;
+    return { vm, vs, roll, pw, tw, g: P.nMax, gl: 5.5 + (P.gSuit || 0), m: P.m };
+  },
+  upgHtml() {
+    const sv = this.sv, id = sv.plane, B = PLANES[id], S = this.upS(id), cur = this.pm(id), a = this.pstat(id, B), b = this.pstat(id, cur);
+    const cat = AIR_UPG.find(c => c.id === this.uc) || AIR_UPG[0];
+    const row = (n, x, y, f, u, inv) => { const d = inv ? x - y : y - x, rel = Math.abs(d) / Math.max(1e-6, Math.abs(x)); return `<div class="amStat"><span>${n}</span><b>${f(y)}${u}</b><em class="${rel < 0.005 ? '' : 'up'}">${rel < 0.005 ? '' : (d > 0 ? '▲ ' : '▼ ') + (inv ? '−' : '+') + f(Math.abs(y - x)) + u}</em></div>`; };
+    const r0 = (v) => Math.round(v).toLocaleString('cs-CZ'), r1 = (v) => (+v.toFixed(1)).toLocaleString('cs-CZ');
+    let h = `<h3>${B.name} · vylepšení</h3><div class="amHint" style="margin:0 0 6px">Díly platí jen pro <b>${B.name}</b> – v šampionátu dané třídy letíš s díly toho letadla. Koupený stupeň nasadíš/sundáš kliknutím.</div>`;
+    h += '<div class="amStats">' + row(B.jet ? 'Tah s forsáží' : 'Výkon', a.pw, b.pw, r0, B.jet ? ' kN' : ' k') + row('Maximálka', a.vm, b.vm, r0, ' km/h') + row('Pádová rychlost', a.vs, b.vs, r0, ' km/h', true) +
+      row('Výkrut', a.roll, b.roll, r0, ' °/s') + row('Snese přetížení', a.g, b.g, r1, ' G') + row('Zatmění od', a.gl, b.gl, r1, ' G') + row('Hmotnost', a.m, b.m, r0, ' kg', true) + (cur.boostN ? `<div class="amStat"><span>Boost (B)</span><b>${cur.boostN} × 4 s</b><em class="up">+${Math.round((cur.boostK - 1) * 100)} % tahu</em></div>` : '') + '</div>';
+    h += '<div class="mpTabs amUc">' + AIR_UPG.map(c => { const L = this.upLv(c, B), e = S.eq[c.id] | 0; return `<button class="gTab${c === cat ? ' on' : ''}" data-ap="uc:${c.id}">${Ic(c.ic)} ${B.jet && c.jn ? c.jn : c.n}${e ? ` <small>${e}/${L.length - 1}</small>` : ''}</button>`; }).join('') + '</div>';
+    const L = this.upLv(cat, B), own = S.own[cat.id] | 0, eq = S.eq[cat.id] | 0;
+    h += `<div class="amHint" style="margin:6px 0">${B.jet && cat.jd ? cat.jd : cat.d}</div>`;
+    h += L.map(([n, , lv], i) => {
+      const pr = this.upPrice(cat, i, id), have = i <= own, lock = sv.lvl < lv, next = i === own + 1;
+      const eff = i ? cat.fs(i, cat.fx[i], !!B.jet) : 'tovární stav';
+      let btn;
+      if (i === eq) btn = `<span class="gOk">${Ic('check')} nasazeno</span>`;
+      else if (have) btn = `<button data-ap="ueq:${cat.id}.${i}">Nasadit</button>`;
+      else if (lock) btn = `<button disabled>${Ic('lock')} level ${lv}</button>`;
+      else if (!next) btn = `<button disabled>nejdřív stupeň ${i - 1}</button>`;
+      else btn = `<button data-ap="ubuy:${cat.id}.${i}"${(sv.money || 0) < pr ? ' disabled' : ''}>${pr.toLocaleString('cs-CZ')} Kč</button>`;
+      return `<div class="gItem${i === eq ? ' eq' : ''}${lock && !have ? ' lock' : ''}"><div><b>${i}. ${n}</b><span>${eff}</span></div>${btn}</div>`;
+    }).join('');
+    return h;
   },
   menuClick(e) {
     const cb = e.target.closest('[data-apc]');
@@ -331,6 +422,18 @@ const Air = {
     const mp = ModeProg.click(sv, AIR_PROG, a, v);
     if (mp === 'start') { this.store(); return this.startCup(); }
     if (mp) { this.store(); return this.renderMenu(); }
+    if (a === 'lt') { this.lt = v; return this.renderMenu(); }
+    if (a === 'uc') { this.uc = v; return this.renderMenu(); }
+    if (a === 'ubuy' || a === 'ueq') {
+      const [ci, si] = v.split('.'), i = +si, c = AIR_UPG.find(x => x.id === ci), S = this.upS(sv.plane);
+      if (!c) return;
+      if (a === 'ubuy') {
+        const pr = this.upPrice(c, i, sv.plane), lv = this.upLv(c, PLANES[sv.plane])[i][2];
+        if (i !== (S.own[ci] | 0) + 1 || sv.lvl < lv || (sv.money || 0) < pr) return;
+        sv.money -= pr; S.own[ci] = i; S.eq[ci] = i; Sfx.coin(); ModeProg.stat(sv, 'parts');
+      } else if (i <= (S.own[ci] | 0)) S.eq[ci] = i;
+      this.store(); return this.renderMenu();
+    }
     if (a === 'smk') {
       const i = +v, S = AIR_SMOKE[i];
       if (sv.smkOwn.includes(i)) sv.smk = i;
@@ -407,6 +510,7 @@ const Air = {
       case 'KeyV': case 'KeyC': { const L = ['chase', 'cockpit', 'wide']; this.sv.cam = L[(L.indexOf(this.sv.cam) + 1) % L.length]; this.store(); this.lookYaw = 0; this.lookPitch = 0; break; }
       case 'KeyX': this.sv.smoke = !this.sv.smoke; this.store(); this.msg(this.sv.smoke ? 'Kouř zapnutý' : 'Kouř vypnutý', 1); break;
       case 'KeyR': if (!me.done && this.countT <= 0 && !me.crashT) this.respawn(me, true); break;
+      case 'KeyB': if (!me.done && this.countT <= 0) { if (ph.boost()) { this.msg((ph.P.jet ? 'VSTŘIK VODY' : 'N₂O') + '! Zbývá ' + ph.boostN, 1.2); Sfx.coin(); } else if (!ph.boostT) this.msg(ph.P.boostN ? 'Boost došel' : 'Nemáš boost – kup ho v hangáru', 1.2); } break;
       case 'KeyH': $('ahKeys').style.display = $('ahKeys').style.display === 'none' ? 'block' : 'none'; break;
     }
     const acts = Settings.actionsFor(e.code);
@@ -451,8 +555,8 @@ const Air = {
     const sv = this.sv, CC = kind === 'cup' ? ModeProg.cur(sv, AIR_PROG) : null;
     this.cupC = CC; this.pl = CC && CC.cup.plane ? CC.cup.plane : sv.plane;
     const me = this.me = this.makeRacer({ kind: 'me', plane: this.pl, smk: this.smokeHex(sv.smk, 0), paint: AIR_PAINTS[sv.paint], nick: Game.nick(), col: SLOT_COL[this.net ? Net.slot : 0], slot: this.net ? Net.slot : 0 });
-    me.phys = new AirPhys(this.pl); me.phys.assist = sv.assist; me.phys.torqueK = sv.assist === 0 ? 1 : 0; me.phys.seed = Math.random() * 10;
-    if (CC) ModeProg.rivals(CC.C.seed, CC.cup.cnt, CC.cup.tier).forEach((rv, i) => this.makeRacer({ kind: 'ai', plane: this.pl, paint: rv.paint, nick: rv.nick, col: rv.col, rkey: rv.key, ai: { k: 0.86 + Math.min(1.05, rv.k) * 0.14 + (rv.rnd - 0.5) * 0.02 }, slot: i + 1 }));
+    me.P = this.pm(this.pl); me.phys = new AirPhys(this.pl, me.P); me.phys.assist = sv.assist; me.phys.torqueK = sv.assist === 0 ? 1 : 0; me.phys.seed = Math.random() * 10;
+    if (CC) ModeProg.rivals(CC.C.seed, CC.cup.cnt, CC.cup.tier).forEach((rv, i) => this.makeRacer({ kind: 'ai', plane: this.pl, paint: rv.paint, nick: rv.nick, col: rv.col, rkey: rv.key, ai: { k: (0.86 + Math.min(1.05, rv.k) * 0.14 + (rv.rnd - 0.5) * 0.02) * (1 + CC.cup.tier * 0.07) }, slot: i + 1 }));
     if (kind === 'ai') AIR_AI.forEach((a, i) => this.makeRacer({ kind: 'ai', plane: this.pl, paint: a.paint, nick: a.n, col: a.col, ai: { k: a.k * (0.97 + Math.random() * 0.04) }, slot: i + 1 }));
     if (kind === 'net') for (const sl of netSlots) if (sl !== Net.slot) {
       const r = this.makeRacer({ kind: 'net', plane: 'cmelak', paint: SLOT_PAINT[sl], nick: Net.nickOf(sl), col: SLOT_COL[sl], slot: sl });
@@ -465,7 +569,7 @@ const Air = {
     if (kind === 'free') { this.msg('Volný let – plyn Shift, rozjeď se a přitáhni kolem ' + Math.round(this.vstall(this.pl) * 3.6 * 1.25) + ' km/h', 5); }
     else this.msg(kind === 'net' ? 'Multiplayer! Letmý start za 3…' : CC ? `${CC.cup.n} · závod ${CC.C.rd + 1}/${CC.cup.rounds.length} – letmý start` : 'Letmý start – připrav se', 2.5);
     this.initSnd();
-    $('ahKeys').innerHTML = `<b>${Settings.keyName(Settings.key('forward'))}/${Settings.keyName(Settings.key('back'))}</b> nos dolů/nahoru · <b>${Settings.keyName(Settings.key('left'))}/${Settings.keyName(Settings.key('right'))}</b> náklon · <b>Q/E</b> směrovka · <b>Shift/Ctrl</b> plyn · <b>F</b> klapky${PLANES[this.pl].retract ? ' · <b>G</b> podvozek' : ''} · <b>Mezerník</b> brzdy · <b>V</b> kamera · <b>X</b> kouř · <b>R</b> reset · <b>H</b> skrýt`;
+    $('ahKeys').innerHTML = `<b>${Settings.keyName(Settings.key('forward'))}/${Settings.keyName(Settings.key('back'))}</b> nos dolů/nahoru · <b>${Settings.keyName(Settings.key('left'))}/${Settings.keyName(Settings.key('right'))}</b> náklon · <b>Q/E</b> směrovka · <b>Shift/Ctrl</b> plyn · <b>F</b> klapky${PLANES[this.pl].retract ? ' · <b>G</b> podvozek' : ''}${me.P.boostN ? ' · <b>B</b> boost' : ''} · <b>Mezerník</b> brzdy · <b>V</b> kamera · <b>X</b> kouř · <b>R</b> reset · <b>H</b> skrýt`;
     this.mapBg = null;
     Game.lock();
   },
@@ -926,7 +1030,7 @@ const Air = {
     else if (this.kind === 'solo') money = fin ? Math.round((250 + (pb ? 400 : 0)) * tk) : 0;
     else if (this.net) money = fin ? Math.round((pos === 1 ? 1200 : 400) * tk) : 0;
     const xp = Math.round(money / 3 + (fin ? 40 : 10));
-    money = Math.round(money * 0.4 / 10) * 10;   // kouřový obchod je malý – peníze tečou pomaleji než XP
+    money = Math.round(money / 10) * 10;
     let ups = [];
     if (this.kind !== 'free') {
       sv.money = (sv.money || 0) + money; ups = this.addXp(xp);
@@ -992,7 +1096,7 @@ const Air = {
       else if (!ph.onGround && vs < -8 && agl / -vs < 3.2) w = 'TERÉN! VYTÁHNI!';
       else if (ph.n > ph.P.nMax * 0.95) w = 'PŘETÍŽENÍ!';
       else if (ph.sb > 0.3) w = 'BRZDA';
-      else if (ph.V < this.vstall(me.plane) * 1.15 && !ph.onGround && ph.V > 5) w = 'MALÁ RYCHLOST';
+      else if (ph.V < this.vstall(me.plane, ph.P) * 1.15 && !ph.onGround && ph.V > 5) w = 'MALÁ RYCHLOST';
     }
     Ic.set(warn, w); warn.style.display = w ? 'block' : 'none';
     this.hudT -= dt; if (this.hudT > 0) return; this.hudT = 1 / 15;
@@ -1001,7 +1105,7 @@ const Air = {
     else {
       const lap = Math.min(this.laps, Math.max(1, Math.floor(Math.max(0, me.passes - 1) / G) + 1)), st = this.standings(), pos = st.indexOf(me) + 1;
       const pb = this.sv.pb[c.T.id + '_' + (this.pl || this.sv.plane)];
-      $('ahTop').innerHTML = `<span class="big">${this.fmt(me.done ? me.time : this.clock)}</span>${me.pen ? `<span class="bad"> +${me.pen} s</span>` : ''} · Kolo <b>${lap}/${this.laps}</b> · Brána <b>${Math.min(me.passes, this.totalPasses())}/${this.totalPasses()}</b>${this.racers.length > 1 ? ` · <b>${pos}.</b> z ${this.racers.length}` : ''}${pb ? ` <span class="dim">· rekord ${this.fmt(pb)}</span>` : ''}`;
+      $('ahTop').innerHTML = `<span class="big">${this.fmt(me.done ? me.time : this.clock)}</span>${me.pen ? `<span class="bad"> +${me.pen} s</span>` : ''} · Kolo <b>${lap}/${this.laps}</b> · Brána <b>${Math.min(me.passes, this.totalPasses())}/${this.totalPasses()}</b>${this.racers.length > 1 ? ` · <b>${pos}.</b> z ${this.racers.length}` : ''}${pb ? ` <span class="dim">· rekord ${this.fmt(pb)}</span>` : ''}${this.me.phys && this.me.phys.P.boostN ? ` · ${Ic('flame')} <b${this.me.phys.boostT > 0 ? ' style="color:#ff9a3a"' : ''}>${this.me.phys.boostT > 0 ? 'BOOST ' + this.me.phys.boostT.toFixed(1) + ' s' : 'B × ' + this.me.phys.boostN}</b>` : ''}`;
       $('ahBoard').innerHTML = this.racers.length > 1 ? st.map((r, i) => `<div class="${r === me ? 'me' : ''}"><span>${i + 1}.</span> <b style="color:${r.col}">${this.esc(r.nick)}</b> ${r.done ? (r.dnf || r.left ? '—' : Ic('flag') + ' ' + this.fmt(r.total)) : ''}</div>`).join('') : '';
     }
     $('ahInst').style.opacity = this.sv.cam === 'cockpit' ? '0' : '1';
@@ -1044,7 +1148,7 @@ const Air = {
     g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(cx - 40, cy + R + 4, 80, 12); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + U.clamp(ph.beta * 180, -34, 34), cy + R + 10, 5, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#000'; g.beginPath(); g.moveTo(cx - 7, cy + R + 4); g.lineTo(cx - 7, cy + R + 16); g.moveTo(cx + 7, cy + R + 4); g.lineTo(cx + 7, cy + R + 16); g.stroke();
     // rychlost (vlevo) a výška (vpravo)
-    const kmh = ph.V * 3.6, vs = this.vstall(this.me.plane) * 3.6;
+    const kmh = ph.V * 3.6, vs = this.vstall(this.me.plane, ph.P) * 3.6;
     const box = (x, label, val, unit, col, sub) => {
       g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, 40, 120, 84);
       g.fillStyle = '#9ab'; g.font = '12px Arial'; g.textAlign = 'center'; g.fillText(label, x + 60, 56);
