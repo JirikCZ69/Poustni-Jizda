@@ -84,7 +84,7 @@ const Air = {
   },
   renderMenu() {
     const sv = this.sv, P = PLANES[sv.plane];
-    let h = '<div class="amHead"><h2>✈ LETECKÉ ZÁVODY</h2><div style="opacity:.85">Brány, pylony a kaňony. Realistický letový model.</div></div><div class="amSide amL">';
+    let h = '<div class="amHead mHead"><h2>✈ LETECKÉ ZÁVODY</h2><span>Brány, pylony a kaňony · realistický letový model</span></div><div class="amSide amL">';
     h += '<h3>Letadlo</h3><div class="amCards">' + PLANE_IDS.map(id => {
       const q = PLANES[id], vm = this.vmax(id) * 3.6, vs = this.vstall(id) * 3.6;
       return `<button class="amCard${sv.plane === id ? ' on' : ''}" data-ap="plane:${id}"><b>${q.name}</b> <span class="amCls">${q.cls}</span><br><span>${q.desc}</span><div class="amSt">${q.jet ? `🔥 ${Math.round(q.AB / 1000)} kN` : `⚡ ${Math.round(q.P / 1000 * 1.36)} k`} · ⚖ ${q.m} kg · ⇢ ${Math.round(vm)} km/h · pád ${Math.round(vs)} km/h · ${q.nMax} G</div></button>`;
@@ -104,7 +104,7 @@ const Air = {
       '<span><b>Mezerník</b> brzdy kol</span><span><b>V</b> kamera</span><span><b>X</b> kouř</span><span><b>R</b> zpět na poslední bránu</span><span><b>Myš</b> rozhlížení (nebo knipl)</span><span><b>Gamepad</b> páčky + spouště</span><span><b>Esc</b> pauza</span>' +
       '</div></details>';
     h += `</div><div class="amCenter"><div class="amSel"><b>${P.name}</b><span>${P.cls} · ${AIR_TRACKS[sv.track].name}</span></div></div>`;
-    h += '<div class="amBot"><div class="amBtns"><button class="btn" data-ap="go:ai">🏁 ZÁVOD S AI (3)</button><button class="btn" data-ap="go:solo">⏱ ČASOVKA</button><button class="btn alt" data-ap="go:free">🛫 VOLNÝ LET Z LETIŠTĚ</button><button class="btn alt" data-ap="mp">👥 MULTIPLAYER</button><button class="btn alt" data-ap="back">← MENU</button></div></div>';
+    h += '<div class="amBot"><div class="amBtns"><button class="btn" data-ap="go:ai">🏁 ZÁVOD S AI (3)</button><button class="btn" data-ap="go:solo">⏱ ČASOVKA</button><button class="btn alt" data-ap="go:free">🛫 VOLNÝ LET Z LETIŠTĚ</button><button class="btn alt" data-ap="mp">👥 MP</button><button class="btn alt" data-ap="back">← MENU</button></div></div>';
     $('airMenuBox').innerHTML = h;
   },
   menuClick(e) {

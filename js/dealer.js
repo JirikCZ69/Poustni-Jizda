@@ -309,7 +309,7 @@ const Dealer = {
   },
   render() {
     const s = this.sv(), w = this.wallets(), c = this.car(this.prev);
-    $('dlTitle').innerHTML = `<b style="font-size:20px;color:#ffcf86">🚗 AUTOSALON</b><br><span style="font-size:13px;opacity:.85">Za postup v módech se odemykají další auta. Vybrané auto jezdí v Odysei, dragu i rally.</span>`;
+    $('dlTitle').innerHTML = `<span style="font-size:13px;opacity:.85">Za postup v módech se odemykají další auta.<br>Vybrané auto jezdí v Odysei, dragu i rally.</span>`;
     $('dlMoney').innerHTML = `💰 <b>${(w.rally + w.drag).toLocaleString('cs-CZ')} Kč</b><br><span style="font-size:12px;opacity:.8">rally ${w.rally.toLocaleString('cs-CZ')} · drag ${w.drag.toLocaleString('cs-CZ')}</span>`;
     let h = `<h3>${c.n}</h3><div style="font-size:14px;opacity:.9;margin-bottom:8px">${c.d}</div>`;
     h += `<div class="gEst" style="font-size:13px">Jezdí a funguje úplně stejně jako stará kára (díly, opravy, tuning) – liší se jen tvarem a vzhledem.</div>`;
