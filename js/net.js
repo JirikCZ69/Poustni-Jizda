@@ -14,7 +14,7 @@ class RelayConn {
   close() { if (this._closed) return; this._close(); this.down(); }
 }
 const Net = {
-  active: false, isHost: false, peer: null, conn: null, conns: [], code: '', slot: 0, players: {}, mode: 'desert',
+  active: false, isHost: false, peer: null, conn: null, conns: [], code: '', slot: 0, players: {}, mode: 'desert', carMode: 'one',
   sendT: 0, raceOver: false, inRace: false, ui: () => {}, onLobby: () => {},
   loadLib() {
     return new Promise((res, rej) => {
@@ -127,7 +127,7 @@ const Net = {
   },
   // zprávy od ostatních hráčů jsou nedůvěryhodné: texty bez HTML znaků a s limitem délky, žádné prototypové klíče,
   // omezená hloubka/velikost → nikdo nemůže přes nick či jinou zprávu podstrčit kód do stránky ostatních
-  HOST_ONLY: new Set(['welcome', 'full', 'lobby', 'left', 'start', 'rgo']),
+  HOST_ONLY: new Set(['welcome', 'full', 'lobby', 'left', 'start', 'rgo', 'kst', 'kseats', 'bnd', 'bdie']),
   clean(v, dep = 0) {
     if (typeof v === 'string') return v.replace(/[<>&"'`\\]/g, '').slice(0, 120);
     if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -165,7 +165,7 @@ const Net = {
   },
   accept(c) {
     const used = new Set(Object.keys(this.players).map(Number));
-    if (used.size >= MAX_PLAYERS || this.inRace) {
+    if (used.size >= MAX_PLAYERS || (this.inRace && !this.lateOk())) {
       c.on('open', () => { c.send({ t: 'full', inRace: this.inRace }); setTimeout(() => c.close(), 400); });
       return;
     }
@@ -174,10 +174,12 @@ const Net = {
     const dead = setTimeout(() => { if (!c.open) { this.conns = this.conns.filter(x => x !== c); try { c.close(); } catch (e) { /* nic */ } } }, 20000);
     c.on('open', () => {
       clearTimeout(dead);
-      if (this.inRace || Object.keys(this.players).length >= MAX_PLAYERS) { c.send({ t: 'full', inRace: this.inRace }); setTimeout(() => c.close(), 400); return; }
+      if ((this.inRace && !this.lateOk()) || Object.keys(this.players).length >= MAX_PLAYERS) { c.send({ t: 'full', inRace: this.inRace }); setTimeout(() => c.close(), 400); return; }
       slot = 1; while (this.players[slot]) slot++;   // slot až po otevření – nepovedené pokusy nic neblokují
       c.slot = slot; this.players[slot] = { slot, nick: 'Hráč ' + (slot + 1) };
       c.send({ t: 'welcome', slot, code: this.code }); this.lobbyBroadcast();
+      // koop už běží → (znovu)připojený hráč dostane stejný svět, sedadla a přesný stav společného auta
+      if (this.inRace && this.lateOk() && this.lastStart) { this.sendTo(c, Object.assign({}, this.lastStart, { late: 1 })); Coop.onJoin(c); }
     });
     c.on('data', (d) => { d = this.clean(d); if (!d || !d.t || this.HOST_ONLY.has(d.t) || !this.players[slot]) return; d.from = slot; this.relay(d, c); this.onData(d); });
     c.on('close', () => this.dropPeer(slot, c));
@@ -226,9 +228,13 @@ const Net = {
     if (this.isHost) { for (const c of this.conns) if (c.open) c.send(o); }
     else if (this.conn && this.conn.open) this.conn.send(o);
   },
+  lateOk() { return this.mode === 'coop' && !this.raceOver; },
+  sendTo(c, o) { o.from = this.slot; if (o.ts === undefined) o.ts = Math.round(performance.now()) / 1000; if (c && c.open) c.send(o); },
   relay(d, except) { for (const c of this.conns) if (c !== except && c.open) c.send(d); },
-  lobbyBroadcast() { if (!this.isHost) return; this.send({ t: 'lobby', players: this.list(), mode: this.mode }); this.onLobby(); },
+  lobbyBroadcast() { if (!this.isHost) return; this.send({ t: 'lobby', players: this.list(), mode: this.mode, carMode: this.carMode }); this.onLobby(); },
   setMode(m) { this.mode = m; this.lobbyBroadcast(); },
+  // koop: jedno společné auto, nebo každý své (mění jen hostitel, vidí všichni)
+  setCarMode(m) { if (!this.isHost) return; this.carMode = m === 'own' ? 'own' : 'one'; this.lobbyBroadcast(); },
   dropPeer(slot, c) {
     this.conns = this.conns.filter(x => x !== c);
     if (!this.players[slot]) return;
@@ -244,6 +250,7 @@ const Net = {
     if (String(this.mode).startsWith('rally')) { Rally.netLeft(slot); return; }
     if (String(this.mode).startsWith('air')) { Air.netLeft(slot); return; }
     Game.msg(`${nick} se odpojil`, 'bad');
+    if (this.mode === 'coop') { Coop.onLeft(slot); return; }   // koop jede dál, kámoš se může vrátit
     if (!this.others().length) Game.raceEnd(this.slot, 'Všichni ostatní se odpojili – vyhráváš.');
   },
   hostGone() {
@@ -255,7 +262,9 @@ const Net = {
   start() {
     if (!this.isHost || !this.others().length) return;
     const seed = Math.floor(Math.random() * 1e6);
-    const o = { t: 'start', seed, mode: this.mode, slots: Object.keys(this.players).map(Number).sort() };
+    const o = { t: 'start', seed, mode: this.mode, slots: Object.keys(this.players).map(Number).sort(), carMode: this.carMode };
+    if (this.mode === 'coop') Coop.startInfo(o);
+    this.lastStart = Object.assign({}, o);
     this.send(o); this.onData(Object.assign({}, o, { from: 0 }));
   },
   onData(d) {
@@ -271,7 +280,7 @@ const Net = {
         const keep = this.players; this.players = {};
         for (const q of d.players) this.players[q.slot] = Object.assign(keep[q.slot] || {}, q);
         for (const k of Object.keys(keep)) if (!this.players[k]) this.removeRemote(+k);
-        this.mode = d.mode; this.onLobby(); break;
+        this.mode = d.mode; this.carMode = d.carMode === 'own' ? 'own' : 'one'; this.onLobby(); break;
       }
       case 'left': if (this.players[d.slot]) { const n = this.nickOf(d.slot); this.removeRemote(d.slot); delete this.players[d.slot]; this.onLobby(); this.onLeft(d.slot, n); } break;
       case 'start':
@@ -279,6 +288,7 @@ const Net = {
         for (const pl of Object.values(this.players)) { pl.km = 0; pl.dead = false; }
         if (!String(d.mode).startsWith('air') && typeof Air !== 'undefined' && Air.active) Air.exit();
         if (d.mode === 'coop' && typeof Odysea !== 'undefined') Odysea.coop = true;
+        this.carMode = d.carMode === 'own' ? 'own' : 'one'; Coop.setup(d);
         if (String(d.mode).startsWith('drag')) { if (Rally.active) Rally.exit(); Drag.startNet(d.seed, d.slots, d.mode === 'dragsb'); } else if (String(d.mode).startsWith('rally')) Rally.startNet(d.seed, d.slots, d.mode); else if (String(d.mode).startsWith('air')) { if (Rally.active) Rally.exit(); if (Drag.active) Drag.exit(); Air.startNet(d.seed, d.slots, d.mode); } else Game.startRace(d.seed);
         break;
       case 's': if (p) {
@@ -286,7 +296,9 @@ const Net = {
         if (!p.sm.push(d)) break;
         if (d.co) { p.co = d.co; p.pc = d.pc; p.bd = d.bd; p.sk = d.sk; p.av = d.av; p.rk = d.rk; }
         p.target = d; p.km = d.km;
+        Coop.onS(p, d);
       } break;
+      case 'kreq': case 'kseat': case 'kst': case 'kseats': case 'bnd': case 'bdie': case 'bhit': case 'bram': case 'bspawn': if (Game.playing) Coop.onNet(d); break;
       case 'cdown': case 'crevused': case 'crevive': case 'cheal': case 'cgive': case 'cfix': case 'cride': Odysea.onNet(d); break;
       case 'xdisc': case 'xlev': case 'xopen': case 'xping': case 'xradio': if (typeof Explore !== 'undefined' && Game.playing) Explore.onNet(d); break;
       case 'cdead': if (p) Game.msg(`☠ ${p.nick} to nezvládl (${String(d.reason || '').slice(0, 60)})`, 'bad'); break;
@@ -350,7 +362,8 @@ const Net = {
       this.cosT = (this.cosT || 0) - 1;
       const o = { t: 's', cx: c.x, cy: c.y, cz: c.z, cyaw: c.yaw, cp: c.pitch, cr: c.roll, st: c.steer, vf: c.vf, lt: c.lights ? 1 : 0, ex: c.exploded ? 1 : 0,
         px: Player.x, py: Player.y, pz: Player.z, pyaw: Player.yaw, in: Game.inCar ? 1 : 0, km: Game.maxS / 1000,
-        hp: +(Player.health / Player.maxHealth).toFixed(2), dn: Player.downed ? 1 : 0, dd: !Player.alive && !Player.downed ? 1 : 0, cl: Odysea.cls, rd: Odysea.riding() ? Odysea.ride : -1, hi: Player.held ? 'i:' + Player.held.type : Game.inCar ? '' : 'w:' + Weapons.id, fs: Weapons.fired || 0, hl: Odysea.lampOn && Odysea.lamp ? 1 : 0 };
+        hp: +(Player.health / Player.maxHealth).toFixed(2), dn: Player.downed ? 1 : 0, dd: !Player.alive && !Player.downed ? 1 : 0, cl: Odysea.cls, rd: Odysea.ride !== null && Odysea.ride !== undefined ? Odysea.ride : -1, hi: Player.held ? 'i:' + Player.held.type : Game.inCar && !(Coop.gunT > 0) ? '' : 'w:' + Weapons.id, fs: Weapons.fired || 0, hl: Odysea.lampOn && Odysea.lamp ? 1 : 0 };
+      if (Odysea.coop) Coop.pack(o, this.cosT <= 0);
       if (this.cosT <= 0) { this.cosT = 30; o.pc = c.paint; o.co = Object.keys(c.cosm).filter(k => c.cosm[k]).map(k => [k, c.cosm[k].kind, c.cosm[k].data.col]); o.bd = Dealer.sel(); o.sk = Dealer.skinSel(); o.av = Avatar.clean(Avatar.look()); o.rk = Career.rank(); }
       this.send(o);
     }
@@ -413,18 +426,19 @@ const Net = {
     p.root.rotation.set(-cu.cp, cu.cyaw, cu.cr, 'YXZ');
     p.wheels.forEach(w => { w.spin.rotation.x += cu.vf / WHEEL_R * dt; });
     p.steerPivots.forEach(pv => { pv.rotation.y = cu.st; });
-    p.hood.rotation.x = 0;
     p.headMat.emissive.setHex(t.lt ? 0xfff2c0 : 0); p.spot.intensity = t.lt ? 2.2 : 0;
     r.col.x = t.ex ? 0 : cu.cx; r.col.z = t.ex ? -99999 : cu.cz; r.col.ry = cu.cyaw;
-    const av = r.avatar; av.visible = !t.in;
-    const moved = pl.sm && !(t.rd >= 0) ? Math.hypot(pl.sm.vel.px || 0, pl.sm.vel.pz || 0) * 0.12 : 0;
-    // spolujezdec: sedí v autě řidiče (u mě nebo u jiného kámoše)
-    const host = t.rd >= 0 ? (t.rd === this.slot ? (Game.inCar && Game.car && !Game.car.exploded ? Game.car.parts.root : null) : (this.players[t.rd] && this.players[t.rd].r ? this.players[t.rd].r.parts.root : null)) : null;
-    av.userData.legs.forEach(l => { l.visible = !host; });
-    if (host) {
-      host.updateMatrixWorld(); av.position.set(-0.38, -0.45, -0.3).applyMatrix4(host.matrixWorld); host.getWorldQuaternion(av.quaternion);
-    } else { av.position.set(cu.px, cu.py, cu.pz); av.rotation.set(0, cu.pyaw + Math.PI, 0); }
-    const U_ = av.userData, down = (t.dn || t.dd) && !t.in && !host;
+    Coop.remoteCar(pl, dt);   // kapota, volant, budíky, rádio, kufr, píchlá kola, kouř… (ve společném autě se jeho auto schová)
+    // postava: sedí v autě (řidič / spolujezdec), jinak stojí, chodí, leží
+    const av = r.avatar, seat = Coop.seatOf(pl, t);
+    av.visible = seat ? true : !t.in;
+    const moved = pl.sm && !seat ? Math.hypot(pl.sm.vel.px || 0, pl.sm.vel.pz || 0) * 0.12 : 0;
+    if (seat) {
+      const S = COOP_SEATS[seat.i]; seat.root.updateMatrixWorld();
+      av.position.set(S[0], S[1] - 0.92, S[2]).applyMatrix4(seat.root.matrixWorld); seat.root.getWorldQuaternion(av.quaternion);
+      Avatar.sit(av, { drive: seat.i === 0, steer: seat.steer, ly: t.ly, lp: t.lp, gun: hi.startsWith('w:'), swing: r.swing });
+    } else { Avatar.sit(av, null); av.position.set(cu.px, cu.py, cu.pz); av.rotation.set(0, cu.pyaw + Math.PI, 0); }
+    const U_ = av.userData, down = (t.dn || t.dd) && !seat;
     // pád: tělo se skácí dopředu (rychle, s dopadem), pak leží; dole = plazí se a natahuje ruku, mrtvý = bez pohybu
     r.fall = down ? Math.min(1, r.fall + dt * (r.fall < 0.6 ? 2.2 + r.fall * 4 : 3)) : Math.max(0, r.fall - dt * 1.5);
     r.downT = down ? r.downT + dt : 0;
@@ -441,6 +455,8 @@ const Net = {
       });
       U_.legs.forEach((l, i) => { l.rotation.x = (t.dd ? (i ? 0.25 : -0.1) : Math.sin(tt * (crawl ? 4 : 0.9) + i * Math.PI) * (crawl ? 0.4 : 0.08)) * ease; l.rotation.z = t.dd ? (i ? -0.15 : 0.15) * ease : 0; });
       if (U_.head) U_.head.rotation.x = t.dd ? -0.25 * ease : -0.5 * ease + Math.sin(tt * 0.7) * 0.1;
+    } else if (seat) {
+      U_.body.position.y = 0;   // posazená póza už je nastavená (Avatar.sit)
     } else {
       U_.ph += Math.min(moved * 6, 1) * dt * 9;
       U_.legs.forEach((l, i) => { l.rotation.x = Math.sin(U_.ph + i * Math.PI) * 0.6 * Math.min(1, moved * 4); l.rotation.z = 0; });
@@ -452,7 +468,8 @@ const Net = {
     // kaluž krve roste pod ležícím
     const bl = r.blood; bl.visible = f > 0.9 && !!(t.dn || t.dd);
     if (bl.visible) { const s = Math.min(t.dd ? 1.3 : 0.9, 0.2 + tt * 0.08); bl.scale.set(s, s, 1); const fx = -Math.sin(cu.pyaw + Math.PI), fz = -Math.cos(cu.pyaw + Math.PI); bl.position.set(cu.px - fx * 0.9, World.groundAt ? World.groundAt(cu.px, cu.pz) + 0.03 : cu.py + 0.03, cu.pz - fz * 0.9); }
-    r.tag.position.set(t.in ? cu.cx : cu.px, (t.in ? cu.cy : cu.py) + 3, t.in ? cu.cz : cu.pz);
+    if (seat) r.tag.position.set(av.position.x, av.position.y + 2.75, av.position.z);
+    else r.tag.position.set(t.in ? cu.cx : cu.px, (t.in ? cu.cy : cu.py) + 3, t.in ? cu.cz : cu.pz);
     r.tt -= dt; if (r.tt <= 0) { r.tt = 0.5; this.drawTag(pl); }
   },
 };

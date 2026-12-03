@@ -10,6 +10,8 @@ const PERKS = [
   { id: 'sberac', name: 'Sběrač šrotu', desc: '+50 % šrotu z vraků a prodeje', cost: 30 },
   { id: 'rvac', name: 'Rváč', desc: 'dvojnásobná rána a 130 zdraví', cost: 25 },
   { id: 'tuhy', name: 'Tuhý kořínek', desc: 'smrtelná bouračka až od 90 km/h', cost: 50 },
+  { id: 'radlice', name: 'Radlice na auto', desc: 'beraněním dáš banditům 2× větší ránu, čelní náraz bandity autu ubere o 40 % míň', cost: 35 },
+  { id: 'pancir', name: 'Pancéřování', desc: 'nárazy banditů ubližují autu o 35 % méně', cost: 30 },
 ];
 const Perks = {
   owned: U.store.get('pj_perks', []),
@@ -224,15 +226,16 @@ const Game = {
     this.car.onMsg = (t, c) => this.msg(t, c);
     this.car.onCrash = (sp, fatal) => this.onCrash(sp, fatal);
     Player.reset(-2.5, 11.5, Math.atan2(-2.5, -3));
-    if (Net.active) { // v závodě stojí auta ve stodole vedle sebe (3. a 4. hráč před stodolou)
-      const [ox, oz] = Net.spawnFor(Net.slot);
-      this.car.reset(ox, oz, Math.PI); this.car.hoodOpen = true;
+    if (Net.active) { // v závodě stojí auta ve stodole vedle sebe (3. a 4. hráč před stodolou); společné auto stojí na místě hostitele
+      const [ox, oz] = Net.spawnFor(Net.slot), [cx, cz] = Coop.shared ? Net.spawnFor(0) : [ox, oz];
+      this.car.reset(cx, cz, Math.PI); this.car.hoodOpen = true;
       if (oz > 10) Player.reset(ox * 2.2, 11.0, Math.PI); else Player.reset(ox + Math.sign(ox) * 2.2, oz, Math.PI);
     }
     Hazards.init(scene, L);
     Weather.init(scene);
     Ambient.init(scene);
     if (Net.active) Net.attach(scene);
+    Coop.attach(scene, this.car);
     this.maxS = 0; this.stage = 0; this.scrap = 0; this.trunk = []; this.xpKm = 0; this.xpStage = 0; this.inCar = false;
   },
   // multiplayer: start závodu (volá se u obou hráčů se stejným seedem)
@@ -302,7 +305,12 @@ const Game = {
       modes.push(['air:' + ati, '✈ Letecký závod', 'Každý si vybere letadlo v hangáru. Letmý start, brány a pylony, 2 kola.']);
       const dis = Net.isHost ? '' : 'disabled';
       h += '<h3>Režim</h3><div class="lbModes">' + modes.map(([id, n, d]) => `<button class="lbMode${Net.mode === id || (rm && id.startsWith(rf ? 'rallyf' : 'rally:')) || (am && id.startsWith('air')) ? ' on' : ''}" data-lb="mode:${id}" ${dis}><b>${n}</b><br><span>${d}</span></button>`).join('') + '</div>';
-      if (Net.mode === 'coop') h += `<h3>Tvoje třída</h3>${Odysea.pickHtml()}`;
+      if (Net.mode === 'coop') {
+        const one = Net.carMode !== 'own';
+        h += `<h3>Auta</h3><div class="lbModes lbCars"><button class="lbMode${one ? ' on' : ''}" data-lb="car:one" ${dis}><b>🚗 Jedno auto pro všechny</b><br><span>Jedno společné auto ve stodole. Jeden řídí, ostatní jsou spolujezdci (zadní dva na korbě). Montovat, tankovat a kufr můžou všichni.</span></button>` +
+          `<button class="lbMode${one ? '' : ' on'}" data-lb="car:own" ${dis}><b>🚗🚗 Každý své auto</b><br><span>Každý si skládá vlastní auto, ke kámošovi jde přisednout jako spolujezdec.</span></button></div>${Net.isHost ? '' : '<div style="font-size:12px;opacity:.7">Auta volí hostitel.</div>'}`;
+        h += `<h3>Tvoje třída</h3>${Odysea.pickHtml()}`;
+      }
       if (am) h += '<h3>Trať</h3><div class="lbModes">' + AIR_TRACKS.map((t, i) => `<button class="lbMode${i === ati ? ' on' : ''}" data-lb="mode:air:${i}" ${dis}><b>${t.name}</b><br><span>${t.gates} bran · ${t.laps} kola</span></button>`).join('') + '</div><div style="margin-top:6px;opacity:.8;font-size:13px">Letadlo si každý vybírá v ✈ hangáru (hlavní menu → Letecké závody).</div>';
       if (rm) {
         const sl = Object.values(Net.players).map(p => p.slot).sort((a, b) => a - b), pairs = [];
@@ -327,6 +335,7 @@ const Game = {
     else if (a === 'leave') Net.leave();
     else if (a === 'close') $('lobby').style.display = 'none';
     else if (a.startsWith('mode:')) Net.setMode(a.slice(5));
+    else if (a.startsWith('car:')) Net.setCarMode(a.slice(4));
   },
   renderRadioW() {
     const w = $('radioW'), show = !this.playing && !(Drag.active && Drag.mode === 'race') && !(Rally.active && Rally.mode === 'stage') && !(Air.active && Air.mode === 'fly');
@@ -424,7 +433,7 @@ const Game = {
     const bayItem = held && ((PARTS[held.type] && PARTS[held.type].bay) || held.type === 'oil' || held.type === 'coolant');
     if (z === 'hood' || (z === 'bay' && !car.hoodOpen)) {
       if (bayItem && car.hoodOpen) return { text: `<b>E</b> namontovat: ${lab}`, run: () => this.useHeld(z) };
-      return { text: `<b>E</b> ${car.hoodOpen ? 'zavřít' : 'otevřít'} kapotu`, run: () => car.toggleHood() };
+      return { text: `<b>E</b> ${car.hoodOpen ? 'zavřít' : 'otevřít'} kapotu`, run: () => this.hood() };
     }
     if (z.startsWith('slot:') || z === 'bay') {
       const slot = z.startsWith('slot:') ? z.slice(5) : null;
@@ -434,7 +443,7 @@ const Game = {
         return { text: `<b>E</b> vyndat: <span style="color:${TIERS[p.tier].color}">${Items.name({ type: slot, data: p })}</span> (${Math.round(p.cond)} %)`, run: () => this.removePart(slot) };
       }
       if (slot) return { text: `Prázdné místo: <b>${PARTS[slot].name}</b>${PARTS[slot].req ? ' (nutné k jízdě)' : ''}` };
-      return { text: 'Motorový prostor · <b>E</b> zavřít kapotu', run: () => car.toggleHood() };
+      return { text: 'Motorový prostor · <b>E</b> zavřít kapotu', run: () => this.hood() };
     }
     if (held) return { text: `<b>E</b> použít na auto: ${lab}`, run: () => this.useHeld(z) };
     return { text: '<b>E</b> nastoupit', run: () => this.enterCar() };
@@ -467,7 +476,9 @@ const Game = {
   },
   feet() { const a = Player.yaw; return [Player.x - Math.sin(a) * 0.8, Player.z - Math.cos(a) * 0.8]; },
   dropAtFeet(type, data) { const [x, z] = this.feet(); return Items.spawn(type, x, World.groundAt(x, z), z, data); },
+  hood() { if (Coop.shared) Coop.req('hood', {}, () => Sfx.click()); else this.car.toggleHood(); },
   useHeld(zone) {
+    if (Coop.shared) return Coop.useHeld(zone);   // společné auto: změnu provede a potvrdí hostitel
     const it0 = Player.held, res = this.car.useItem(Player.held, zone);
     if (res.ok && it0 && PARTS[it0.type] && it0.data.tier >= 2) Career.ev('part');
     this.msg(res.msg, res.ok ? 'good' : 'warn');
@@ -477,11 +488,13 @@ const Game = {
     if (res.drop) { const it = this.dropAtFeet(res.drop[0], res.drop[1]); this.msg(`Starý díl leží u tebe: ${Items.label(it)}`); }
   },
   removePart(slot) {
+    if (Coop.shared) return Coop.removePart(slot);
     const res = this.car.removePart(slot);
     if (!res.ok) { if (res.msg) this.msg(res.msg, 'warn'); return; }
     const it = this.dropAtFeet(res.item[0], res.item[1]); Player.hold(it); Sfx.ratchet();
   },
-  enterCar() {
+  enterCar(force) {
+    if (Coop.shared && !force) return Coop.wantSeat();   // sedadlo přidělí hostitel (řidič, nebo spolujezdec)
     if (Player.held) Player.dropHeld();
     this.inCar = true; Player.inCar = true;
     Player.lookYaw = 0; Player.lookPitch = 0;
@@ -497,6 +510,7 @@ const Game = {
     const x = c.x + Math.cos(c.yaw) * 1.7, z = c.z - Math.sin(c.yaw) * 1.7;
     Player.x = x; Player.z = z; Player.y = World.groundAt(x, z); Player.vy = 0;
     Player.yaw = c.yaw + Math.PI + Player.lookYaw; Player.pitch = Player.lookPitch; // díváš se tam, kam ses díval v autě
+    if (Coop.shared) Coop.release();
   },
   finishWreck(o) {
     o.dismantled = true; Career.ev('wreck');
@@ -539,6 +553,7 @@ const Game = {
   // použití věci rovnou z kufru (i ze sedadla řidiče): lékárnička, energiťák, opravná sada, kanystr, lepení, sada kol
   useFromTrunk(i) {
     const it = this.trunk[i]; if (!it) return;
+    if (Coop.shared) return Coop.trunkUse(it);
     let ok = false;
     if (it.type === 'medkit') { if (Player.health >= Player.maxHealth) this.msg('Jsi zdravý', 'warn'); else { Player.health = Math.min(Player.maxHealth, Player.health + Odysea.healAmt()); this.msg(`Ošetřeno (+${Odysea.healAmt()} zdraví)`, 'good'); ok = true; } }
     else if (it.type === 'energy') { Odysea.useEnergy(); ok = true; }
@@ -559,6 +574,7 @@ const Game = {
     if (!held) { if (d < 6 && !car.exploded) this.openTrunk(); else this.msg('Kufr: běž k autu', 'warn'); return; }
     if (car.exploded || d > 8) return this.msg('Do kufru jen u auta (do 8 m)', 'warn');
     if (this.trunk.length >= this.trunkCap()) return this.msg('Kufr je plný', 'warn');
+    if (Coop.shared) return Coop.store(held);
     Player.consumeHeld(); this.trunk.push(held); Sfx.click(); this.msg(`Do kufru: ${Items.name(held)} (${this.trunk.length}/${this.trunkCap()})`, 'good');
   },
   openShop(h) {
@@ -585,6 +601,7 @@ const Game = {
   },
   panelAct(act, i) {
     const held = Player.held;
+    if (Coop.shared && Coop.panelAct(act, i)) return;   // společný kufr: vzít / rozebrat / prodat potvrdí hostitel
     switch (act) {
       case 'close': return this.closePanel();
       case 'store': if (held && this.trunk.length < this.trunkCap()) { Player.consumeHeld(); this.trunk.push(held); Sfx.click(); } break;
@@ -823,7 +840,7 @@ const Game = {
     const inp = driving
       ? this.carInp(raw, k.HB)
       : { throttle: 0, brake: car.speed > 0.5 ? 0.6 : 0, steer: 0, handbrake: true };
-    car.update(dt, inp, Hazards.env);
+    if (Coop.follows()) Coop.follow(car, dt); else car.update(dt, inp, Hazards.env);
     Hands.updateCar(car.handsRig, car, this.inCar && Player.alive, dt);
     if (this.inCar) {
       Player.x = car.x; Player.z = car.z; Player.y = car.y;
@@ -856,6 +873,7 @@ const Game = {
     Weather.update(dt, { player: Player, car, inCar: this.inCar, km, eye: this._eye });
     Ambient.update(dt, this._eye, Hazards.env, World.biome(this._eye.z).name, Hazards.df);
     Odysea.update(dt, km);
+    Coop.update(dt);
     if (Net.active) {
       Net.update(dt);
       if (!Odysea.coop && !Net.raceOver && this.maxS >= RACE_KM * 1000) { Net.send({ t: 'win', km }); this.raceEnd(Net.slot, `Dojel jsi do cíle (${RACE_KM} km) jako první!`); }
@@ -914,7 +932,8 @@ const Game = {
     }
     for (const dr of Odysea.drops) if (!dr.opened) { const d = Math.hypot(Player.x - dr.x, Player.z - dr.z); if (d < 700 || Odysea.has('zved')) html += `<br><span style="color:#ff8a5a">${Odysea.arrow(dr.x, dr.z)} ${dr.solo ? '🗺 Poklad' : '📦 Zásobovací bedna'}: ${Math.round(d)} m</span>`; }
     if (Odysea.has('zved')) { const q = Odysea.dropPos(Odysea.nextDrop); if (q) html += `<br><span style="color:#8fe38a">${Odysea.arrow(q.x, q.z)} 🧭 Příští bedna spadne za ${(Math.hypot(Player.x - q.x, Player.z - q.z) / 1000).toFixed(2)} km</span>`; }
-    if (Odysea.riding()) html += `<br><span style="color:#8fe38a">🚗 Spolujezdec u ${String((Net.players[Odysea.ride] || {}).nick || '').replace(/[<>&]/g, '')} · E vystoupit</span>`;
+    if (Coop.pax) html += `<br><span style="color:#8fe38a">🚗 Spolujezdec ve společném autě (${Coop.pax >= 2 ? 'na korbě' : 'vpředu'}) · E vystoupit · střílet můžeš z okna</span>`;
+    else if (Odysea.riding()) html += `<br><span style="color:#8fe38a">🚗 Spolujezdec u ${String((Net.players[Odysea.ride] || {}).nick || '').replace(/[<>&]/g, '')} · E vystoupit</span>`;
     if (Odysea.lamp) html += `<br><span style="opacity:.8">🔦 Čelovka ${Odysea.lampOn ? 'svítí' : 'vypnutá'} (${Settings.keyName(Settings.key('lights'))})</span>`;
     if (Odysea.energyT > 0) html += `<br><span style="color:#ffe14a">⚡ Energiťák ${Math.ceil(Odysea.energyT)} s</span>`;
     html += Career.hud();

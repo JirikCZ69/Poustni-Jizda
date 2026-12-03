@@ -57,7 +57,11 @@ const Odysea = {
     Game.msg(`${CLASSES[this.cls].ic} Hraješ za: ${CLASSES[this.cls].n}`, 'good');
   },
   // spolujezdci v mém autě (koop) a jejich třídy
-  passengers() { return this.coop ? this.mates().filter(p => p.target && p.target.rd === Net.slot && !p.target.dd) : []; },
+  passengers() {
+    if (!this.coop) return [];
+    if (Coop.shared) return Coop.mySeat() === 0 ? this.mates().filter(p => p.target && p.target.se >= 1 && !p.target.dd) : [];
+    return this.mates().filter(p => p.target && p.target.rd === Net.slot && !p.target.dd);
+  },
   paxHas(c) { return this.passengers().some(p => p.target.cl === c); },
   trunkBonus() { return this.has('mrchozrout') ? 4 : 0; },
   scrapMul() { return (this.has('mrchozrout') ? 1.5 * Career.mf() : 1) * (Career.tal('recycle') ? 1.3 : 1); },
@@ -241,7 +245,7 @@ const Odysea = {
   },
 
   // ---------- spolujezdec (koop) ----------
-  riding() { return this.ride !== null && this.ride !== undefined; },
+  riding() { return (this.ride !== null && this.ride !== undefined) || Coop.pax > 0; },
   startRide(p) {
     if (!p.r || !p.target || !p.target.in) return;
     if (Player.held) Player.dropHeld();
@@ -251,6 +255,7 @@ const Odysea = {
     Game.msg(`🚗 Sedíš u ${this.esc(p.nick)} jako spolujezdec · E = vystoupit · střílet můžeš z okna`, 'good');
   },
   stopRide() {
+    if (Coop.pax) return Coop.paxOut(true);
     const p = Net.players[this.ride]; this.ride = null; Player.inCar = false;
     Game.scene.add(Game.camera);
     const cu = p && p.r && p.r.cur;
@@ -262,11 +267,13 @@ const Odysea = {
     Net.send({ t: 'cride', on: 0 });
   },
   rideExit() {
+    if (Coop.pax) return Coop.paxOut(false);
     const p = Net.players[this.ride], t = p && p.target;
     if (t && Math.abs(t.vf || 0) > 4) return Game.msg('Kámoš musí zpomalit, než vystoupíš', 'warn');
     this.stopRide();
   },
   rideUpdate(dt) {
+    if (Coop.pax) return Coop.paxUpdate(dt);
     const p = Net.players[this.ride], t = p && p.target;
     if (!p || !p.r || !p.r.cur || !t || !t.in || t.ex || t.dd || t.dn) {
       const boom = t && t.ex; this.stopRide();
@@ -283,6 +290,7 @@ const Odysea = {
     const t = car.tires[i]; if (!t) return false;
     if (t.cond >= cond) { Game.msg('Tohle kolo je v pořádku', 'warn'); return false; }
     if (car.speed > 0.5) { Game.msg('Auto musí stát', 'warn'); return false; }
+    if (Coop.shared && car === Game.car) { Coop.fixTire(i, cond, why); return false; }   // společné auto: opraví hostitel
     t.cond = cond; Sfx.ratchet && Sfx.ratchet(); Game.msg(`${why}: kolo ${TIRE_NAMES[i]} zase drží (${cond} %)`, 'good');
     return true;
   },
@@ -342,11 +350,12 @@ const Odysea = {
     let best = null;
     for (const p of this.mates()) {
       const t = p.target; if (!t || t.dd) continue;
+      if (Coop.shared && t.se >= 0) continue;   // sedí ve společném autě → E na auto = nastoupit
       const pos = this.matePos(p), dx = pos.x - eye.x, dz = pos.z - eye.z, d = Math.hypot(dx, dz);
       if (Player.held && !t.dn && !this.giveOn) continue;   // s věcí v ruce se kámošovi nic nepodá (zamčeno) → E funguje normálně
       if (d < (t.in ? 3.6 : 3) && (dx * dir.x + dz * dir.z) / (d * Math.hypot(dir.x, dir.z) || 1) > 0.55 && (!best || d < best.d)) best = { kind: 'mate', p, d };
       const cd = Math.hypot(t.cx - eye.x, t.cz - eye.z);
-      if (!t.ex && cd < 4.5 && (!best || best.kind !== 'mate') && Player.held && Player.held.type === 'repairkit' && this.has('mechanik')) best = { kind: 'mateCar', p, d: cd };
+      if (!Coop.shared && !t.ex && cd < 4.5 && (!best || best.kind !== 'mate') && Player.held && Player.held.type === 'repairkit' && this.has('mechanik')) best = { kind: 'mateCar', p, d: cd };
     }
     return best;
   },
@@ -365,8 +374,18 @@ const Odysea = {
     if (this.teamRev > 0) { this.teamRev = 0; Net.send({ t: 'crevused' }); how = 'zdarma'; }
     else if (this.ownRev > 0) { this.ownRev--; how = 'Zdravotník'; }
     else if (Player.held && Player.held.type === 'defib') { Player.consumeHeld(); how = 'defibrilátor'; }
-    else { const i = Game.trunk.findIndex(it => it.type === 'defib'); if (i >= 0 && Math.hypot(Game.car.x - Player.x, Game.car.z - Player.z) < 40) { Game.trunk.splice(i, 1); how = 'defibrilátor z kufru'; } }
+    else {
+      const i = Game.trunk.findIndex(it => it.type === 'defib');
+      if (i >= 0 && Math.hypot(Game.car.x - Player.x, Game.car.z - Player.z) < 40) {
+        // společný kufr: defibrilátor musí nejdřív vydat hostitel (dva hráči ho nevezmou zároveň)
+        if (Coop.shared) return Coop.req('ttake', { u: Game.trunk[i].uid }, (ok) => { if (!ok) return Game.msg('Defibrilátor z kufru už vzal někdo jiný', 'warn'); this.reviveDone(p, 'defibrilátor z kufru'); }, true);
+        Game.trunk.splice(i, 1); how = 'defibrilátor z kufru';
+      }
+    }
     if (!how) { Game.msg('Nemáš čím oživit – sežeň defibrilátor (vzácný loot, zásobovací bedny)', 'bad'); return; }
+    this.reviveDone(p, how);
+  },
+  reviveDone(p, how) {
     Net.send({ t: 'crevive', to: p.slot }); Sfx.tone(880, 0.3, 0.2, 'sine'); Career.ev('revive');
     Game.msg(`⛑ Oživil jsi ${this.esc(p.nick)} (${how})!`, 'good');
   },
@@ -386,6 +405,7 @@ const Odysea = {
       if (it.def.cat === 'weapon') Game.msg(Weapons.add(it.def.id), 'good');
       else if (it.def.cat === 'ammo') { Weapons.ammo[it.type] = (Weapons.ammo[it.type] || 0) + it.data.amount; Game.msg(`+${it.data.amount} ks: ${it.def.name}`, 'good'); }
       else if (!Player.held && Player.alive && !Game.inCar) Player.hold(it);
+      else if (Coop.shared) Coop.storeGift(it);
       else if (Game.trunk.length < Game.trunkCap()) Game.trunk.push(it);
       else { const [x, z] = Game.feet(); Items.putDown(it, x, World.groundAt(x, z), z); }
       Game.msg(`🤝 ${from ? this.esc(from.nick) : 'Kámoš'} ti podal: ${Items.name(it)}`, 'good');

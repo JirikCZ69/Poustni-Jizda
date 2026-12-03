@@ -324,6 +324,7 @@ const Explore = {
     return { letadlo: ' – uvnitř trupu a u ocasu (černá skříňka!) je kořist', bunkr: ' – dveře otevřou páky po stranách' + (Odysea.coop ? ' (každý jednu, naráz!)' : ' (drž E na páce)'), oaza: ' – u vody se rychle hojíš', dul: ' – v tunelu jsou kvalitní díly a zlato, vezmi čelovku', nomadi: ' – nomád obchoduje (E)', vlak: ' – kolem vagonů je rozsypaný náklad', radio: ' – vysílačka uvnitř odhalí místa na mapě', tabor: ' – kořist banditů je v bedně uprostřed' }[h.poi] || '';
   },
   banditsAt(x, z, n, ry) {
+    if (Coop.banditsRemote()) { Net.send({ t: 'bspawn', x, z, n, ry: ry || 0 }); return; }   // koop: bandity vypustí hostitel
     const km = Game.maxS / 1000;
     for (let i = 0; i < n; i++) {
       const a = (ry || 0) + (i - (n - 1) / 2) * 0.8, bx = x + Math.sin(a) * 6, bz = z + Math.cos(a) * 6;

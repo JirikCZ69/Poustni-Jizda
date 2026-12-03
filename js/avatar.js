@@ -19,7 +19,25 @@ const AV_COLKEYS = { skin: AV_SKIN, hairCol: AV_HAIRC, shirt: AV_COL, pants: AV_
 const AV_OPTKEYS = { hair: AV_HAIR, beard: AV_BEARD, top: AV_TOP, hat: AV_HAT, face: AV_FACE, back: AV_BACK };
 
 const Avatar = {
-  look() { if (!this._lk) { this._lk = this.clean(U.store.get('pj_look', {})); } return this._lk; },
+  look() {
+    if (!this._lk) {
+      let raw = null; try { raw = localStorage.getItem('pj_look'); } catch (e) { /* nic */ }
+      // nový hráč (nový účet / host bez účtu): náhodný vzhled jen z kousků pro hodnost 1, uložit hned (stejný i příště).
+      // Zápis mimo U.store.set → neoznačí postup jako novější než na serveru (uložený vzhled z účtu ho po přihlášení přepíše)
+      if (raw === null) { this._lk = this.randomLook(1); this.isNew = true; try { localStorage.setItem('pj_look', JSON.stringify(this._lk)); } catch (e) { /* nic */ } }
+      else this._lk = this.clean(U.store.get('pj_look', {}));
+    }
+    return this._lk;
+  },
+  // náhodný vzhled z kousků odemčených pro danou hodnost
+  randomLook(r) {
+    const pick = (arr) => { const ok = arr.map((x, i) => i).filter(i => r >= (arr[i][2] || 1)); return ok[Math.floor(Math.random() * ok.length)]; };
+    const pk = (tbl) => { const ok = Object.keys(tbl).filter(k => r >= tbl[k][1]); return ok[Math.floor(Math.random() * ok.length)]; };
+    const l = {};
+    for (const [k, arr] of Object.entries(AV_COLKEYS)) l[k] = pick(arr);
+    for (const [k, tbl] of Object.entries(AV_OPTKEYS)) l[k] = pk(tbl);
+    return this.clean(l);
+  },
   save() { U.store.set('pj_look', this._lk); this.applyHands(); },
   // ochrana proti nesmyslům ze sítě / starým uloženým datům
   clean(l) {
@@ -348,6 +366,39 @@ const Avatar = {
     else { R.rotation.set(-1.5 - kick, 0, 0.12); L.rotation.set(-1.45 - kick, 0, -0.5); }
   },
 
+  // posazená póza v autě: stehna dopředu, lýtka dolů (ohnutá kolena), řidič drží volant (podle natočení), hlava podle pohledu.
+  // s = null → zpět do stoje. s = { drive, steer, ly, lp, gun } (gun = míří zbraní z okna)
+  sit(g, s) {
+    const u = g.userData;
+    const knee = (lp, k) => {
+      if (!lp.userData.kn) lp.userData.kn = lp.children.filter(o => o.position.y < -0.43).map(o => ({ o, y: o.position.y, z: o.position.z, rx: o.rotation.x }));
+      const c = Math.cos(k), sn = Math.sin(k);
+      for (const q of lp.userData.kn) { const ry = q.y + 0.44, rz = q.z; q.o.position.y = -0.44 + ry * c - rz * sn; q.o.position.z = ry * sn + rz * c; q.o.rotation.x = q.rx + k; }
+    };
+    if (!s) {
+      if (u.seated) { u.seated = false; u.legs.forEach(l => { knee(l, 0); l.rotation.set(0, 0, 0); }); u.body.rotation.set(0, 0, 0); if (u.head) u.head.rotation.set(0, 0, 0); }
+      return;
+    }
+    u.seated = true;
+    u.legs.forEach((l, i) => { l.rotation.set(-1.45, 0, (i ? -1 : 1) * 0.07); knee(l, 1.45); });
+    const ly = U.clamp(s.ly || 0, -2.2, 2.2), lp = U.clamp(s.lp || 0, -1.2, 1.2), [R, L] = u.arms, k = u.holdKind;
+    const gun = s.gun && k && k !== 'item' && k !== 'melee';
+    const tw = gun ? U.clamp(ly, -1.3, 1.3) * 0.75 : 0;     // se zbraní se natočí trupem k oknu
+    u.body.rotation.set(0, tw, 0);
+    if (u.head) { u.head.rotation.order = 'YXZ'; u.head.rotation.set(-lp * 0.8, U.clamp(ly - tw, -1.4, 1.4), 0); }
+    // ruka na věnci volantu: bod na věnci otočený jako volant (střed volantu 1,13 m nad a 0,55 m před boky řidiče)
+    const grip = (arm, side) => {
+      const wa = U.clamp(-(s.steer || 0) * 2.6, -1.3, 1.3) + (side > 0 ? 0 : Math.PI);
+      const dx = Math.cos(wa) * 0.15 - arm.position.x, dy = 1.13 + Math.sin(wa) * 0.15 - arm.position.y, dz = 0.55 - arm.position.z, l = Math.hypot(dx, dy, dz) || 1;
+      arm.rotation.set(Math.atan2(-dz / l, -dy / l), 0, Math.asin(U.clamp(dx / l, -1, 1)));
+    };
+    if (gun) { Avatar.pose(g, s.swing || 0); R.rotation.x -= lp * 0.8; L.rotation.x -= lp * 0.8; }
+    else if (s.drive) grip(R, -1);
+    else R.rotation.set(-0.55, 0, 0.12);
+    if (s.drive && !(gun && k === 'rifle')) grip(L, 1);
+    else if (!gun) L.rotation.set(-0.55, 0, -0.12);
+  },
+
   // ---------- okno „Postava“ s náhledem ----------
   render() {
     const l = this.clean(this.look()), r = typeof Career === 'undefined' ? 1 : Career.rank();
@@ -375,12 +426,8 @@ const Avatar = {
       const b = e.target.closest('[data-av]'); if (!b || b.disabled) return;
       const lk = this.look(), a = b.dataset.av;
       if (a.startsWith('z:')) { this.zoomT = +a.slice(2); this.render(); return; }
-      if (a === 'rnd') {
-        const pick = (arr) => { const ok = arr.map((x, i) => i).filter(i => r >= (arr[i][2] || 1)); return ok[Math.floor(Math.random() * ok.length)]; };
-        const pk = (tbl) => { const ok = Object.keys(tbl).filter(k => r >= tbl[k][1]); return ok[Math.floor(Math.random() * ok.length)]; };
-        for (const [k, arr] of Object.entries(AV_COLKEYS)) lk[k] = pick(arr);
-        for (const [k, tbl] of Object.entries(AV_OPTKEYS)) lk[k] = pk(tbl);
-      } else { const [k, v] = a.split(':'); lk[k] = AV_COLKEYS[k] ? +v : v; }
+      if (a === 'rnd') Object.assign(lk, this.randomLook(r));
+      else { const [k, v] = a.split(':'); lk[k] = AV_COLKEYS[k] ? +v : v; }
       this._lk = this.clean(lk); this.save(); Sfx.click && Sfx.click(); this.render();
     };
     this.preview();

@@ -139,7 +139,7 @@ const CarModel = {
     // --- záď ---
     box(1.68, BODY_Y1 - BODY_Y0, 0.1, P, 0, (BODY_Y0 + BODY_Y1) / 2, -2.1, 0, 0, 0, null, true, 'trunk');
     box(1.1, 0.04, 1.3, under, 0, 0.4, -1.5, 0, 0, 0, null, false, 'trunk');
-    box(1.7, 0.06, 0.9, P, 0, 0.94, -1.67, 0, 0, 0, null, true, 'trunk');                            // víko kufru
+    parts.trunkLid = box(1.7, 0.06, 0.9, P, 0, 0.94, -1.67, 0, 0, 0, null, true, 'trunk');           // víko kufru (otevírá se kolem přední hrany)
     box(1.7, 0.06, 0.38, P, 0, 0.94, -1.02);                                                         // zadní plato
     box(0.5, 0.25, 0.01, rust, 0.5, 0.6, -2.157, 0, 0, 0, null, false, 'trunk');
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.12), new THREE.MeshLambertMaterial({ map: U.textTexture('PJ·1987', 256, 64, '#e8e0c0', '#1a1a1a') }));

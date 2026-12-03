@@ -179,27 +179,49 @@ const Hazards = {
     for (const b of this.bandits) test(b.mesh, b);
     if (!best) return null;
     if (best.o.mesh.userData.legs) this.hurtCoyote(best.o, dmg, dir.x, dir.z, 1.2);
-    else this.hurtBandit(best.o, dmg);
+    else { Coop.hitFx(best.point, best.o.hp - dmg <= 0); this.hurtBandit(best.o, dmg, Net.active ? Net.slot : 0); }
     return best;
   },
   hurtCoyote(c, dmg, nx, nz, knock) {
     c.hp -= dmg; c.stun = 0.6; c.x += nx * knock; c.z += nz * knock;
     if (c.hp <= 0 && !c.dead) { c.dead = 0.01; Game.msg('Kojot je mrtvý', 'good'); Career.ev('coyote'); }
   },
-  hurtBandit(b, dmg) {
-    b.hp -= dmg; b.hitT = 0.12; Sfx.bump();
+  // zásah bandity (by = slot útočníka; v koopu se poškození počítá každému zvlášť → dělení odměny)
+  hurtBandit(b, dmg, by) {
+    b.hitT = 0.12; Sfx.bump();
+    if (b.mirror) { Coop.banditHit(b, dmg); return; }   // kopie u hráče: zásah rozhodne hostitel
+    dmg = Math.min(Math.max(0, dmg), Math.max(0, b.hp));
+    b.hp -= dmg; b.dmg = b.dmg || {}; b.dmg[by || 0] = (b.dmg[by || 0] || 0) + dmg;
+    this.banditBar(b);
     if (b.hp > 0) return;
     const i = this.bandits.indexOf(b); if (i >= 0) this.bandits.splice(i, 1);
     this.scene.remove(b.mesh);
-    const loot = Math.round((10 + Math.random() * 12) * (Perks.has('sberac') ? 1.5 : 1) * (Career.tal('bounty') ? 2 : 1));
+    const tot = Object.values(b.dmg).reduce((a, x) => a + x, 0) || 1, sh = Object.entries(b.dmg).map(([s, x]) => [+s, +(x / tot).toFixed(2)]);
+    Coop.banditDied(b, sh);   // koop: zničení vidí všichni stejně, každý dostane svůj podíl
+    const mine = sh.find(q => q[0] === (Net.active ? Net.slot : 0));
+    this.banditReward(b.x, b.z, mine ? mine[1] : 0, sh.length);
+  },
+  // odměna za banditu: šrot podle podílu na poškození, kořist leží na silnici, XP dostane každý, kdo pomohl (aspoň 15 %)
+  banditReward(x, z, frac, n) {
+    const full = Math.round((10 + Math.random() * 12) * (Perks.has('sberac') ? 1.5 : 1) * (Career.tal('bounty') ? 2 : 1));
+    const loot = frac > 0 ? Math.max(1, Math.round(full * (n > 1 ? Math.max(frac, 0.25) : 1))) : 0;
     Game.scrap += loot;
-    const y = World.groundAt(b.x, b.z);
-    Items.spawn(U.pickWeighted(Math.random(), [['ammo_pistol', 3], ['ammo_shotgun', 2], ['ammo_rifle', 2], ['canister', 1]]), b.x, y, b.z);
-    if (Odysea.has('strelec')) Items.spawn(U.pickWeighted(Math.random(), [['ammo_pistol', 2], ['ammo_shotgun', 1], ['ammo_rifle', 2]]), b.x + 1.2, y, b.z + 0.6);
-    if (Math.random() < 0.25) Items.spawn(U.pickWeighted(Math.random(), [['medkit', 3], ['energy', 2], ['tirekit', 2], ['defib', 0.35]]), b.x - 1.2, y, b.z - 0.6);
-    Career.ev('bandit');
-    Game.msg(`Bandité zneškodněni! +${loot} kg šrotu, něco po nich zůstalo na silnici`, 'good');
-    Sfx.crash(0.8); Game.flash(0.15);
+    const y = World.groundAt(x, z);
+    Items.spawn(U.pickWeighted(Math.random(), [['ammo_pistol', 3], ['ammo_shotgun', 2], ['ammo_rifle', 2], ['canister', 1]]), x, y, z);
+    if (Odysea.has('strelec')) Items.spawn(U.pickWeighted(Math.random(), [['ammo_pistol', 2], ['ammo_shotgun', 1], ['ammo_rifle', 2]]), x + 1.2, y, z + 0.6);
+    if (Math.random() < 0.25) Items.spawn(U.pickWeighted(Math.random(), [['medkit', 3], ['energy', 2], ['tirekit', 2], ['defib', 0.35]]), x - 1.2, y, z - 0.6);
+    if (frac >= 0.15) Career.ev('bandit');
+    Game.msg(n > 1 ? `Bandité zneškodněni týmově! Tvůj podíl ${Math.round(frac * 100)} % → +${loot} kg šrotu, kořist leží na silnici` : frac > 0 ? `Bandité zneškodněni! +${loot} kg šrotu, něco po nich zůstalo na silnici` : 'Kámoš zneškodnil bandity – kořist leží na silnici', 'good');
+    Sfx.crash(0.8); Game.flash(0.15); Coop.boomFx(x, World.height(x, z), z);
+  },
+  // ukazatel zdraví nad autem banditů
+  banditBar(b) {
+    const bar = b.mesh.userData.bar; if (!bar) return;
+    const f = U.clamp(b.hp / (b.max || b.hp || 1), 0, 1); if (bar.userData.f === f) return; bar.userData.f = f;
+    const g = bar.userData.cv.getContext('2d');
+    g.clearRect(0, 0, 128, 20); g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(0, 0, 128, 20);
+    g.fillStyle = f > 0.5 ? '#e8c040' : f > 0.25 ? '#ff8a2a' : '#ff3a2a'; g.fillRect(3, 3, 122 * f, 14);
+    bar.material.map.needsUpdate = true;
   },
 
   // ---------------- bandité ----------------
@@ -212,35 +234,43 @@ const Hazards = {
     for (const [x, z] of [[0.85, 1.4], [-0.85, 1.4], [0.85, -1.4], [-0.85, -1.4]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 8), dark); w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w); }
     const hl = new THREE.MeshBasicMaterial({ color: 0xfff2b0 });
     b(0.3, 0.15, 0.05, 0.6, 0.8, 2.21, hl); b(0.3, 0.15, 0.05, -0.6, 0.8, 2.21, hl);
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 20;
+    const bar = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true }));
+    bar.scale.set(2.2, 0.34, 1); bar.position.set(0, 2.5, 0); bar.renderOrder = 9; bar.userData.cv = cv; bar.raycast = () => {};   // ukazatel se nedá trefit g.add(bar); g.userData.bar = bar;
     return g;
   },
   updateBandits(dt, player, car, inCar, km, night) {
+    if (Coop.banditsRemote()) { Coop.mirrorBandits(dt, player, car, inCar); return; }   // koop: bandity řídí hostitel
     this.banditCd -= dt;
     if (this.banditCd <= 0 && this.bandits.length === 0) {
       this.banditCd = (70 + Math.random() * 80) / (1 + km * 0.03);
-      if (km > 2 && inCar && car.speed > 8 && Math.random() < Math.min(0.95, (night ? 0.75 : 0.4) + km * 0.015)) {
-        const r = World.nearestRoad(car.x, car.z, 3);
+      const ref = Coop.spawnRef(car, inCar);   // kdokoli z týmu jede autem > 8 m/s
+      if (km > 2 && ref && Math.random() < Math.min(0.95, (night ? 0.75 : 0.4) + km * 0.015)) {
+        const r = World.nearestRoad(ref.x, ref.z, 3);
         if (r) {
-          const p = World.pts[Math.max(0, r.i - 45)];
-          const bd = { mesh: this.makeBandit(), x: p.x, z: p.z, yaw: Math.atan2(Math.sin(p.t), -Math.cos(p.t)), sp: car.speed, life: 0, cd: 0, hp: 12 + km * 0.3 };
-          this.scene.add(bd.mesh); this.bandits.push(bd);
-          Game.msg('Za tebou jsou bandité! Ujeď jim!', 'bad'); Sfx.horn();
+          const p = World.pts[Math.max(0, r.i - 45)], hp = (12 + km * 0.3) * (1 + 0.35 * Math.max(0, Coop.teamSize() - 1));
+          const bd = { mesh: this.makeBandit(), x: p.x, z: p.z, yaw: Math.atan2(Math.sin(p.t), -Math.cos(p.t)), sp: ref.sp, life: 0, cd: 0, hp, max: hp };
+          this.scene.add(bd.mesh); this.bandits.push(bd); this.banditBar(bd);
+          Game.msg('Za vámi jsou bandité! Ujeďte, střílejte z oken, nebo je rozbijte beraněním!', 'bad'); Sfx.horn();
         }
       }
     }
     for (let i = this.bandits.length - 1; i >= 0; i--) {
       const b = this.bandits[i];
       b.life += dt; b.cd -= dt;
-      const tx = inCar ? car.x + car.vx * 0.6 : player.x, tz = inCar ? car.z + car.vz * 0.6 : player.z;
+      if (!b.max) { b.max = b.hp; this.banditBar(b); }
+      // cíl: nejbližší živý hráč z týmu (v autě jeho auto)
+      const T = Coop.banditTarget(b, player, car, inCar);
+      const tx = T ? T.x + T.vx * 0.6 : b.x, tz = T ? T.z + T.vz * 0.6 : b.z;
       const dx = tx - b.x, dz = tz - b.z, dist = Math.hypot(dx, dz);
-      if (b.life > 80 || dist > 380 || !player.alive) {
-        this.scene.remove(b.mesh); this.bandits.splice(i, 1);
+      if (b.life > 80 || dist > 380 || !T) {
+        this.scene.remove(b.mesh); this.bandits.splice(i, 1); Coop.banditGone(b, 'gone');
         if (player.alive) Game.msg('Bandité to vzdali', 'good');
         continue;
       }
       const ty = Math.atan2(dx, dz);
       b.yaw += U.clamp(U.wrapAngle(ty - b.yaw), -1.5 * dt, 1.5 * dt);
-      const tsp = b.cd > 0 ? Math.max(0, car.speed - 8) : dist > 40 ? 46 : (inCar ? car.speed + 7 : 14);
+      const tsp = b.cd > 0 ? Math.max(0, T.sp - 8) : dist > 40 ? 46 : (T.car ? T.sp + 7 : 14);
       b.sp += U.clamp(tsp - b.sp, -12 * dt, 7 * dt);
       b.x += Math.sin(b.yaw) * b.sp * dt; b.z += Math.cos(b.yaw) * b.sp * dt;
       // srážka s překážkou
@@ -251,23 +281,39 @@ const Hazards = {
         b.x += r.nx * r.depth; b.z += r.nz * r.depth;
         if (b.sp > 16) wrecked = true; else b.sp *= -0.3;
       });
-      if (wrecked) { this.scene.remove(b.mesh); this.bandits.splice(i, 1); Game.msg('Bandité se rozsekali o překážku!', 'good'); Sfx.crash(0.6); continue; }
-      // srážka s autem hráče
-      if (!car.exploded) {
-        const cx = car.x - b.x, cz = car.z - b.z, cd = Math.hypot(cx, cz);
-        if (cd < 2.6) {
-          const nx = cx / cd, nz = cz / cd;
-          const rel = (Math.sin(b.yaw) * b.sp - car.vx) * nx + (Math.cos(b.yaw) * b.sp - car.vz) * nz;
-          car.x += nx * (2.6 - cd); car.z += nz * (2.6 - cd);
-          if (rel > 2 && b.cd <= 0) { car.hitBy(nx, nz, rel); b.cd = 2.5; b.sp *= 0.6; Sfx.crash(Math.min(1, rel / 15)); }
-        }
+      if (wrecked) { this.scene.remove(b.mesh); this.bandits.splice(i, 1); Coop.banditGone(b, 'wreck'); Game.msg('Bandité se rozsekali o překážku!', 'good'); Sfx.crash(0.6); continue; }
+      // srážka s autem hráče (jen auto, které tenhle počítač simuluje) – beranění ubírá banditům zdraví
+      if (!car.exploded && Coop.isSim()) {
+        const ram = this.carVsBandit(b, car);
+        if (ram > 0) { this.hurtBandit(b, ram, Net.active ? Net.slot : 0); if (b.hp <= 0) continue; }
       }
       // přejetí hráče pěšky
       if (!inCar && player.alive && Math.hypot(player.x - b.x, player.z - b.z) < 1.8 && b.sp > 4 && b.cd <= 0) {
         player.damage(b.sp * 4, 'Přejeli tě bandité'); b.cd = 2;
       }
       b.mesh.position.set(b.x, World.height(b.x, b.z), b.z); b.mesh.rotation.y = b.yaw;
+      if (b.hitT > 0) b.hitT -= dt;
     }
+  },
+  // srážka auta s banditou: auto odstrčí, poškodí (pancíř −35 %, radlice při čelním nárazu −40 %)
+  // a vrátí ránu pro banditu podle rychlosti, kterou do něj auto vrazilo (radlice ×2). b.cd = chvíli žádný další náraz
+  carVsBandit(b, car) {
+    const cx = car.x - b.x, cz = car.z - b.z, cd = Math.hypot(cx, cz);
+    if (cd >= 2.6 || cd < 1e-3) return 0;
+    const nx = cx / cd, nz = cz / cd;
+    const rel = (Math.sin(b.yaw) * b.sp - car.vx) * nx + (Math.cos(b.yaw) * b.sp - car.vz) * nz;
+    car.x += nx * (2.6 - cd); car.z += nz * (2.6 - cd);
+    if (b.cd > 0) return 0;
+    const into = -(car.vx * nx + car.vz * nz), front = -(Math.sin(car.yaw) * nx + Math.cos(car.yaw) * nz) > 0.5;
+    const plow = Coop.carHas('radlice'), armor = Coop.carHas('pancir');
+    if (rel <= 2 && into <= 6) return 0;
+    b.cd = 2.5; b.sp *= 0.6; b._hit = true;
+    const hit = Math.max(0, rel) * (armor ? 0.65 : 1) * (plow && front ? 0.6 : 1);
+    if (hit > 2) car.hitBy(nx, nz, hit); else car.shake = Math.min(1, car.shake + 0.4);
+    Sfx.crash(Math.min(1, Math.max(rel, into) / 15));
+    const ram = into > 6 ? (into - 6) * 1.1 * (plow && front ? 2 : 1) : 0;
+    if (ram > 0) Game.msg(`💥 Beranění! −${Math.round(ram)} zdraví banditům${plow && front ? ' (radlice)' : ''}`, 'good');
+    return ram;
   },
   clearCreatures() {
     for (const c of this.coyotes) this.scene.remove(c.mesh);

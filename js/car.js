@@ -5,8 +5,9 @@ const TIRE_NAMES = ['levé přední', 'pravé přední', 'levé zadní', 'pravé
 class Car {
   constructor(scene) {
     this.scene = scene;
-    const dc = Dealer.car(Dealer.sel());   // auto z autosalonu (jen jiný vzhled, jezdí stejně)
-    this.parts = CarModel.build(dc.paint, dc.id, Dealer.skinSel());
+    const lk = typeof Coop !== 'undefined' && Coop.carLook();   // koop, společné auto: vzhled auta hostitele
+    const dc = Dealer.car(lk ? lk.bd : Dealer.sel());   // auto z autosalonu (jen jiný vzhled, jezdí stejně)
+    this.parts = CarModel.build(dc.paint, dc.id, lk ? lk.sk : Dealer.skinSel());
     scene.add(this.parts.root);
     this.handsRig = Hands.carRig(this.parts);
     this.shiftAnim = 0;
