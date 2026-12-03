@@ -114,6 +114,7 @@ const Game = {
     $('dragBtn').onclick = () => Drag.enterGarage();
     $('rallyBtn').onclick = () => Rally.enterGarage();
     $('airBtn').onclick = () => Air.enter();
+    $('driftBtn').onclick = () => Drift.enter();
     $('dealerBtn').onclick = () => Dealer.open();
     $('lobbyBox').addEventListener('click', (e) => this.lobbyClick(e));
     $('lobbyBox').addEventListener('input', (e) => { if (e.target.id === 'lbCode') this._lbCode = e.target.value; });
@@ -126,6 +127,7 @@ const Game = {
     Drag.bindUI();
     Rally.bindUI();
     Air.bindUI();
+    Drift.bindUI();
     $('pause').onclick = (e) => { if (e.target.id !== 'pauseSet') this.lock(); };
     $('pauseMenu').onclick = (e) => {   // druhé kliknutí potvrdí odchod
       e.stopPropagation(); const b = $('pauseMenu');
@@ -243,6 +245,7 @@ const Game = {
     if (Drag.active) Drag.exit();
     if (Rally.active) Rally.exit();
     if (Air.active) Air.exit();
+    if (Drift.active) Drift.exit();
     if (this.playing) { location.reload(); return; }
     Net.active = true; Net.raceOver = false;
     const coop = Net.mode === 'coop';
@@ -303,8 +306,10 @@ const Game = {
       modes.push(['rallyf:' + ri, '🏆 Rally – každý sám', 'Každý řídí svoje auto z rally servisu, hlásí mu AI spolujezdec. Nejrychlejší čas vyhrává.']);
       const am = String(Net.mode).startsWith('air'), ati = am ? U.clamp(+String(Net.mode).split(':')[1] || 0, 0, AIR_TRACKS.length - 1) : ((Air.sv || U.store.get('pj_air', {})).track || 0);
       modes.push(['air:' + ati, '✈ Letecký závod', 'Každý si vybere letadlo v hangáru. Letmý start, brány a pylony, 2 kola.']);
+      const dm = String(Net.mode).startsWith('drift'), dmi = dm ? U.clamp(+String(Net.mode).split(':')[1] || 0, 0, DRIFT_MAPS.length - 1) : ((Drift.sv || U.store.get('pj_drift', {})).map || 0);
+      modes.push(['drift:' + dmi, '💨 Drift battle', 'Všichni na jedné trati 3 minuty, každý se svým autem z drift garáže. Nejvíc bodů vyhrává, tandem = ×1,5.']);
       const dis = Net.isHost ? '' : 'disabled';
-      h += '<h3>Režim</h3><div class="lbModes">' + modes.map(([id, n, d]) => `<button class="lbMode${Net.mode === id || (rm && id.startsWith(rf ? 'rallyf' : 'rally:')) || (am && id.startsWith('air')) ? ' on' : ''}" data-lb="mode:${id}" ${dis}><b>${n}</b><br><span>${d}</span></button>`).join('') + '</div>';
+      h += '<h3>Režim</h3><div class="lbModes">' + modes.map(([id, n, d]) => `<button class="lbMode${Net.mode === id || (rm && id.startsWith(rf ? 'rallyf' : 'rally:')) || (am && id.startsWith('air')) || (dm && id.startsWith('drift')) ? ' on' : ''}" data-lb="mode:${id}" ${dis}><b>${n}</b><br><span>${d}</span></button>`).join('') + '</div>';
       if (Net.mode === 'coop') {
         const one = Net.carMode !== 'own';
         h += `<h3>Auta</h3><div class="lbModes lbCars"><button class="lbMode${one ? ' on' : ''}" data-lb="car:one" ${dis}><b>🚗 Jedno auto pro všechny</b><br><span>Jedno společné auto ve stodole. Jeden řídí, ostatní jsou spolujezdci (zadní dva na korbě). Montovat, tankovat a kufr můžou všichni.</span></button>` +
@@ -312,6 +317,7 @@ const Game = {
         h += `<h3>Tvoje třída</h3>${Odysea.pickHtml()}`;
       }
       if (am) h += '<h3>Trať</h3><div class="lbModes">' + AIR_TRACKS.map((t, i) => `<button class="lbMode${i === ati ? ' on' : ''}" data-lb="mode:air:${i}" ${dis}><b>${t.name}</b><br><span>${t.gates} bran · ${t.laps} kola</span></button>`).join('') + '</div><div style="margin-top:6px;opacity:.8;font-size:13px">Letadlo si každý vybírá v ✈ hangáru (hlavní menu → Letecké závody).</div>';
+      if (dm) h += '<h3>Trať</h3><div class="lbModes">' + DRIFT_MAPS.map((t, i) => `<button class="lbMode${i === dmi ? ' on' : ''}" data-lb="mode:drift:${i}" ${dis}><b>${t.name}</b>${t.night ? ' 🌙' : ''}<br><span>${t.desc}</span></button>`).join('') + '</div><div style="margin-top:6px;opacity:.8;font-size:13px">Auto a díly si každý ladí v 💨 drift garáži (hlavní menu → Drift).</div>';
       if (rm) {
         const sl = Object.values(Net.players).map(p => p.slot).sort((a, b) => a - b), pairs = [];
         if (rf) for (const s of sl) pairs.push(`🚗 <b style="color:${SLOT_COL[s]}">${esc(Net.nickOf(s))}</b> · 📋 AI spolujezdec`);
@@ -338,7 +344,7 @@ const Game = {
     else if (a.startsWith('car:')) Net.setCarMode(a.slice(4));
   },
   renderRadioW() {
-    const w = $('radioW'), show = !this.playing && !(Drag.active && Drag.mode === 'race') && !(Rally.active && Rally.mode === 'stage') && !(Air.active && Air.mode === 'fly');
+    const w = $('radioW'), show = !this.playing && !(Drag.active && Drag.mode === 'race') && !(Rally.active && Rally.mode === 'stage') && !(Air.active && Air.mode === 'fly') && !(Drift.active && Drift.mode === 'drive');
     w.style.display = show ? 'flex' : 'none';
     if (!show) return;
     const i = Radio.info();
@@ -737,6 +743,7 @@ const Game = {
     if (Drag.active) { Weather.silence(); Drag.frame(dt); return; }
     if (Rally.active) { Weather.silence(); Rally.frame(dt); return; }
     if (Air.active) { Weather.silence(); Air.frame(dt); return; }
+    if (Drift.active) { Weather.silence(); Drift.frame(dt); return; }
     if (Dealer.active) { Weather.silence(); Dealer.frame(dt); return; }
     Radio.setMuffle(this.playing && !this.inCar ? 1 : 0);
     if (Player.holder) Player.holder.visible = this.playing;   // v menu žádná ruka s věcí před kamerou
@@ -752,7 +759,7 @@ const Game = {
   // Když se opozdí víc než ~4 % snímků, sníží se rozlišení (nejvýš na 50 %); s rezervou se pomalu vrací.
   autoRes(raw) {
     if (!Settings.s.autoRes) { if (this._arK && this._arK !== 1) { this._arK = 1; Settings.apply && Settings.apply(); } return; }
-    if (document.hidden || raw <= 0.002 || raw > 0.25 || !(Rally.active || Drag.active || Air.active || (this.playing && !this.paused))) { this._arS = this._arN = this._arL = 0; return; }   // menu/pauza/zásek při načítání se nepočítá
+    if (document.hidden || raw <= 0.002 || raw > 0.25 || !(Rally.active || Drag.active || Air.active || Drift.active || (this.playing && !this.paused))) { this._arS = this._arN = this._arL = 0; return; }   // menu/pauza/zásek při načítání se nepočítá
     this._arMin = Math.min(this._arMin || 1, raw);
     const target = Math.max(this._arRef || 1 / 60, 1 / 61);
     this._arS = (this._arS || 0) + raw; this._arN = (this._arN || 0) + 1;

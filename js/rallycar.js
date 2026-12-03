@@ -47,7 +47,7 @@ class RallyCar {
   shiftDown() { if (this.gear > 1 && this.shiftT <= 0) { this.gear--; this.shiftT = this.s.shift; return true; } if (this.gear === 1 && this.speed < 1.5) { this.gear = -1; this.shiftT = 0.3; return true; } return false; }
   // tr = RallyTrack, inp = {thr, brk, steer(−1..1, + vlevo), hb}
   step(dt, inp, tr) {
-    const s = this.s, N = 8, h = dt / N, m = s.mass, g = 9.81, L = RC_A + RC_B;
+    const s = this.s, N = 8, h = dt / N, m = s.mass, g = 9.81, L = RC_A + RC_B, T = tr.api || RallyTrack;   // tr.api = vlastní trať (drift)
     // povrch a výška pod každým kolem (jednou za snímek)
     const sh = Math.sin(this.h), ch = Math.cos(this.h);
     const wpos = [[RC_HT / 2, RC_A], [-RC_HT / 2, RC_A], [RC_HT / 2, -RC_B], [-RC_HT / 2, -RC_B]];
@@ -57,12 +57,12 @@ class RallyCar {
     const cont = !!(this._g1 && this._pE && Math.hypot(this.x - this._pE[0], this.z - this._pE[1]) < 0.3);
     for (let i = 0; i < 4; i++) {
       const [lx, lz] = wpos[i];
-      const wx = this.x + ch * lx + sh * lz, wz = this.z - sh * lx + ch * lz, nr = RallyTrack.nearest(tr, wx, wz);
-      this.surf[i] = RallyTrack.surfAt(tr, wx, wz, nr);
+      const wx = this.x + ch * lx + sh * lz, wz = this.z - sh * lx + ch * lz, nr = T.nearest(tr, wx, wz);
+      this.surf[i] = T.surfAt(tr, wx, wz, nr);
       // navázat přesně na konec minulého snímku (jinak by zem pod kolem každý snímek „poskočila“ o pár mm a pneumatika by se rozkmitala)
-      g0[i] = cont ? this._g1[i] : RallyTrack.height(tr, wx, wz, nr) + RallyCar.tex(wx, wz, this.surf[i]);
+      g0[i] = cont ? this._g1[i] : T.height(tr, wx, wz, nr) + RallyCar.tex(wx, wz, this.surf[i]);
       const ex = xE + cE * lx + sE * lz, ez = zE - sE * lx + cE * lz;
-      g1[i] = RallyTrack.height(tr, ex, ez) + RallyCar.tex(ex, ez, this.surf[i]);
+      g1[i] = T.height(tr, ex, ez) + RallyCar.tex(ex, ez, this.surf[i]);
     }
     this._g1 = g1; this._pE = [xE, zE]; this.gh = g0.slice();
     const gy = (g0[0] + g0[1] + g0[2] + g0[3]) / 4;
@@ -75,7 +75,7 @@ class RallyCar {
     const damp = (v) => { const a = Math.abs(v), f = a < 0.3 ? a : 0.3 + (a - 0.3) * 0.3; return Cs * Math.sign(v) * f * (v > 0 ? 0.7 : 1.35); };
     const gvel = [0, 1, 2, 3].map(i => (g1[i] - g0[i]) / Math.max(dt, 1e-4));
     // řízení: rychlost natočení a menší rejd ve vysoké rychlosti
-    const v0 = this.speed, maxSt = RallyCar.maxSteer(inp.direct ? v0 * Math.sqrt(inp.ss) : v0);   // volant: rejd podle nastavení
+    const v0 = this.speed, maxSt = s.lock ? s.lock / (1 + v0 * v0 * (s.lockFade || 0.0005)) : RallyCar.maxSteer(inp.direct ? v0 * Math.sqrt(inp.ss) : v0);   // s.lock = rejd driftového auta (angle kit)   // volant: rejd podle nastavení
     const want = inp.steer * maxSt + (this.dmg.wheel[0] - this.dmg.wheel[1]) * 0.0006 + (this.dmg.front > 40 ? 0.012 : 0);
     const sr = inp.direct ? 30 * maxSt : (Math.abs(want) < Math.abs(this.steer) || want * this.steer < 0 ? 11 : 6.5) * maxSt;   // ~0,15 s na plný rejd, rychlejší návrat
     this.steer += U.clamp(want - this.steer, -dt * sr, dt * sr);
@@ -87,8 +87,13 @@ class RallyCar {
     // (ne podle otáček, které během řazení ještě „doznívají“ – to dřív řadilo v kaskádě 6→1→6).
     // Hystereze + minimální doba v převodu → žádné přeskakování sem a tam.
     this.gearHold = Math.max(0, (this.gearHold || 0) - dt);
-    if (s.auto && this.shiftT <= 0 && this.gear > 0) {
-      const n = s.ratios.length, wA = Math.abs(this.wF + this.wR) / 2, wV = Math.abs(this.vf) / RC_R;
+    if (s.auto && s.rwd && this.shiftT <= 0 && this.gear > 0) {
+      // drift: řadí jen podle skutečné rychlosti auta – při protáčení a ve smyku nepřeřazuje (motor drží v omezovači)
+      const n = s.ratios.length, wV = Math.abs(this.vf) / RC_R, rpmAt = (gi) => wV * s.ratios[gi - 1] * s.final * 30 / Math.PI;
+      if (this.gear < n && this.gearHold <= 0 && rpmAt(this.gear) > s.red * 0.64 && Math.max(this.brk, inp.brk || 0) < 0.1) { this.gear++; this.shiftT = s.shift; this.gearHold = 0.8; }
+      else if (this.gear > 1 && this.gearHold <= 0 && rpmAt(this.gear) < s.red * 0.3 && rpmAt(this.gear - 1) < s.red * 0.6) { this.gear--; this.shiftT = s.shift * 0.7; this.gearHold = 0.5; }
+    } else if (s.auto && this.shiftT <= 0 && this.gear > 0) {
+      const n = s.ratios.length, wA = s.rwd ? Math.abs(this.wR) : Math.abs(this.wF + this.wR) / 2, wV = Math.abs(this.vf) / RC_R;
       const rpmAt = (gi, w) => w * s.ratios[gi - 1] * s.final * 30 / Math.PI;
       const load = Math.max(this.thr, 0.15);
       const up = s.red * (0.62 + 0.32 * load), down = s.red * (0.28 + 0.24 * load);   // plný plyn: řadí až u omezovače; lehce: dřív a níž
@@ -174,7 +179,7 @@ class RallyCar {
       // pneumatika: s rostoucím zatížením přilnavost mírně klesá (proto se přenos hmotnosti projeví na ovladatelnosti)
       const loadK = FzG.map(f => U.clamp(1.1 - 0.1 * f / Fz0, 0.78, 1.12));
       // motor → nápravy
-      const ratio = this.ratio(), shifting = this.shiftT > 0, wAvg = (this.wF + this.wR) / 2;
+      const ratio = this.ratio(), shifting = this.shiftT > 0, wAvg = s.rwd ? this.wR : (this.wF + this.wR) / 2;
       let rpm = Math.abs(wAvg * ratio) * 30 / Math.PI;
       const clutchRpm = this.lcOn ? s.red * 0.58 : 1000 + thrIn * (s.red * 0.42);   // launch control: spojka na ideálních otáčkách
       const slipping = (this.gear === 1 || rev) && rpm < clutchRpm;
@@ -192,10 +197,10 @@ class RallyCar {
       const bMax = (s.brake || 1) * 1900;
       // ABS: když kolo začne blokovat, povolí tlak (ruční brzda jde mimo ABS)
       const absF = (this._kF || 0) < -(this._kpF || 0.15) * 0.7 ? 0.2 : 1, absR = (this._kR || 0) < -(this._kpR || 0.15) * 0.7 ? 0.2 : 1;
-      const TbF = brkIn * bMax * 0.7 * 2 * absF, TbR = brkIn * bMax * 0.3 * 2 * absR + (this.hb ? 4200 : 0);
+      const TbF = brkIn * bMax * 0.7 * 2 * absF, TbR = brkIn * bMax * 0.3 * 2 * absR + (this.hb ? (s.hbT || 4200) : 0);
       // síly pneumatik
       let Fx = 0, Fy = 0, Mz = 0;
-      const axle = [[0, 1], [2, 3]], wAx = [this.wF, this.wR], Kax = [0, 0], Tt = [0, 0];
+      const axle = [[0, 1], [2, 3]], wAx = [this.wF, this.wR], Kax = [0, 0], Tt = [0, 0], rCap = [1e9, 1e9];
       for (let i = 0; i < 4; i++) {
         const [lx, lz] = wpos[i], front = i < 2, d = front ? this.steer : 0, cd = Math.cos(d), sd = Math.sin(d);
         const pvL = vl + this.r * lz, pvF = vf - this.r * lx;
@@ -209,7 +214,8 @@ class RallyCar {
           continue;
         }
         const surf = this.surf[i], S = RALLY_SURF[surf], [kp, ap] = RC_PEAK[surf];
-        const mu = S.mu * (RALLY_COMPOUND[s.tire.c] || RALLY_COMPOUND.all)[surf] * s.tire.tier * (1 - this.dmg.wheel[i] * 0.002) * (front ? RC_TURN.front : RC_TURN.rear) * loadK[i];
+        const mu = S.mu * (RALLY_COMPOUND[s.tire.c] || RALLY_COMPOUND.all)[surf] * s.tire.tier * (1 - this.dmg.wheel[i] * 0.002) * (front ? (s.gF || RC_TURN.front) : (s.gR || RC_TURN.rear)) * loadK[i];
+        if (!front) rCap[i - 2] = mu * FzG[i];
         const w = wAx[front ? 0 : 1], den = Math.max(Math.abs(vxw), 2.5);
         const kap = (w * RC_R - vxw) / den, alp = Math.atan2(vyw, Math.max(Math.abs(vxw), 1.2));
         if (front) { this._kF = kap * Math.sign(vxw || 1); this._kpF = kp; } else { this._kR = kap * Math.sign(vxw || 1); this._kpR = kp; }
@@ -230,9 +236,12 @@ class RallyCar {
         if (Math.abs(kap) > kp * 2.2) spinSum++;
       }
       // nápravy: hnací moment půl na půl + viskózní spojka, semi-implicitně
-      const Iw = 2.4, kc = this.hb ? 0 : 380;
-      const tF = Tdrive * 0.5 + Tt[0] - kc * (this.wF - this.wR), tR = Tdrive * 0.5 + Tt[1] - kc * (this.wR - this.wF);
-      const IF = Iw + Ie * 0.5, IR = Iw + Ie * 0.5;
+      // zadní náhon (drift): přední kola se jen valí; diferenciál s.diff 0 = otevřený (moment omezí méně zatížené kolo), 1 = svařený
+      const Iw = 2.4, kc = this.hb || s.rwd ? 0 : 380;
+      let TdR = Tdrive;
+      if (s.rwd && s.diff < 1) { const cap = (2 + s.diff * 6) * Math.min(rCap[0], rCap[1]) * RC_R; TdR = U.clamp(Tdrive, -cap, cap); }
+      const tF = (s.rwd ? 0 : Tdrive * 0.5) + Tt[0] - kc * (this.wF - this.wR), tR = (s.rwd ? TdR : Tdrive * 0.5) + Tt[1] - kc * (this.wR - this.wF);
+      const IF = Iw + (s.rwd ? 0 : Ie * 0.5), IR = Iw + (s.rwd ? Ie : Ie * 0.5);
       let nF = this.wF + h * tF / (IF + h * (Kax[0] + kc)), nR = this.wR + h * tR / (IR + h * (Kax[1] + kc));
       const brake = (w, Tb, I, K) => { const dw = h * Tb / (I + h * K); return Math.abs(w) <= dw ? 0 : w - Math.sign(w) * dw; };
       nF = brake(nF, TbF, IF, Kax[0]); nR = brake(nR, TbR, IR, Kax[1]);
@@ -254,7 +263,7 @@ class RallyCar {
       // integrace ve světových souřadnicích (rychlost se s karoserií sama neotáčí)
       const axl = Fx / m, ayl = Fy / m;
       this.vx += (axl * shh + ayl * chh) * h; this.vz += (axl * chh - ayl * shh) * h;
-      this.r += Mz / (m * RC_TURN.inertia) * h;
+      this.r += Mz / (m * (s.inertia || RC_TURN.inertia)) * h;
       if (!this.air) this.r *= 1 - h * 0.3;
       this.h += this.r * h;
       this.x += this.vx * h; this.z += this.vz * h;
