@@ -285,7 +285,7 @@
   .gCar { flex:none; margin-bottom:8px; } .gCar .dmRate { margin:0 0 6px; background:rgba(255,255,255,.05); border-color:var(--ab,rgba(255,255,255,.15)); } .gCarSt { display:grid; grid-template-columns:1fr 1fr; gap:1px 14px; font-size:13px; } .gCarSt .gRow { margin:0; padding:2px 0; } .gCarSt .gRow .gBar { max-width:60px; } .gCarSt .gGrip { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:4px 12px; color:#ffcf86; font-weight:700; } .gCarSt .gGrip span { color:#f4ecdf; font-weight:400; display:inline; }
   .gLeft.gUp { top:96px; bottom:138px; width:min(430px,40vw); max-height:none; display:flex; flex-direction:column; box-sizing:border-box; padding:10px; overflow:hidden; }
   .gRight.gSide { width:min(380px,34vw); box-sizing:border-box; overflow:auto; display:block; padding:10px 14px; }
-  .gSide .gEst { margin-bottom:6px; } #gList2 .gItem, #rgList2 .gItem { font-size:13px; }
+  .gSide .gEst { margin:4px 0 6px; } .gSide .mpTabs { margin-top:0 !important; } .gSide .mpTabs .gTab { flex:1; text-align:center; } #gList2 .gItem, #rgList2 .gItem { font-size:13px; }
   .gItem { display:flex; align-items:center; gap:10px; padding:8px; border-bottom:1px solid #3a2a1a; font-size:14px; text-align:left; }
   .gItem > div { flex:1; } .gItem span { display:block; font-size:12px; opacity:.8; } .gItem i { display:block; font-size:12px; color:#e9c48a; }
   .gItem.eq { background:rgba(143,211,107,.1); } .gItem.lock { opacity:.5; }
@@ -383,7 +383,7 @@
   .btn.air { background:#2a6ab8; color:#eef6ff; box-shadow:0 4px 0 #123a6a; } .btn.air:hover { background:#3a82d8; }
   #airMenu { display:none; padding:0; background:linear-gradient(90deg, rgba(6,14,26,.55), transparent 30%, transparent 70%, rgba(6,14,26,.55)); }
   #airMenuBox { position:absolute; inset:0; display:grid; grid-template-columns:minmax(270px,340px) 1fr minmax(270px,340px); grid-template-rows:auto 1fr auto; gap:12px; padding:14px 16px 64px; text-align:left; box-sizing:border-box; }
-  .amHead { grid-column:2; grid-row:1; text-align:center; pointer-events:none; } .amHead h2 { margin:0; white-space:nowrap; font-size:clamp(20px,3.2vw,44px); color:#cfe6ff; text-shadow:0 3px 0 #123a6a, 0 0 30px rgba(80,160,255,.5); } .amHead div { text-shadow:0 1px 3px #000; font-size:14px; }
+  .amHead { grid-column:2; grid-row:1; text-align:center; pointer-events:none; }  .amHead div { text-shadow:0 1px 3px #000; font-size:14px; }
   .amSide { grid-row:1 / 4; overflow-y:auto; background:rgba(6,14,26,.72); border:1px solid rgba(120,170,230,.25); border-radius:12px; padding:4px 12px 12px; backdrop-filter:blur(3px); scrollbar-width:thin; }
   .amL { grid-column:1; } .amR { grid-column:3; }
   /* volné místo uprostřed propouští myš do scény (otáčení kamery, zoom), panely a tlačítka zůstávají klikací */
@@ -419,7 +419,7 @@
   /* ---------- DRIFT ---------- */
   #driftMenu { display:none; padding:0; background:linear-gradient(90deg, rgba(14,6,26,.6), transparent 32%, transparent 68%, rgba(14,6,26,.6)); }
   #dmBox { position:absolute; inset:0; display:grid; grid-template-columns:minmax(300px,380px) 1fr minmax(300px,390px); grid-template-rows:auto 1fr auto; gap:12px; padding:14px 16px 16px; text-align:left; box-sizing:border-box; color:#f0e8ff; }
-  .dmHead { grid-column:2; grid-row:1; text-align:center; pointer-events:none; } .dmHead h2 { margin:0; font-size:clamp(26px,4vw,54px); color:#f2d8ff; text-shadow:0 3px 0 #4a1a7a, 0 0 34px rgba(190,90,255,.7); letter-spacing:3px; } .dmHead span { text-shadow:0 1px 3px #000; font-size:14px; }
+  .dmHead { grid-column:2; grid-row:1; text-align:center; pointer-events:none; }  .dmHead span { text-shadow:0 1px 3px #000; font-size:14px; }
   .dmL, .dmR { grid-row:1 / 4; overflow-y:auto; background:rgba(16,8,28,.78); border:1px solid rgba(190,120,255,.3); border-radius:12px; padding:8px 12px 12px; backdrop-filter:blur(3px); scrollbar-width:thin; display:flex; flex-direction:column; }
   .dmL { grid-column:1; } .dmR { grid-column:3; } .dmBot { grid-column:2; grid-row:3; text-align:center; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; } .dmBot .btn { margin:0; font-size:15px; padding:10px 16px; white-space:nowrap; }
   .dmBot .btn:not(.alt) { background:#b04aff; color:#fff; }
@@ -458,8 +458,6 @@
   /* demoliční derby: stejné rozložení jako drift, oranžové barvy */
   #driftMenu.derby { background:linear-gradient(90deg, rgba(26,12,4,.6), transparent 32%, transparent 68%, rgba(26,12,4,.6)); }
   #driftMenu.derby #dmBox { --ac:#ff7a1a; --ac2:#ffc890; --ab:rgba(255,122,26,.38); color:#fff0e4; }
-  #driftMenu.derby .dmHead h2 { color:#ffe0c0; text-shadow:0 3px 0 #7a2a08, 0 0 34px rgba(255,120,30,.7); }
-  #driftMenu.derby :is(.dmL,.dmR) { background:rgba(26,14,6,.8); border-color:rgba(255,140,60,.3); }
   #driftMenu.derby .dmBot .btn:not(.alt) { background:#ff7a1a; }
   #driftMenu.derby #dmBox h3 { color:#ffc890; } #driftMenu.derby #dmBox .gTab.on, #driftMenu.derby #dmBox .gItem button { background:#ff7a1a; }
   #driftMenu.derby #dmBox .gBar i, #driftMenu.derby #dmBox .gXp i { background:#ff8a3a; } #driftMenu.derby #dmBox .gItem.eq { background:rgba(255,122,26,.14); }
@@ -530,6 +528,37 @@
     background:var(--ac); color:#fff; box-shadow:0 4px 0 color-mix(in srgb, var(--ac) 40%, #000), 0 6px 18px rgba(0,0,0,.35); transition:transform .12s, filter .12s; }
   :is(#garage,#rGarage,#dealer,#odyHub) .gBottom .btn.alt, #airMenuBox .amBtns .btn.alt, #dmBox .dmBot .btn.alt { background:rgba(22,16,12,.9); color:#f4ecdf; border-color:var(--ab); }
   :is(#garage,#rGarage,#dealer,#odyHub) .gBottom .btn:hover, #airMenuBox .amBtns .btn:hover, #dmBox .dmBot .btn:hover { filter:brightness(1.18); transform:translateY(-2px); }
+  /* ---------- jednotné rozložení závodních módů (drift, derby, rally, drag, letadla): vlevo profil + auto + díly, vpravo trať/šampionát/výzvy, uprostřed nahoře nadpis, dole tlačítka ---------- */
+  :root { --rmW:clamp(300px,30vw,390px); }
+  #dmBox, #airMenuBox { grid-template-columns:var(--rmW) 1fr var(--rmW); gap:12px 14px; padding:14px 16px 16px; }
+  :is(#dmBox,#airMenuBox) :is(.dmL,.dmR,.amSide) { min-width:0; padding:10px 12px 12px; border-radius:14px; scrollbar-width:thin; }
+  :is(#dmBox,#airMenuBox) :is(.dmR,.amR) { margin-bottom:64px; }   /* místo pro rádio vpravo dole */
+  :is(#garage,#rGarage) .gTop { top:14px; }
+  :is(#garage,#rGarage) .gLeft.gUp { left:16px; top:14px; width:var(--rmW); padding:10px 12px 12px; }
+  :is(#garage,#rGarage) .gRight.gSide { right:16px; top:14px; bottom:16px; width:var(--rmW); padding:10px 12px 12px; scrollbar-width:thin; }
+  :is(#garage,#rGarage) .gBottom { bottom:16px; flex-wrap:wrap; justify-content:center; width:max-content; max-width:calc(100vw - 2 * var(--rmW) - 64px); }
+  :is(#garage,#rGarage) .gHint { bottom:auto; top:118px; }
+  .gProf { display:contents; } .gProf .gXp { width:auto; } .dmProf > div:not(.gLvl):not(.dmMoney):not(.gProf), .gProf > div:not(.gLvl) { flex:1; min-width:0; }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) .dmProf { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding-bottom:8px; margin-bottom:4px; border-bottom:1px solid var(--ab); font-size:14px; }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) .dmProf span { font-size:12px; opacity:.8; } :is(#garage,#rGarage,#dmBox,#airMenuBox) .dmProf .gXp { width:auto; min-width:120px; }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) .dmMoney { margin-left:auto; font-size:20px; color:#ffd59a; text-align:right; background:none; padding:0; }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) .dmMoney .ic { width:18px; height:18px; vertical-align:-3px; }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) .gLvl { width:44px; height:44px; font-size:21px; background:linear-gradient(135deg, var(--ac2), var(--ac)) !important; color:#fff; box-shadow:0 3px 0 rgba(0,0,0,.4); }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) .dmRate { background:color-mix(in srgb, var(--ac) 12%, transparent); border:1px solid var(--ab); }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) :is(.gTabs,.dmTabs,.mpTabs,#gTabs,#rgTabs,#gTabs2,#rgTabs2) { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0; }
+  #airMenuBox .gTab { padding:5px 11px; }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) .gItem { padding:8px 9px; font-size:14px; } :is(#garage,#rGarage,#dmBox,#airMenuBox) .gItem.eq { background:color-mix(in srgb, var(--ac) 15%, transparent); }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) .gOk { color:#8fe38a; }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) :is(.gEst,.amHint) { background:color-mix(in srgb, var(--ac) 10%, rgba(255,255,255,.03)); border:1px solid var(--ab); border-radius:10px; padding:8px 10px; font-size:13px; }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) .gEst b { color:var(--ac2); }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) .gRow { font-size:14px; } :is(#garage,#rGarage,#dmBox,#airMenuBox) .gRow b { color:#ffd59a; }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) .gBar { background:rgba(255,255,255,.1); }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) :is(.gAuto,.amRow label) { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:8px; padding:6px 10px; font-size:13px; } :is(#garage,#rGarage,#dmBox,#airMenuBox) :is(.gAuto,.amRow label) input { accent-color:var(--ac); }
+  :is(#garage,#rGarage) .gAuto { margin-top:6px; }
+  #airMenuBox .amPaint { border-color:rgba(255,255,255,.15); } #airMenuBox .amCard .amCls { color:var(--ac2); }
+  :is(#dmBox,#airMenuBox) .keysWrap summary { color:var(--ac2); }
+  :is(#garage,#rGarage,#dmBox,#airMenuBox) ::-webkit-scrollbar { width:7px; } :is(#garage,#rGarage,#dmBox,#airMenuBox) ::-webkit-scrollbar-thumb { background:var(--ab); border-radius:4px; }
+  .amCenter { display:none; }
   /* telefon: hra potřebuje PC */
   #needPc { display:none; }
   html.nopc body > :not(#needPc) { display:none !important; }
@@ -555,7 +584,7 @@
   #xMap .xmBtns button:hover { background:#3a2a18; } #xMap .xmBtns .ic { margin:0; width:20px; height:20px; }
   #xMap .xmHelp { position:absolute; left:12px; bottom:12px; font-size:13px; color:#e8dcc4; text-shadow:0 1px 3px #000; pointer-events:none; background:rgba(20,14,8,.82); padding:6px 12px; border-radius:10px; }
 </style>
-<script src="js/nopc.js?v=1799500019"></script>
+<script src="js/nopc.js?v=1799500020"></script>
 </head>
 <body>
 <div id="needPc"><div class="pcIc"><i class="icw" data-ic="monitor"></i></div><h1>POUŠTNÍ JÍZDA</h1><p>Hra potřebuje <b>počítač</b> s klávesnicí a myší (případně s ovladačem).</p><p>Otevři ji prosím na PC nebo notebooku.</p></div>
@@ -689,9 +718,9 @@
 <div id="rivals" class="overlay sbox"><div id="rivalsBox" class="pbox"></div></div>
 
 <div id="garage">
-  <div class="gTop"><div id="gProfile"></div><div class="mHead"><h2><i class="icw" data-ic="flag"></i> DRAG RACE</h2><span>Čtvrt míle, světla a šílené díly</span></div><div id="gMoney"></div></div>
-  <div class="gLeft gUp"><div id="gCar" class="gCar"></div><div id="gTabs"></div><div id="gList"></div></div>
-  <div class="gRight gSide"><div id="gStats"></div><div id="gTabs2" class="mpTabs"></div><div id="gList2"></div></div>
+  <div class="gTop"><div class="mHead"><h2><i class="icw" data-ic="flag"></i> DRAG RACE</h2><span>Čtvrt míle, světla a šílené díly</span></div></div>
+  <div class="gLeft gUp"><div class="dmProf"><div id="gProfile" class="gProf"></div><div id="gMoney" class="dmMoney"></div></div><div id="gCar" class="gCar"></div><div id="gTabs"></div><div id="gList"></div></div>
+  <div class="gRight gSide"><div id="gTabs2" class="mpTabs"></div><div id="gStats"></div><div id="gList2"></div></div>
   <div class="gBottom"><button id="gRace" class="btn"><i class="icw" data-ic="flag"></i> ZÁVOD PROTI AI</button><button id="gMp" class="btn alt"><i class="icw" data-ic="users"></i> MULTIPLAYER</button><button id="gSb" class="btn alt"><i class="icw" data-ic="flask"></i> SANDBOX</button><button id="gBack" class="btn alt">← MENU</button></div>
   <div class="gHint">Táhni myší = otáčení auta · kolečko = přiblížení</div>
 </div>
@@ -713,9 +742,9 @@
 </div>
 
 <div id="rGarage">
-  <div class="gTop"><div id="rgProfile"></div><div class="mHead"><h2><i class="icw" data-ic="mountain"></i> RALLY</h2><span>Etapy, šotolina a navigátor</span></div><div id="rgMoney"></div></div>
-  <div class="gLeft gUp"><div id="rgCar" class="gCar"></div><div id="rgTabs"></div><div id="rgList"></div></div>
-  <div class="gRight gSide"><div id="rgStats"></div><div id="rgTabs2" class="mpTabs"></div><div id="rgList2"></div></div>
+  <div class="gTop"><div class="mHead"><h2><i class="icw" data-ic="mountain"></i> RALLY</h2><span>Etapy, šotolina a navigátor</span></div></div>
+  <div class="gLeft gUp"><div class="dmProf"><div id="rgProfile" class="gProf"></div><div id="rgMoney" class="dmMoney"></div></div><div id="rgCar" class="gCar"></div><div id="rgTabs"></div><div id="rgList"></div></div>
+  <div class="gRight gSide"><div id="rgTabs2" class="mpTabs"></div><div id="rgStats"></div><div id="rgList2"></div></div>
   <div class="gBottom"><button id="rgStart" class="btn"><i class="icw" data-ic="flag"></i> START</button><button id="rgAi" class="btn"><i class="icw" data-ic="gauge"></i> ZÁVOD S AI (4)</button><button id="rgMp" class="btn alt"><i class="icw" data-ic="users"></i> MULTIPLAYER KOOP</button><button id="rgBoard" class="btn alt"><i class="icw" data-ic="trophy"></i> ČASY</button><button id="rgBack" class="btn alt">← MENU</button></div>
   <div class="gHint">Táhni myší = otáčení auta · kolečko = přiblížení</div>
 </div>
@@ -814,53 +843,53 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
-<script src="js/icons.js?v=1799500019"></script>
-<script src="js/util.js?v=1799500019"></script>
-<script src="js/textures.js?v=1799500019"></script>
-<script src="js/world.js?v=1799500019"></script>
-<script src="js/props.js?v=1799500019"></script>
-<script src="js/buildings.js?v=1799500019"></script>
-<script src="js/items.js?v=1799500019"></script>
-<script src="js/dealer.js?v=1799500019"></script>
-<script src="js/skins.js?v=1799500019"></script>
-<script src="js/carmodel.js?v=1799500019"></script>
-<script src="js/car.js?v=1799500019"></script>
-<script src="js/hands.js?v=1799500019"></script>
-<script src="js/player.js?v=1799500019"></script>
-<script src="js/hazards.js?v=1799500019"></script>
-<script src="js/audio.js?v=1799500019"></script>
-<script src="js/weapons.js?v=1799500019"></script>
-<script src="js/odysea.js?v=1799500019"></script>
-<script src="js/odyhub.js?v=1799500019"></script>
-<script src="js/career.js?v=1799500019"></script>
-<script src="js/avatar.js?v=1799500019"></script>
-<script src="js/explore.js?v=1799500019"></script>
-<script src="js/coop.js?v=1799500019"></script>
-<script src="js/ambient.js?v=1799500019"></script>
-<script src="js/weather.js?v=1799500019"></script>
-<script src="js/radio.js?v=1799500019"></script>
-<script src="js/garagedecor.js?v=1799500019"></script>
-<script src="js/rallytrack.js?v=1799500019"></script>
-<script src="js/rallycar.js?v=1799500019"></script>
-<script src="js/voiceworker.js?v=1799500019"></script>
-<script src="js/modeprog.js?v=1799500019"></script>
-<script src="js/rally.js?v=1799500019"></script>
-<script src="js/rallyai.js?v=1799500019"></script>
-<script src="js/airplane.js?v=1799500019"></script>
-<script src="js/planemodel.js?v=1799500019"></script>
-<script src="js/aircockpit.js?v=1799500019"></script>
-<script src="js/aircourse.js?v=1799500019"></script>
-<script src="js/air.js?v=1799500019"></script>
-<script src="js/drag.js?v=1799500019"></script>
-<script src="js/driftmap.js?v=1799500019"></script>
-<script src="js/driftdecor.js?v=1799500019"></script>
-<script src="js/drift.js?v=1799500019"></script>
-<script src="js/derbyarena.js?v=1799500019"></script>
-<script src="js/derby.js?v=1799500019"></script>
-<script src="js/net.js?v=1799500019"></script>
-<script src="js/settings.js?v=1799500019"></script>
-<script src="js/pad.js?v=1799500019"></script>
-<script src="js/account.js?v=1799500019"></script>
-<script src="js/game.js?v=1799500019"></script>
+<script src="js/icons.js?v=1799500020"></script>
+<script src="js/util.js?v=1799500020"></script>
+<script src="js/textures.js?v=1799500020"></script>
+<script src="js/world.js?v=1799500020"></script>
+<script src="js/props.js?v=1799500020"></script>
+<script src="js/buildings.js?v=1799500020"></script>
+<script src="js/items.js?v=1799500020"></script>
+<script src="js/dealer.js?v=1799500020"></script>
+<script src="js/skins.js?v=1799500020"></script>
+<script src="js/carmodel.js?v=1799500020"></script>
+<script src="js/car.js?v=1799500020"></script>
+<script src="js/hands.js?v=1799500020"></script>
+<script src="js/player.js?v=1799500020"></script>
+<script src="js/hazards.js?v=1799500020"></script>
+<script src="js/audio.js?v=1799500020"></script>
+<script src="js/weapons.js?v=1799500020"></script>
+<script src="js/odysea.js?v=1799500020"></script>
+<script src="js/odyhub.js?v=1799500020"></script>
+<script src="js/career.js?v=1799500020"></script>
+<script src="js/avatar.js?v=1799500020"></script>
+<script src="js/explore.js?v=1799500020"></script>
+<script src="js/coop.js?v=1799500020"></script>
+<script src="js/ambient.js?v=1799500020"></script>
+<script src="js/weather.js?v=1799500020"></script>
+<script src="js/radio.js?v=1799500020"></script>
+<script src="js/garagedecor.js?v=1799500020"></script>
+<script src="js/rallytrack.js?v=1799500020"></script>
+<script src="js/rallycar.js?v=1799500020"></script>
+<script src="js/voiceworker.js?v=1799500020"></script>
+<script src="js/modeprog.js?v=1799500020"></script>
+<script src="js/rally.js?v=1799500020"></script>
+<script src="js/rallyai.js?v=1799500020"></script>
+<script src="js/airplane.js?v=1799500020"></script>
+<script src="js/planemodel.js?v=1799500020"></script>
+<script src="js/aircockpit.js?v=1799500020"></script>
+<script src="js/aircourse.js?v=1799500020"></script>
+<script src="js/air.js?v=1799500020"></script>
+<script src="js/drag.js?v=1799500020"></script>
+<script src="js/driftmap.js?v=1799500020"></script>
+<script src="js/driftdecor.js?v=1799500020"></script>
+<script src="js/drift.js?v=1799500020"></script>
+<script src="js/derbyarena.js?v=1799500020"></script>
+<script src="js/derby.js?v=1799500020"></script>
+<script src="js/net.js?v=1799500020"></script>
+<script src="js/settings.js?v=1799500020"></script>
+<script src="js/pad.js?v=1799500020"></script>
+<script src="js/account.js?v=1799500020"></script>
+<script src="js/game.js?v=1799500020"></script>
 </body>
 </html>
