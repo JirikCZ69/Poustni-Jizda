@@ -87,18 +87,41 @@ const SB_PRESETS = [
   [Ic('rocket') + ' Raketový šílenec', { rocket: 1500, rinf: true, mu: 3 }], [Ic('plane') + ' Letiště', { jet: 450, kg: 1500 }], [Ic('burst') + ' Všechno na max', { hp: 25, mu: 6, jet: 600, rocket: 2000, nitro: 15, inf: true, rinf: true }], [Ic('snail') + ' Traktor', { hp: 0.5, kg: 4000 }],
 ];
 const RIVALS = [
-  { n: 'Děda Franta', car: 'Škoda 105 s kufrem plným brambor', hp: 46, kg: 980, mu: 0.85, gears: 4, shift: 0.6, red: 5600, lay: 'i4', cyl: 4, paint: 0x8a9a6a, rt: [0.42, 0.7], money: 250, xp: 50 },
-  { n: 'Pepa z vesnice', car: 'Felicie s laděným výfukem', hp: 82, kg: 960, mu: 0.95, gears: 5, shift: 0.45, red: 6400, lay: 'i4', cyl: 4, paint: 0xd8c040, rt: [0.35, 0.55], money: 400, xp: 70 },
-  { n: 'Kluci z benzínky', car: 'Golf GTI na spodku', hp: 185, kg: 1150, mu: 1.05, gears: 5, shift: 0.32, red: 7000, lay: 'i4', cyl: 4, paint: 0x2a2a2a, rt: [0.28, 0.48], money: 750, xp: 100 },
-  { n: 'Lucka Rychlá', car: 'Subaru Impreza s turbem', hp: 290, ind: 1, indMul: 1.25, lag: 0.8, kg: 1250, mu: 1.3, gears: 6, shift: 0.22, red: 7300, lay: 'boxer', cyl: 4, paint: 0x2a4aa8, rt: [0.24, 0.42], money: 1400, xp: 150 },
-  { n: 'Big Mike', car: 'Mustang s V8', hp: 520, kg: 1500, mu: 1.45, gears: 6, shift: 0.18, red: 6900, lay: 'v8', cyl: 8, paint: 0xd85a1a, rt: [0.22, 0.4], money: 2500, xp: 210, wing: 1 },
-  { n: 'Pan Inženýr', car: 'Bavorák s twin turbem', hp: 480, ind: 1, indMul: 1.55, lag: 1, kg: 1450, mu: 1.7, gears: 8, shift: 0.08, red: 7400, lay: 'i6', cyl: 6, paint: 0xeeeeee, rt: [0.2, 0.36], money: 4200, xp: 290 },
-  { n: 'Sestry Novákovy', car: 'Japonská raketa na slickách', hp: 820, ind: 1, indMul: 1.4, lag: 1, kg: 1400, mu: 2.1, gears: 8, shift: 0.06, red: 7800, lay: 'v6', cyl: 6, nitro: [300, 4], paint: 0xe04080, rt: [0.18, 0.32], money: 7000, xp: 400, wing: 1 },
-  { n: 'Šílený Ota', car: 'Dragster s dvěma kompresory', hp: 1500, ind: 2, indMul: 1.6, blower: 2, kg: 1150, mu: 2.5, gears: 6, shift: 0.04, red: 7600, lay: 'v8', cyl: 8, wbar: 1, chute: 1, paint: 0x40c040, rt: [0.17, 0.3], money: 11000, xp: 520 },
-  { n: 'Kapitán Raketa', car: 'Kombík s vojenskou raketou', hp: 1300, ind: 1, indMul: 1.6, lag: 1, kg: 1100, mu: 2.4, gears: 8, shift: 0.03, red: 8000, lay: 'v8', cyl: 8, rocket: [20000, 2.5, 0.8], wbar: 1, chute: 1, paint: 0xc0c0c0, rt: [0.15, 0.28], money: 17000, xp: 680 },
-  { n: 'Baron Turbína', car: 'Auto s motorem ze stíhačky', hp: 1600, ind: 2, indMul: 1.8, kg: 1050, mu: 2.6, gears: 8, shift: 0.02, red: 8200, lay: 'v8', cyl: 12, jet: [16000, 0.95], nitro: [500, 4], wbar: 1, chute: 1, paint: 0x1a1a1a, rt: [0.14, 0.26], money: 28000, xp: 850 },
-  { n: 'Pouštní duch', car: 'Nikdo neví, co má pod kapotou', hp: 3300, ind: 2, indMul: 2.4, blower: 2, kg: 950, mu: 2.9, gears: 8, shift: 0.02, red: 8000, lay: 'v8', cyl: 24, jet: [40000, 1.35], rocket: [60000, 2, 1.2], nitro: [4000, 4], wbar: 1, chute: 1, paint: 0xf4efe2, rt: [0.12, 0.22], money: 65000, xp: 1600, wing: 1 },
+  { n: 'Děda Franta', body: 'pickup', car: 'Škoda 105 s kufrem plným brambor', hp: 46, kg: 980, mu: 0.85, gears: 4, shift: 0.6, red: 5600, lay: 'i4', cyl: 4, paint: 0x8a9a6a, rt: [0.42, 0.7], money: 250, xp: 50 },
+  { n: 'Pepa z vesnice', body: 'kara', car: 'Felicie s laděným výfukem', hp: 82, kg: 960, mu: 0.95, gears: 5, shift: 0.45, red: 6400, lay: 'i4', cyl: 4, paint: 0xd8c040, rt: [0.35, 0.55], money: 400, xp: 70 },
+  { n: 'Kluci z benzínky', body: 'kabrio', car: 'Golf GTI na spodku', hp: 185, kg: 1150, mu: 1.05, gears: 5, shift: 0.32, red: 7000, lay: 'i4', cyl: 4, paint: 0x2a2a2a, rt: [0.28, 0.48], money: 750, xp: 100 },
+  { n: 'Lucka Rychlá', body: 'rally', car: 'Subaru Impreza s turbem', hp: 290, ind: 1, indMul: 1.25, lag: 0.8, kg: 1250, mu: 1.3, gears: 6, shift: 0.22, red: 7300, lay: 'boxer', cyl: 4, paint: 0x2a4aa8, rt: [0.24, 0.42], money: 1400, xp: 150 },
+  { n: 'Big Mike', body: 'muscle', car: 'Mustang s V8', hp: 520, kg: 1500, mu: 1.45, gears: 6, shift: 0.18, red: 6900, lay: 'v8', cyl: 8, paint: 0xd85a1a, rt: [0.22, 0.4], money: 2500, xp: 210, wing: 1 },
+  { n: 'Pan Inženýr', body: 'taxi', car: 'Bavorák s twin turbem', hp: 480, ind: 1, indMul: 1.55, lag: 1, kg: 1450, mu: 1.7, gears: 8, shift: 0.08, red: 7400, lay: 'i6', cyl: 6, paint: 0xeeeeee, rt: [0.2, 0.36], money: 4200, xp: 290 },
+  { n: 'Sestry Novákovy', body: 'hotrod', car: 'Japonská raketa na slickách', hp: 820, ind: 1, indMul: 1.4, lag: 1, kg: 1400, mu: 2.1, gears: 8, shift: 0.06, red: 7800, lay: 'v6', cyl: 6, nitro: [300, 4], paint: 0xe04080, rt: [0.18, 0.32], money: 7000, xp: 400, wing: 1 },
+  { n: 'Šílený Ota', body: 'buggy', car: 'Dragster s dvěma kompresory', hp: 1500, ind: 2, indMul: 1.6, blower: 2, kg: 1150, mu: 2.5, gears: 6, shift: 0.04, red: 7600, lay: 'v8', cyl: 8, wbar: 1, chute: 1, paint: 0x40c040, rt: [0.17, 0.3], money: 11000, xp: 520 },
+  { n: 'Kapitán Raketa', body: 'kombi', car: 'Kombík s vojenskou raketou', hp: 1300, ind: 1, indMul: 1.6, lag: 1, kg: 1100, mu: 2.4, gears: 8, shift: 0.03, red: 8000, lay: 'v8', cyl: 8, rocket: [20000, 2.5, 0.8], wbar: 1, chute: 1, paint: 0xc0c0c0, rt: [0.15, 0.28], money: 17000, xp: 680 },
+  { n: 'Baron Turbína', body: 'stihac', car: 'Auto s motorem ze stíhačky', hp: 1600, ind: 2, indMul: 1.8, kg: 1050, mu: 2.6, gears: 8, shift: 0.02, red: 8200, lay: 'v8', cyl: 12, jet: [16000, 0.95], nitro: [500, 4], wbar: 1, chute: 1, paint: 0x1a1a1a, rt: [0.14, 0.26], money: 28000, xp: 850 },
+  { n: 'Pouštní duch', body: 'raketa', car: 'Nikdo neví, co má pod kapotou', hp: 3300, ind: 2, indMul: 2.4, blower: 2, kg: 950, mu: 2.9, gears: 8, shift: 0.02, red: 8000, lay: 'v8', cyl: 24, jet: [40000, 1.35], rocket: [60000, 2, 1.2], nitro: [4000, 4], wbar: 1, chute: 1, paint: 0xf4efe2, rt: [0.12, 0.22], money: 65000, xp: 1600, wing: 1 },
 ];
+
+// turnaje: vyřazovací pavouk (čtvrtfinále → semifinále → finále); rounds = index auta z RIVALS, na kterém je postavený soupeř daného kola
+const DRAG_CUPS = [
+  { n: 'Sobotní noc na letišti', d: 'Amatéři z okolí na staré ranveji. Ideální na první pohár.', lvl: 1, kind: 'ko', cnt: 3, tier: 0.2, prize: 2500, rounds: [0, 1, 2] },
+  { n: 'Benzínkový turnaj', d: 'Kluci od pumpy přivezli turba a slicky.', lvl: 4, kind: 'ko', cnt: 3, tier: 0.4, prize: 6000, rounds: [2, 3, 4] },
+  { n: 'Turbo pohár', d: 'Twin turba, osm převodů a první nitro.', lvl: 8, kind: 'ko', cnt: 3, tier: 0.6, prize: 14000, rounds: [4, 5, 6] },
+  { n: 'Noc šílenců', d: 'Kompresory, wheelie bary a padáky. Kdo nemá raketu, nehraje.', lvl: 12, kind: 'ko', cnt: 3, tier: 0.8, prize: 30000, rounds: [6, 7, 8] },
+  { n: 'Pouštní finále', d: 'Proudové motory a rakety. Čtvrt míle za pár sekund.', lvl: 16, kind: 'ko', cnt: 3, tier: 1, prize: 60000, rounds: [8, 9, 10] },
+];
+const DRAG_CHALL = [
+  { id: 'wins', n: 'Vyhraj závody', g: [5, 30, 120], r: [500, 2500, 8000] },
+  { id: 'react', n: 'Reakce pod 0,100 s', g: [3, 20, 60], r: [500, 2000, 6000] },
+  { id: 'shift', n: 'Perfektní ruční řazení', g: [15, 100, 400], r: [400, 1800, 6000] },
+  { id: 'trap', n: 'Rychlost v cíli', g: [200, 320, 450], r: [600, 3000, 10000], f: (v) => Math.floor(v) + ' km/h' },
+  { id: 'sub10', n: 'Jízdy pod 10 sekund', g: [1, 10, 40], r: [800, 3000, 9000] },
+  { id: 'beaten', n: 'Poraž soupeře z žebříčku', g: [3, 7, 11], r: [800, 3000, 10000] },
+  { id: 'races', n: 'Odjeď závody', g: [10, 60, 250], r: [300, 1500, 5000] },
+  { id: 'cups', n: 'Vyhraj turnaj', g: [1, 3, 5], r: [2000, 6000, 15000] },
+];
+const DRAG_PROG = { id: 'drag', cur: 'Kč', chall: DRAG_CHALL, cups: DRAG_CUPS,
+  roundName: (q, i, cup) => ['Čtvrtfinále', 'Semifinále', 'Finále'][i], roundShort: (q, i) => ['Čtvrtfinále', 'Semifinále', 'Finále'][i],
+  rivalInfo: (rv, cup, rd) => RIVALS[cup.rounds[rd]].car.toLowerCase(),
+  cupHint: 'Vyřazovací pavouk: tři jízdy proti čím dál silnějším soupeřům. Prohra nebo červená = konec. Finalista bere stříbro, semifinalista bronz.' };
 
 // ---------- fyzika jednoho auta na dráze (1D: zrychlení, prokluz, wheelie, turbo, nitro, tah) ----------
 class DragCar {
@@ -269,7 +292,7 @@ const Drag = {
     $('menu').style.display = 'none'; $('race').style.display = 'none'; $('dragHud').style.display = 'none';
     $('garage').style.display = 'block';
     if (!this.gScene) this.buildGarage();
-    this.refreshCar(); this.renderGarage();
+    this.refreshCar(); this.renderGarage(); ModeProg.fillShelf(this.gShelf, this.sv, DRAG_PROG);
     Sfx.engine({ rpm: 0, throttle: 0, running: false, speed: 0, slip: 0, wspin: 0, lock: 0, onRoad: true, inCar: false, dist: 99, lay: 'i4', cyl: 4 }); Sfx.thrust({});
   },
   exit() {
@@ -291,7 +314,8 @@ const Drag = {
     const tt = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.5, 0.18, 40), U.mat(0x2a2624)); tt.position.y = 0.09; tt.receiveShadow = true; sc.add(tt);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(3.45, 0.04, 6, 60), new THREE.MeshBasicMaterial({ color: 0xff8a2a })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.19; sc.add(ring);
     for (const [x, c] of [[-6, 0xff6a30], [6, 0x40c8ff]]) { const n = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 9), new THREE.MeshBasicMaterial({ color: c })); n.position.set(x, 5.2, -4); sc.add(n); }
-    this.gDecor = GarageDecor.build(sc);
+    this.gDecor = GarageDecor.build(sc, { noTrophies: true });
+    this.gShelf = ModeProg.shelf(sc, { x: -6.5, y: 1.5, z: 12.6, ry: Math.PI });
     this.gTurn = new THREE.Group(); this.gTurn.position.y = 0.18; sc.add(this.gTurn);
     this.gCam = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 200);
     this.gYaw = 0.7; this.gPitch = 0.22; this.gDist = 9;
@@ -386,6 +410,7 @@ const Drag = {
     $('garage').classList.toggle('sb', !!sb);
     $('gSb').innerHTML = sb ? Ic('wrench') + ' KARIÉRA' : Ic('flask') + ' SANDBOX';
     if (sb && this.tab !== 'crazy' && this.tab !== 'look' && !DRAG_CATS.some(c => c.id === this.tab)) this.tab = 'crazy';
+    if (sb && (this.tab === 'cup' || this.tab === 'ch')) this.tab = 'crazy';
     if (!sb && this.tab === 'crazy') this.tab = 'engine';
     if (sb) $('gProfile').innerHTML = `<div class="gLvl">${Ic('flask')}</div><div><b>SANDBOX</b> · všechno odemčené a zadarmo<div style="font-size:13px;opacity:.85;margin-top:3px">Závody tu nedávají peníze ani XP – jen sranda. Hraj s kámošema přes ${Ic('users')}.</div></div>`;
     else $('gProfile').innerHTML = `<div class="gLvl">${sv.lvl}</div><div><b>${esc(Game.nick())}</b> · level ${sv.lvl}<div class="gXp"><i style="width:${Math.min(100, sv.xp / need * 100)}%"></i></div><span>${sv.xp} / ${need} XP · výher ${sv.wins} z ${sv.races}</span></div>`;
@@ -405,9 +430,10 @@ const Drag = {
     h += `<div class="gEst">Odhad na čtvrt míle: <b>${est.et.toFixed(2)} s</b> · ${Math.round(est.trap)} km/h<br><span>ideální start při ${Math.round(est.lr * 100)} % otáček</span></div>`;
     h += `<label class="gAuto"><input type="checkbox" id="gAutoCb" ${P.auto ? 'checked' : ''}> Automatické řazení (pomalejší řazení, jednodušší)</label>`;
     $('gStats').innerHTML = h;
-    $('gTabs').innerHTML = (sb ? `<button class="gTab crazy${this.tab === 'crazy' ? ' on' : ''}" data-gtab="crazy">${Ic('flask')} Šílenosti</button>` : '') + DRAG_CATS.map(c => `<button class="gTab${this.tab === c.id ? ' on' : ''}" data-gtab="${c.id}">${c.name}</button>`).join('') + `<button class="gTab${this.tab === 'look' ? ' on' : ''}" data-gtab="look">Vzhled</button>`;
+    $('gTabs').innerHTML = (sb ? `<button class="gTab crazy${this.tab === 'crazy' ? ' on' : ''}" data-gtab="crazy">${Ic('flask')} Šílenosti</button>` : '') + (sb ? '' : `<button class="gTab${this.tab === 'cup' ? ' on' : ''}" data-gtab="cup">${Ic('trophy')} Turnaje${ModeProg.P(sv).cup ? ' <b class="dmNew">●</b>' : ''}</button><button class="gTab${this.tab === 'ch' ? ' on' : ''}" data-gtab="ch">${Ic('star')} Výzvy${ModeProg.ready(sv, DRAG_PROG) ? ` <b class="dmNew">${ModeProg.ready(sv, DRAG_PROG)}</b>` : ''}</button>`) + DRAG_CATS.map(c => `<button class="gTab${this.tab === c.id ? ' on' : ''}" data-gtab="${c.id}">${c.name}</button>`).join('') + `<button class="gTab${this.tab === 'look' ? ' on' : ''}" data-gtab="look">Vzhled</button>`;
     let l = '';
-    if (this.tab === 'crazy') {
+    if (this.tab === 'cup' || this.tab === 'ch') l += ModeProg.panel(sv, DRAG_PROG, this.tab, 'gmp');
+    else if (this.tab === 'crazy') {
       const m = P.mul;
       l += '<h3>Rychlé předvolby</h3><div class="sbPre">' + SB_PRESETS.map(([n], i) => `<button data-sbpre="${i}">${n}</button>`).join('') + '</div><h3>Posuvníky</h3>';
       for (const [k, n, u, mn, mx, stp] of SB_SLIDERS) {
@@ -438,8 +464,9 @@ const Drag = {
     $('gList').innerHTML = l;
     GarageDecor.drawTv(sb ? ['SANDBOX – bez limitů', `Výkon ${Math.round(st.hp * st.indMul)} k · ${Math.round(st.mass)} kg`, `Odhad: ${est.et.toFixed(2)} s`, `Max: ${Math.round(est.trap)} km/h`]
       : [`${Game.nick()} · level ${sv.lvl}`, `Výkon ${Math.round(st.hp * st.indMul)} k · ${Math.round(st.mass)} kg`, `Odhad 1/4 míle: ${est.et.toFixed(2)} s`, `Výhry ${sv.wins} z ${sv.races} · ${sv.money.toLocaleString('cs-CZ')} Kč`], this.gDecor);
-    const nx = RIVALS[Math.min(sv.beaten, RIVALS.length - 1)];
-    $('gRace').innerHTML = sb ? Ic('flag') + ' ZÁVOD PROTI AI<br><span style="font-size:13px;font-weight:600">kdokoliv, bez odměn</span>' : `${Ic('flag')} ZÁVOD PROTI AI<br><span style="font-size:13px;font-weight:600">další: ${nx.n}</span>`;
+    const nx = RIVALS[Math.min(sv.beaten, RIVALS.length - 1)], CC = !sb && ModeProg.cur(sv, DRAG_PROG);
+    if (!sb) $('gMoney').innerHTML += ModeProg.readyNote(sv, DRAG_PROG).replace(' · ', '<br>');
+    $('gRace').innerHTML = CC ? `${Ic('trophy')} ${esc(CC.cup.n).toUpperCase()}<br><span style="font-size:13px;font-weight:600">${['čtvrtfinále', 'semifinále', 'finále'][CC.C.rd]}</span>` : sb ? Ic('flag') + ' ZÁVOD PROTI AI<br><span style="font-size:13px;font-weight:600">kdokoliv, bez odměn</span>' : `${Ic('flag')} ZÁVOD PROTI AI<br><span style="font-size:13px;font-weight:600">další: ${nx.n}</span>`;
   },
   sbTxt(k, v) {
     const u = SB_SLIDERS.find(x => x[0] === k)[2];
@@ -448,7 +475,11 @@ const Drag = {
   garageClick(e) {
     const b = e.target.closest('button'); if (!b) return;
     const sv = this.sv, d = b.dataset, P = this.P();
-    if (d.gtab) this.tab = d.gtab;
+    if (d.gmp) {
+      const [a, v] = d.gmp.split(':'), m = ModeProg.click(sv, DRAG_PROG, a, v);
+      if (m === 'start') { this.store(); return this.startCup(); }
+      this.store();
+    } else if (d.gtab) this.tab = d.gtab;
     else if (d.sbpre !== undefined) { this.sbv.mul = Object.assign({}, SB_DEF, SB_PRESETS[+d.sbpre][1]); Sfx.install(); this.store(); this.refreshCar(); }
     else if (this.sb && d.geq !== undefined) { P.eq[this.tab] = +d.geq; Sfx.install(); this.store(); this.refreshCar(); }
     else if (this.sb && d.gcosm) { const k = d.gcosm, slot = COSM[k].slot; P.cosm[slot] = P.cosm[slot] === k ? null : k; Sfx.install(); this.store(); this.refreshCar(); }
@@ -477,7 +508,7 @@ const Drag = {
   },
   bindUI() {
     $('garage').addEventListener('click', (e) => {
-      if (e.target.id === 'gRace' || e.target.closest('#gRace')) return this.openRivals();
+      if (e.target.id === 'gRace' || e.target.closest('#gRace')) return !this.sb && ModeProg.cur(this.sv, DRAG_PROG) ? this.startCup() : this.openRivals();
       if (e.target.id === 'gMp') { const md = this.sb ? 'dragsb' : 'drag'; if (Net.isHost || !Net.connected()) Net.mode = md; Game.openLobby(); if (Net.isHost) Net.setMode(md); return; }
       if (e.target.id === 'gSb') { this.sb = !this.sb; this.tab = this.sb ? 'crazy' : 'engine'; Sfx.install(); this.refreshCar(); this.renderGarage(); return; }
       if (e.target.id === 'gBack') return this.toMenu();
@@ -513,8 +544,21 @@ const Drag = {
     const cosm = r.wing ? { rear: 'wing' } : {};
     this.setupRace([
       { kind: 'me', nick: Game.nick(), col: SLOT_COL[0], stats: mine.stats, vis: mine.vis, paint: mine.paint, cosm: mine.cosm },
-      { kind: 'ai', nick: r.n, col: '#ff8a6a', stats: this.stats(b), vis: this.vis(b), paint: r.paint, cosm, rival: r, idx: i },
+      { kind: 'ai', nick: r.n, col: '#ff8a6a', stats: this.stats(b), vis: Object.assign(this.vis(b), { body: r.body }), paint: r.paint, cosm, rival: r, idx: i },
     ], { ai: i, sb: this.sb });
+  },
+  // kolo turnaje: soupeř je postavený na autě z RIVALS, ale má vlastní jméno, karoserii, barvu a trochu jiný výkon
+  startCup() {
+    const C = ModeProg.cur(this.sv, DRAG_PROG); if (!C) return this.enterGarage();
+    this.sb = false;
+    const rv = ModeProg.rivals(C.C.seed, C.cup.cnt, C.cup.tier)[C.C.rd], base = RIVALS[C.round];
+    const r = Object.assign({}, base, { n: rv.nick, paint: rv.paint, body: rv.body, hp: Math.round(base.hp * (0.94 + rv.rnd * 0.12)), car: base.car, rt: base.rt.map(x => x * (1.04 - rv.rnd * 0.08)) });
+    const b = this.rivalBuild(r), mine = this.myBuild();
+    this.setupRace([
+      { kind: 'me', nick: Game.nick(), col: SLOT_COL[0], stats: mine.stats, vis: mine.vis, paint: mine.paint, cosm: mine.cosm },
+      { kind: 'ai', nick: r.n, col: rv.col, stats: this.stats(b), vis: Object.assign(this.vis(b), { body: r.body }), paint: r.paint, cosm: rv.rnd > 0.5 || r.wing ? { rear: 'wing' } : {}, rival: r, idx: C.round },
+    ], { ai: C.round, cup: true, rival: r });
+    this.hudMsg(`${C.cup.n} · ${['Čtvrtfinále', 'Semifinále', 'Finále'][C.C.rd]}: ${r.n}`, 4);
   },
   startNet(seed, slots, sb) {
     if (Game.playing) { location.reload(); return; }   // z pouštní hry rovnou do dragu nejde – načti znovu
@@ -684,7 +728,7 @@ const Drag = {
   shiftFx(L, q) {
     Sfx.shift(100);
     if (L.stats.ind === 1 && L.car.boost > 0.4) Sfx.blowoff(L.car.boost);
-    if (q > 0.86 && q <= 0.99) this.hudMsg('PERFEKTNÍ ŘAZENÍ!', 0.9, 'good');
+    if (q > 0.86 && q <= 0.99) { this.hudMsg('PERFEKTNÍ ŘAZENÍ!', 0.9, 'good'); if (L.kind === 'me' && !L.car.auto && !this.opt.sb) ModeProg.stat(this.sv, 'shift'); }
     else if (q < 0.7) this.hudMsg('Brzo! Motor se dusí', 0.9, 'warn');
     L.flameT = 0.12;
   },
@@ -893,6 +937,11 @@ const Drag = {
       const n = lanes.length, base = (700 + 350 * sv.lvl) * (1 + 0.3 * (n - 2));
       money = Math.round(base * (win ? 1 : 0.3)); xp = Math.round((110 + 30 * sv.lvl) * (win ? 1 : 0.4));
       txt = win ? `Porazil jsi ${n - 1 === 1 ? rank[1].nick : (n - 1) + ' soupeře'}!` : `Vyhrál ${rank[0].nick}.`;
+    } else if (this.opt.cup) {
+      const r = this.opt.rival;
+      money = Math.round(r.money * (win ? 0.8 : 0.15)); xp = Math.round(r.xp * (win ? 0.8 : 0.3));
+      this._cupRes = ModeProg.round(sv, DRAG_PROG, { won: win });
+      txt = this._cupRes.text;
     } else {
       const i = this.opt.ai, r = RIVALS[i], replay = i < sv.beaten;
       money = Math.round(r.money * (replay ? 0.6 : 1) * (win ? 1 : 0.15)); xp = Math.round(r.xp * (replay ? 0.6 : 1) * (win ? 1 : 0.3));
@@ -904,7 +953,11 @@ const Drag = {
     let ups = [];
     if (this.opt.net && !this.opt.sb) Account.mp(win);
     if (!this.opt.sb && !me.res.foul && !me.res.dnf && me.res.et > 0) Account.score('drag', 'qm', me.res.et, Math.round(me.res.trap || 0) + ' km/h');
-    if (!this.opt.sb) { sv.money += money; sv.races++; if (win) sv.wins++; ups = this.addXp(xp); }
+    if (!this.opt.sb) {
+      sv.money += money; sv.races++; if (win) sv.wins++; ups = this.addXp(xp);
+      ModeProg.stat(sv, 'races'); if (win) ModeProg.stat(sv, 'wins'); ModeProg.stat(sv, 'beaten', sv.beaten, true);
+      if (!me.res.foul && !me.res.dnf) { if (me.res.rt < 0.1) ModeProg.stat(sv, 'react'); if (me.res.et < 10) ModeProg.stat(sv, 'sub10'); ModeProg.stat(sv, 'trap', me.res.trap || 0, true); }
+    }
     this.store();
     const fmt = (v, d) => (v === undefined || v === null ? '—' : v.toFixed(d));
     const rows = rank.map(L => ({ me: L === me, col: L.col, cells: [String(L.nick).replace(/[<>&]/g, ''), L.res.dnf ? 'nedojel' : L.res.foul ? 'ČERVENÁ' : fmt(L.res.rt, 3), L.res.dnf ? '—' : fmt(L.res.et, 3) + ' s', L.res.dnf ? '—' : fmt(L.res.total, 3) + ' s', L.res.dnf ? '—' : Math.round(L.res.trap) + ' km/h'] }));
@@ -912,7 +965,15 @@ const Drag = {
     for (const [l, b] of ups) rew += `<div class="lvlup">LEVEL ${l}! Bonus ${b.toLocaleString('cs-CZ')} Kč a nové díly v garáži</div>`;
     const btns = [];
     if (this.opt.net) { if (Net.isHost) btns.push({ label: Ic('flag') + ' Další jízda', fn: () => Net.start() }); else rew += '<div style="opacity:.8;margin-top:6px">Hostitel může spustit další jízdu.</div>'; }
-    else {
+    else if (this.opt.cup) {
+      const R = this._cupRes;
+      if (R.prize) rew += `<div class="lvlup">${Ic('trophy')} Prémie za turnaj +${R.prize.toLocaleString('cs-CZ')} Kč</div>`;
+      if (!R.done) btns.push({ label: `${Ic('flag')} ${['Čtvrtfinále', 'Semifinále', 'Finále'][ModeProg.P(sv).cup.rd]}`, fn: () => this.startCup() });
+      this.store();
+      btns.push({ label: Ic('wrench') + ' Do garáže', alt: !R.done, fn: () => { this.exit(); this.enterGarage(); } });
+      Game.showResults({ win: R.win, title: R.title, text: txt, cols: ['Řidič', 'Reakce', 'Čas', 'Celkem', 'Rychlost'], rows, reward: rew, buttons: btns, drag: true });
+      Sfx.thrust({}); return;
+    } else {
       const nxt = this.opt.ai + 1;
       if (nxt < RIVALS.length && (this.sb || nxt <= sv.beaten)) btns.push({ label: `${Ic('skip')} Další soupeř: ${RIVALS[nxt].n}`, fn: () => this.startAI(nxt) });
       btns.push({ label: Ic('repeat') + ' Znovu', alt: nxt < RIVALS.length && (this.sb || nxt <= sv.beaten), fn: () => this.startAI(this.opt.ai) });

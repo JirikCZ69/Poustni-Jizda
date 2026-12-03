@@ -1,6 +1,6 @@
 // garagedecor.js – vybavení drag garáže: regály, motor na stojanu, turbína, raketa, nitro, ponk, plakáty, trofeje, TV…
 const GarageDecor = {
-  build(sc) {
+  build(sc, opt) {
     const anim = [], R = 13;                       // místnost 26 × 26 m, auto na točně uprostřed
     const M = (c, e) => U.mat(c, e), basic = (c, e) => new THREE.MeshBasicMaterial(Object.assign({ color: c }, e || {}));
     const add = (geo, mat, x, y, z, par, rx, ry, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0); m.receiveShadow = true; (par || sc).add(m); return m; };
@@ -200,6 +200,7 @@ const GarageDecor = {
     [[-6, 0.5, 0x2a6ab0], [-6.9, 0.6, 0xe0701a], [-6.45, 1.0, 0x3a6a3a]].forEach(([x, z, c], i) => cyl(0.32, 0.32, 0.9, M(c), x, i === 2 ? 1.35 : 0.45, z, front, 16).castShadow = true);
     // kompresor
     cyl(0.3, 0.3, 1.1, red, -9, 0.4, 0.5, front, 16, 0, 0, Math.PI / 2); box(0.4, 0.3, 0.3, dark, -9, 0.9, 0.5, front); cyl(0.12, 0.12, 0.08, chrome, -8.6, 0.95, 0.68, front, 12, Math.PI / 2);
+    if (!(opt && opt.noTrophies)) {   // atrapa (v rally a dragu je místo ní skutečná síň slávy z ModeProg)
     // police s trofejemi
     const gold = M(0xd4a020, { emissive: 0x2a1a00 }), silver = M(0xc8ccd0), bronze = M(0xa86a30);
     for (const y of [1.6, 2.6]) box(3.2, 0.08, 0.45, M(0x6a4a2a), 6.5, y, 0.25, front);
@@ -210,6 +211,7 @@ const GarageDecor = {
       add(new THREE.TorusGeometry(0.06, 0.012, 6, 12, Math.PI), m, 0.12, 0.33, 0, tr, 0, 0, -Math.PI / 2);
       add(new THREE.TorusGeometry(0.06, 0.012, 6, 12, Math.PI), m, -0.12, 0.33, 0, tr, 0, 0, Math.PI / 2);
     });
+    }
     // televize se statistikami hráče
     const tv = canvasMat(512, 288, () => {}, true);
     box(2.5, 1.5, 0.12, M(0x111111), -6.3, 3.6, 0.1, front);

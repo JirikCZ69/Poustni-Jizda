@@ -124,7 +124,31 @@ const DRIFT_SMOKE = [['Bílý', 0xf0f0f0, 0], ['Šedý', 0x9a9a9a, 600], ['Červ
 const DRIFT_LOOK = [['spoiler', 400], ['wing', 900], ['scoop', 500], ['stripes', 300], ['fenders', 700], ['exhaust', 600], ['rims_black', 300], ['rims_chrome', 500], ['rims_gold', 900]];
 const DRIFT_ASSIST = ['Vypnutá', 'Střední', 'Silná'];
 const DRIFT_RANKS = [[0, 'Drift'], [1200, 'Dobrý drift'], [3500, 'Skvělý drift'], [8000, 'Šílený drift!'], [18000, 'LEGENDÁRNÍ DRIFT!!']];
-const DRIFT_TIME = { chal: 120, net: 180 };
+const DRIFT_TIME = { chal: 120, net: 180, cup: 120 };
+// šampionát: kola = indexy tratí (0 plac, 1 okruh, 2 průsmyk, 3 noční čtvrť); tier = síla soupeřů
+const DRIFT_CUPS = [
+  { n: 'Garážový pohár', d: 'První závody mezi kamarády z dílny. Soupeři jsou zatím na zabití.', lvl: 1, tier: 0.12, cnt: 4, prize: 3000, rounds: [1, 0, 1] },
+  { n: 'Pouštní série', d: 'Rychlé oblouky v poušti a horský průsmyk. Tady už se driftuje doopravdy.', lvl: 4, tier: 0.32, cnt: 5, prize: 7000, rounds: [1, 2, 0] },
+  { n: 'Noční liga', d: 'Neony, lampy a pravoúhlé zatáčky. Diváci chtějí vidět kouř.', lvl: 8, tier: 0.52, cnt: 5, prize: 14000, rounds: [3, 1, 3] },
+  { n: 'Horský mistr', d: 'Svodidla, vracáky a soupeři, co se nebojí zdi.', lvl: 13, tier: 0.72, cnt: 5, prize: 26000, rounds: [2, 3, 2] },
+  { n: 'Král smyku', d: 'Finále sezóny – nejlepší drifteři pouště na všech tratích.', lvl: 18, tier: 0.92, cnt: 5, prize: 50000, rounds: [1, 2, 3] },
+];
+const DRIFT_CHALL = [
+  { id: 'pts', n: 'Nasbírej body ve smyku', g: [60000, 400000, 2000000], r: [800, 3000, 9000] },
+  { id: 'combo', n: 'Jedna kombinace za tolik bodů', g: [6000, 18000, 45000], r: [600, 2500, 7000] },
+  { id: 'long', n: 'Nejdelší nepřerušený smyk', g: [8, 20, 45], r: [500, 2000, 6000], f: (v) => Math.floor(v) + ' s' },
+  { id: 'dist', n: 'Ujeď bokem', g: [3000, 25000, 120000], r: [600, 2500, 8000], f: (v) => (v / 1000).toFixed(1).replace('.', ',') + ' km' },
+  { id: 'clips', n: 'Projeď clip zóny', g: [25, 120, 400], r: [500, 2000, 6000] },
+  { id: 'flips', n: 'Přehoď smyk na druhou stranu', g: [30, 150, 500], r: [500, 2000, 6000] },
+  { id: 'wall', n: 'Driftuj těsně u zdi', g: [30, 180, 600], r: [600, 2500, 7000], f: (v) => Math.floor(v) + ' s' },
+  { id: 'tandem', n: 'Tandem se soupeřem nebo kámošem', g: [15, 90, 300], r: [700, 2500, 7000], f: (v) => Math.floor(v) + ' s' },
+  { id: 'gold', n: 'Zlaté medaile ve výzvě 2:00 (různé tratě)', g: [1, 2, 4], r: [1000, 3000, 8000] },
+  { id: 'cups', n: 'Vyhraj šampionát', g: [1, 3, 5], r: [2000, 6000, 15000] },
+];
+const DRIFT_PROG = { id: 'drift', cur: 'Kč', chall: DRIFT_CHALL, cups: DRIFT_CUPS, scName: 'Body v kole',
+  roundName: (mi) => DRIFT_MAPS[mi].name, roundShort: (mi) => DRIFT_MAPS[mi].name.split(' ').pop(),
+  cupHint: 'Každé kolo jsou 2 minuty na body, na trati s tebou driftují soupeři (tandem s nimi = ×1,5). Body za umístění (10 · 7 · 5 · 4 · 3 · 2) se sčítají.' };
+const DRIFT_LOT_AI = [[-50, -15], [15, 15], [100, 10], [40, 72], [-100, -70], [-95, 50]];
 
 const Drift = {
   active: false, mode: null, tab: 'engine', scenes: {},
@@ -188,7 +212,7 @@ const Drift = {
     for (const id of ['menu', 'race', 'lobby', 'driftHud', 'driftPause']) $(id).style.display = 'none';
     $('driftMenu').style.display = 'flex';
     if (!this.gScene) this.buildGarage();
-    this.refreshCar(); this.renderGarage();
+    this.refreshCar(); this.renderGarage(); ModeProg.fillShelf(this.gShelf, this.sv, DRIFT_PROG);
     Sfx.engine({ rpm: 0, throttle: 0, running: false, speed: 0, slip: 0, wspin: 0, lock: 0, onRoad: true, inCar: false, dist: 99, lay: 'i4', cyl: 4 });
   },
   exit() {
@@ -215,6 +239,7 @@ const Drift = {
     for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(6 + i * 0.4, 6.25 + i * 0.4, 64, 1, i, 2.4), sk); m.rotation.x = -Math.PI / 2; m.position.y = 0.01; sc.add(m); }
     this.gTurn = new THREE.Group(); this.gTurn.position.y = 0.12; sc.add(this.gTurn);
     this.gDecor = DriftDecor.build(sc);
+    this.gShelf = ModeProg.shelf(sc, { x: 0, y: 0.9, z: -11.6 });   // síň slávy pod neonem DRIFT
     this.gCam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200);
     // kamera jako v ostatních garážích: táhni myší = otáčení, kolečko = přiblížení
     this.gYaw = -0.45; this.gPitch = 0.2; this.gDist = 8.2;
@@ -281,10 +306,12 @@ const Drift = {
     const K = (x) => Settings.keyName(Settings.key(x));
     R += `<details class="keysWrap"><summary>${Ic('keyboard')} Ovládání a jak driftovat</summary><div class="keys"><span><b>${K('forward')} / ${K('back')}</b> plyn / brzda</span><span><b>${K('left')} / ${K('right')}</b> zatáčení</span><span><b>${K('handbrake')}</b> ručka – cukni a zadek ujede</span><span><b>${K('interact')}</b> kopnutí spojkou</span><span><b>${K('camera')}</b> kamera</span><span><b>${K('gearmode')}</b> automat/manuál · <b>${K('shiftUp')}/${K('shiftDown')}</b> řazení</span><span><b>X</b> zpátky na trať</span><span><b>Esc</b> pauza</span></div>` +
       '<div class="amHint">Na rozhození: v zatáčce cukni ručkou nebo kopni spojkou a hned plyn. Smyk držíš plynem a kontrou. Body = úhel × rychlost × násobič. Násobič roste, dokud smyk nepřerušíš. Pro bonus projeď <b style="color:#ff6a5a">červené zóny</b> předkem a <b style="color:#5ab0ff">modré</b> zadkem. Rychlé přehození do opačného smyku dává bonus, náraz do zdi nebo hodiny (otočka) smaže rozjetou kombinaci.</div></details>';
-    $('dmBox').innerHTML = `<div class="dmHead mHead"><h2>${Ic('wind')} DRIFT</h2><span>Celková sbírka bodů: <b>${this.fmtN(sv.total || 0)}</b></span></div><div class="dmL">${L}</div><div class="dmR">${R}</div>` +
-      '<div class="dmBot"><button class="btn" data-dg="go:free">▶ VOLNÁ JÍZDA</button><button class="btn" data-dg="go:chal">' + Ic('stopwatch') + ' VÝZVA 2:00</button><button class="btn alt" data-dg="mp">' + Ic('users') + ' MULTIPLAYER BATTLE</button><button class="btn alt" data-dg="back">← MENU</button></div>';
+    R = ModeProg.tabs(sv, DRIFT_PROG, R, 'dg', 'Trať');
+    const C = ModeProg.cur(sv, DRIFT_PROG);
+    $('dmBox').innerHTML = `<div class="dmHead mHead"><h2>${Ic('wind')} DRIFT</h2><span>Celková sbírka bodů: <b>${this.fmtN(sv.total || 0)}</b>${ModeProg.readyNote(sv, DRIFT_PROG)}</span></div><div class="dmL">${L}</div><div class="dmR">${R}</div>` +
+      '<div class="dmBot">' + (C ? `<button class="btn" data-dg="mpgo">${Ic('trophy')} ŠAMPIONÁT · KOLO ${C.C.rd + 1}/${C.cup.rounds.length}</button>` : '') + '<button class="btn' + (C ? ' alt' : '') + '" data-dg="go:free">▶ VOLNÁ JÍZDA</button><button class="btn alt" data-dg="go:chal">' + Ic('stopwatch') + ' VÝZVA 2:00</button><button class="btn alt" data-dg="mp">' + Ic('users') + ' MULTIPLAYER BATTLE</button><button class="btn alt" data-dg="back">← MENU</button></div>';
     for (const cv of $('dmBox').querySelectorAll('canvas[data-mm]')) this.drawMini(cv, +cv.dataset.mm, 0.95);
-    this.gDecor && DriftDecor.drawTv([`${Game.nick()} · level ${sv.lvl}`, 'Trať: ' + DRIFT_MAPS[sv.map].name, `Hodnocení auta ${this.rating().cls} (${this.rating().v})`], this.gDecor);
+    this.gDecor && DriftDecor.drawTv([`${Game.nick()} · level ${sv.lvl}`, C ? `${C.cup.n}: kolo ${C.C.rd + 1}/${C.cup.rounds.length}` : 'Trať: ' + DRIFT_MAPS[sv.map].name, `Hodnocení auta ${this.rating().cls} (${this.rating().v})`], this.gDecor);
   },
   garageClick(e) {
     const cb = e.target.closest('[data-dgc]');
@@ -292,6 +319,9 @@ const Drift = {
     const b = e.target.closest('[data-dg]'); if (!b || b.disabled) return;
     const [a, v] = b.dataset.dg.split(':'), sv = this.sv;
     Sfx.click();
+    const mp = ModeProg.click(sv, DRIFT_PROG, a, v);
+    if (mp === 'start') { this.store(); return this.startCup(); }
+    if (mp) { this.store(); return this.renderGarage(); }
     if (a === 'tab') this.tab = v;
     else if (a === 'grp') this.tab = DRIFT_GROUPS.find(g => g[0] === v)[2][0];
     else if (a === 'buy') {
@@ -437,17 +467,19 @@ const Drift = {
       return r;
     });
     this.me = this.racers.find(r => r.mine);
+    if (kind === 'cup') this.makeRivals(tr);
     this.clock = -3.5; this.started = false; this.over = false; this.overT = 0; this.shown = false; this.lastCount = 99;
     this.limit = DRIFT_TIME[kind] || Infinity;
-    this.sc = { tot: 0, combo: 0, mul: 1, grace: 0, on: false, side: 0, sideT: 0, offT: 0, flipT: 9, best: 0, prox: false, tandem: false, earned: 0, xp: 0, clips: 0, flips: 0, ang: 0 };
+    this.sc = { tot: 0, combo: 0, mul: 1, grace: 0, on: false, side: 0, sideT: 0, offT: 0, flipT: 9, best: 0, prox: false, tandem: false, earned: 0, xp: 0, clips: 0, flips: 0, ang: 0, dT: 0, longest: 0 };
     this.pops = []; $('dhPop').innerHTML = ''; this.msgT = 0; this.sendT = 0; this.kickT = 0;
     this.goAt = null; this.readySet = new Set(); this.readyDL = performance.now() / 1000 + 15; this._waitMsg = false;
     this.lookYaw = this.lookPitch = 0;
     this.setCam(this.sv.cam || 'chase');
-    $('dhMap').textContent = tr.def.name + (kind === 'chal' ? ' · VÝZVA' : kind === 'net' ? ' · DRIFT BATTLE' : ' · VOLNÁ JÍZDA');
+    const CC = kind === 'cup' && ModeProg.cur(this.sv, DRIFT_PROG);
+    $('dhMap').textContent = tr.def.name + (kind === 'chal' ? ' · VÝZVA' : kind === 'net' ? ' · DRIFT BATTLE' : CC ? ` · ${CC.cup.n.toUpperCase()} ${CC.C.rd + 1}/${CC.cup.rounds.length}` : ' · VOLNÁ JÍZDA');
     this.mapCv = null;
     const st = this.me.car.s;
-    this.msg(kind === 'chal' ? `Výzva: 2 minuty, co nejvíc bodů. ${Ic('medal', '#f5c542')} ${this.fmtN(tr.def.goal[2])}` : kind === 'net' ? 'Drift battle: 3 minuty, nejvíc bodů vyhrává. Tandem s kámošem = ×1,5!' : 'Volná jízda – každá dokončená kombinace se připíše na účet', 4);
+    this.msg(CC ? `${CC.cup.n} · kolo ${CC.C.rd + 1}: 2 minuty, nejvíc bodů vyhrává. Drift vedle soupeře = tandem ×1,5!` : kind === 'chal' ? `Výzva: 2 minuty, co nejvíc bodů. ${Ic('medal', '#f5c542')} ${this.fmtN(tr.def.goal[2])}` : kind === 'net' ? 'Drift battle: 3 minuty, nejvíc bodů vyhrává. Tandem s kámošem = ×1,5!' : 'Volná jízda – každá dokončená kombinace se připíše na účet', 4);
     if (!st.auto) this.msg('Manuál: řadíš sám', 2);
   },
   makeTag(nick, col) {
@@ -515,7 +547,7 @@ const Drift = {
       if (!this.started && cd !== this.lastCount && cd <= 3 && cd >= 1) { this.lastCount = cd; Sfx.tone(620, 0.14, 0.18, 'square'); this.count(String(cd)); }
       if (!this.started && this.clock >= 0) { this.started = true; Sfx.tone(1100, 0.4, 0.22, 'square'); this.count('JEĎ!'); setTimeout(() => { $('dhCount').style.opacity = 0; }, 700); }
       this.drive(dt);
-      for (const r of this.racers) if (!r.mine) this.interp(r, dt);
+      for (const r of this.racers) if (r.ai) this.aiStep(r, dt, this.started && !this.over); else if (!r.mine) this.interp(r, dt);
       for (const r of this.racers) this.vis(r, dt);
       this.fx(dt);
       if (this.net) { this.sendT -= dt; if (this.sendT <= 0) { this.sendT = 1 / 20; Net.send(this.state()); } }
@@ -559,7 +591,7 @@ const Drift = {
     const stab = c.s.stab + (sv.assist === 2 ? 0.8 : sv.assist === 1 ? 0.35 : 0), lim = c.s.lock;   // hranice úhlu roste s rejdem (angle kit)
     if (stab > 0 && Math.abs(beta) > lim * 0.7 && Math.sign(c.r) === -Math.sign(beta)) c.r *= 1 - Math.min(0.5, dt * stab * 5 * U.smooth(lim * 0.7, lim * 1.45, Math.abs(beta)));
     this.collide(dt);
-    if (this.net) this.carCollide();
+    if (this.net || this.kind === 'cup') this.carCollide();
     if (go) this.score(dt, beta * 57.2958, v);
     Object.assign(me.pose, { x: c.x, z: c.z, y: c.y, h: c.h, p: c.pitch, r: c.roll, st: c.steer, v: c.vf, rpm: c.rpm, w: c.wR, brk: c.brk, g: c.gear, thr: c.thr });
     // kouř ze zadních kol podle skluzu (i protáčení na místě)
@@ -613,8 +645,8 @@ const Drift = {
   carCollide() {
     const A = this.me.car, R = 0.92;
     for (const t of this.racers) {
-      if (t.mine || !t.net) continue;
-      const P = t.pose, B = { x: P.x, z: P.z, h: P.h }, vx = t.net.vx || 0, vz = t.net.vz || 0;
+      const NT = t.net || t.ai; if (t.mine || !NT) continue;
+      const P = t.pose, B = { x: P.x, z: P.z, h: P.h }, vx = NT.vx || 0, vz = NT.vz || 0;
       if (Math.abs(A.x - B.x) > 6 || Math.abs(A.z - B.z) > 6) continue;
       for (const la of [1.45, 0, -1.45]) for (const lb of [1.45, 0, -1.45]) {
         const [ax, az] = A.local2world(0, la), [bx, bz] = RallyCar.prototype.local2world.call(B, 0, lb);
@@ -626,7 +658,8 @@ const Drift = {
         if (vn >= 0) continue;
         const arm = raz * nx - rax * nz, I = m * 1.5, J = -(1 + 0.25) * vn / (2 / m + arm * arm / I);
         A.vx += J * nx / m; A.vz += J * nz / m; A.r += J * arm / I;
-        if (-vn > 4 && this.started && !this.over) this.lose('Srážka s kámošem');
+        if (t.ai && -vn > 3) { t.ai.combo = 0; t.ai.mul = 1; t.ai.v *= 0.8; }
+        if (-vn > 4 && this.started && !this.over) this.lose(t.ai ? 'Srážka se soupeřem' : 'Srážka s kámošem');
         else if (-vn > 1) Sfx.burst(0.07, 380, Math.min(0.3, -vn * 0.08), 'lowpass');
       }
     }
@@ -643,11 +676,13 @@ const Drift = {
     const drifting = v > 6 && ang > 11 && ang < 105 && offN < 2 && c.gear !== -1;
     // tandem: kámoš ve smyku do 9 m
     S.tandem = false;
-    if (drifting && this.net) for (const r of this.racers) if (!r.mine && r.net && r.dr && Math.hypot(r.pose.x - c.x, r.pose.z - c.z) < 9) S.tandem = true;
+    if (drifting && this.racers.length > 1) for (const r of this.racers) if (!r.mine && (r.net || r.ai) && r.dr && Math.hypot(r.pose.x - c.x, r.pose.z - c.z) < 9) S.tandem = true;
+    const sv = this.sv;
+    if (drifting) { ModeProg.stat(sv, 'dist', v * dt); S.dT += dt; if (S.prox) ModeProg.stat(sv, 'wall', dt); if (S.tandem) ModeProg.stat(sv, 'tandem', dt); }
     if (drifting) {
       const side = Math.sign(betaDeg);
       // přehození: smyk na opačnou stranu do 1,2 s od předchozího
-      if (S.side && side !== S.side && S.sideT > 0.5 && S.flipT < 1.2) { S.mul = Math.min(10, S.mul + 0.5); S.combo += 120; S.flips++; this.pop('PŘEHOZENÍ! +½×', 'flip'); }
+      if (S.side && side !== S.side && S.sideT > 0.5 && S.flipT < 1.2) { S.mul = Math.min(10, S.mul + 0.5); S.combo += 120; S.flips++; ModeProg.stat(sv, 'flips'); this.pop('PŘEHOZENÍ! +½×', 'flip'); }
       if (side !== S.side) S.sideT = 0;
       S.side = side; S.sideT += dt; S.flipT = 0;
       const rate = U.clamp(ang - 8, 0, 70) * v * 0.4 * (S.prox ? 1.45 : 1) * (S.tandem ? 1.5 : 1);
@@ -659,7 +694,7 @@ const Drift = {
       for (const o of tr.zoneObjs) {
         const z = o.z, lz = z.type === 'in' ? 1.9 : -2.1, [px, pz] = c.local2world(0, lz);
         if (Math.hypot(px - z.x, pz - z.z) < z.r + 0.6 && (!z.last || t - z.last > 5)) {
-          z.last = t; o.flash = 1; S.mul = Math.min(10, S.mul + 0.5); S.combo += 250; S.clips++;
+          z.last = t; o.flash = 1; S.mul = Math.min(10, S.mul + 0.5); S.combo += 250; S.clips++; ModeProg.stat(sv, 'clips');
           this.pop(z.type === 'in' ? 'CLIP! předek +250' : 'CLIP! zadek +250', 'clip'); Sfx.tone(1320, 0.12, 0.18, 'square');
         }
       }
@@ -676,17 +711,18 @@ const Drift = {
     const S = this.sc, pts = Math.round(S.combo * S.mul);
     if (pts > 30) {
       S.tot += pts; S.best = Math.max(S.best, pts);
+      ModeProg.stat(this.sv, 'pts', pts); ModeProg.stat(this.sv, 'combo', pts, true); ModeProg.stat(this.sv, 'long', S.dT, true); S.longest = Math.max(S.longest, S.dT);
       const kc = Math.round(pts / 10), xp = Math.round(pts / 25);
       S.earned += kc; S.xp += xp;
       this.pop(`+${this.fmtN(pts)} · ${this.rankOf(pts)}`, pts >= 8000 ? 'big' : 'bank', 2.2);
       if (pts >= 3500) Sfx.coin();
     }
-    S.combo = 0; S.mul = 1; S.on = false; S.side = 0; S.sideT = 0;
+    S.combo = 0; S.mul = 1; S.on = false; S.side = 0; S.sideT = 0; S.dT = 0;
   },
   lose(why) {
     const S = this.sc;
     if (S.combo > 30) { this.pop(`${Ic('x')} ${why}`, 'lost', 2); Sfx.tone(170, 0.35, 0.25, 'square'); }
-    S.combo = 0; S.mul = 1; S.on = false; S.side = 0; S.grace = 0;
+    S.combo = 0; S.mul = 1; S.on = false; S.side = 0; S.grace = 0; S.dT = 0;
   },
   pop(t, cls, dur) {
     const e = document.createElement('div'); e.className = 'dpop ' + (cls || ''); Ic.set(e, t); $('dhPop').prepend(e);
@@ -701,6 +737,7 @@ const Drift = {
       this.over = true; if (this.sc.on) this.bank();
       this.msg('KONEC ČASU!', 3, 'good'); Sfx.tone(880, 0.5, 0.25, 'square');
       this.me.done = true; if (this.net) Net.send({ t: 'ffin', tot: Math.round(this.sc.tot) });
+      for (const r of this.racers) if (r.ai) { this.aiBank(r, false); r.fin = Math.round(r.tot); }
       this.overT = 0;
     }
     // volná jízda: body se připisují rovnou
@@ -724,6 +761,7 @@ const Drift = {
     if (this.kind === 'chal') {
       const old = sv.best[d.id] || 0, pb = S.tot > old, md = this.medal(this.mi, S.tot), bonus = [0, 300, 900, 2000][md];
       if (pb) sv.best[d.id] = Math.round(S.tot);
+      ModeProg.stat(sv, 'gold', DRIFT_MAPS.filter((m, i) => this.medal(i, sv.best[m.id] || 0) >= 3).length, true);
       if (S.tot >= 1) Account.score('drift', d.id, Math.round(S.tot), 'kombo ' + this.fmtN(S.best));
       S.earned += bonus; this.payout(true);
       Game.showResults({ win: md > 0 || pb, title: pb ? 'NOVÝ REKORD!' : md ? ['', 'BRONZ', 'STŘÍBRO', 'ZLATO'][md] + '!' : 'KONEC VÝZVY',
@@ -731,6 +769,14 @@ const Drift = {
         cols: ['Jezdec', 'Body', 'Medaile'], rows: [{ me: true, cells: [this.esc(Game.nick()), this.fmtN(S.tot), ['—', Ic('medal', '#d48a4e'), Ic('medal', '#c9d2dc'), Ic('medal', '#f5c542')][md]] }],
         reward: `${Ic('coins')} +${this.fmtN(S.paidKc || 0)} Kč${bonus ? ` (z toho ${bonus} za medaili)` : ''} · ${Ic('star')} +${this.fmtN(S.paidXp || 0)} XP`,
         buttons: [{ label: Ic('repeat') + ' Znovu', fn: () => this.start('chal', this.mi) }, { label: Ic('wrench') + ' Garáž', alt: true, fn: () => this.enter() }] });
+    } else if (this.kind === 'cup') {
+      const st = this.standings(), res = ModeProg.round(sv, DRIFT_PROG, { rows: st.map(r => ({ key: r.mine ? 'me' : r.rkey, sc: Math.round(this.totOf(r)) })) });
+      const pos = st.findIndex(r => r.mine) + 1;
+      S.earned += [0, 1200, 700, 400][pos] || 0;
+      this.payout(true); this.store();
+      Game.showResults({ win: res.win, title: res.title, text: `${d.name} · ${pos}. v kole · nejlepší kombinace ${this.fmtN(S.best)}<br>${res.text}`, cols: res.cols, rows: res.rows,
+        reward: `${Ic('coins')} +${this.fmtN(S.paidKc || 0)} Kč${res.prize ? ` + prémie ${this.fmtN(res.prize)} Kč` : ''} · ${Ic('star')} +${this.fmtN(S.paidXp || 0)} XP`,
+        buttons: res.done ? [{ label: Ic('wrench') + ' Garáž', fn: () => this.enter() }] : [{ label: '▶ Další kolo', fn: () => this.startCup() }, { label: Ic('wrench') + ' Garáž', alt: true, fn: () => this.enter() }] });
     } else if (this.kind === 'net') {
       const rows = this.standings(), pos = rows.findIndex(r => r.mine) + 1, win = pos === 1;
       if (win) S.earned += Math.round(S.earned * 0.5) + 500;
@@ -744,6 +790,84 @@ const Drift = {
   standings() { return this.racers.slice().sort((a, b) => this.totOf(b) - this.totOf(a)); },
   totOf(r) { return r.mine ? this.sc.tot : (r.fin !== undefined ? r.fin : r.tot || 0); },
   resRows(rows) { return rows.map(r => ({ me: r.mine, col: r.col, cells: [this.esc(r.nick) + (r.left ? ' (odpojen)' : ''), this.fmtN(this.totOf(r)) + (!r.mine && r.fin === undefined && !r.left ? ' …' : ''), r.mine ? this.fmtN(this.sc.best) : '—'] })); },
+
+  // ---------------------------------------------------------------- šampionát: soupeři
+  startCup() { const C = ModeProg.cur(this.sv, DRIFT_PROG); if (!C) return this.enter(); this.sv.map = C.round; this.store(); this.start('cup', C.round); },
+  // trasa pro soupeře na placu: ležatá osmička kolem volného místa (body po 2 m jako trať)
+  lotPath(cx, cz, A) {
+    const raw = []; for (let i = 0; i < 240; i++) { const t = i / 240 * Math.PI * 2, d = 1 + Math.sin(t) ** 2; raw.push([cx + A * Math.cos(t) / d, cz + A * Math.sin(t) * Math.cos(t) / d * 1.25]); }
+    const cum = [0]; for (let i = 1; i <= raw.length; i++) { const a = raw[i - 1], b = raw[i % raw.length]; cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+    const L = cum[raw.length], N = Math.round(L / 2), step = L / N, pts = []; let j = 0;
+    for (let k = 0; k < N; k++) { const s = k * step; while (cum[j + 1] < s) j++; const a = raw[j], b = raw[(j + 1) % raw.length], f = (s - cum[j]) / Math.max(1e-6, cum[j + 1] - cum[j]); pts.push({ x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, y: 0, s }); }
+    for (let k = 0; k < N; k++) { const a = pts[(k - 1 + N) % N], b = pts[(k + 1) % N]; pts[k].h = Math.atan2(b.x - a.x, b.z - a.z); }
+    for (let k = 0; k < N; k++) pts[k].k = U.wrapAngle(pts[(k + 1) % N].h - pts[(k - 1 + N) % N].h) / (2 * step);
+    return { pts, N, step, len: L, w: 6 };
+  },
+  makeRivals(tr) {
+    const C = ModeProg.cur(this.sv, DRIFT_PROG), cup = C.cup, riv = ModeProg.rivals(C.C.seed, cup.cnt, cup.tier), S = this.cur;
+    const R = U.rng(C.C.seed + C.C.rd * 31), goal = tr.def.goal, n = riv.length;
+    riv.forEach((rv, j) => {
+      const cosm = {}; for (const [k] of DRIFT_LOOK) if (R() < 0.22 && COSM[k] && !cosm[COSM[k].slot]) cosm[COSM[k].slot] = k;
+      const look = { paint: rv.paint, body: rv.body, cosm, ex: {}, smoke: Math.floor(R() * DRIFT_SMOKE.length) };
+      const r = { slot: 10 + j, rkey: rv.key, mine: false, nick: rv.nick, col: rv.col, look, k: j + 1, tot: 0, cb: 0, mu: 1, dr: 0, sk: [null, null], smA: [0, 0], smk: [0, 0] };
+      r.parts = Rally.makeCar(look); S.sc.add(r.parts.root);
+      r.tag = this.makeTag(r.nick, r.col); S.sc.add(r.tag);
+      r.parts.spot.intensity = S.night ? 2.4 : 0; r.parts.headMat.emissive.setHex(S.night ? 0xfff2c0 : 0);
+      const k = U.clamp(rv.k + (R() - 0.5) * 0.12, 0, 1.15), path = tr.lot ? this.lotPath(DRIFT_LOT_AI[j % DRIFT_LOT_AI.length][0], DRIFT_LOT_AI[j % DRIFT_LOT_AI.length][1], 20 + R() * 8) : { pts: tr.pts, N: tr.N, step: tr.step, len: tr.len, w: tr.def.w };
+      const s0 = tr.lot ? R() * path.len : (tr.pts[tr.spawn.i].s + (j + 1) / (n + 1) * tr.len) % tr.len;
+      const ai = r.ai = { k, path, s: s0, v: 0, b: 0, lat: 0, t: R() * 10, ph: R() * 6, bA: (24 + 22 * k + R() * 6) / 57.3, aLat: 7.5 + 4 * k, vMax: (tr.lot ? 17 : 22) + 9 * k,
+        combo: 0, mul: 1, grace: 0, on: false, banked: 0, mist: 0.2 * (1 - Math.min(1, k)), vx: 0, vz: 0 };
+      // cílové skóre za kolo (podle medailí trati) → přepočet „surových“ bodů z kinematiky na body jako hráč
+      const T = (goal[0] * 0.55 + (goal[2] * 1.05 - goal[0] * 0.55) * Math.pow(k, 1.15)) * (0.9 + R() * 0.2);
+      const sim = Object.assign({}, ai, { sim: true }); for (let t = 0; t < DRIFT_TIME.cup; t += 0.05) this.aiCore(sim, 0.05, true);
+      this.aiCore(sim, 0, false, true);
+      ai.scale = T / Math.max(1, sim.banked * (1 - ai.mist * 0.5));
+      this.racers.push(r); this.aiPose(r);
+    });
+  },
+  aiPt(P, s) {
+    const N = P.N, f0 = s / P.step, i = Math.floor(f0) % N, f = f0 - Math.floor(f0), a = P.pts[i], b = P.pts[(i + 1) % N];
+    let ka = 0; for (let q = 1; q <= 7; q++) ka += P.pts[(i + q) % N].k; ka /= 7;
+    return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, y: a.y + (b.y - a.y) * f, h: a.h + U.wrapAngle(b.h - a.h) * f, ka };
+  },
+  // kinematický soupeř: jede po trase, rychlost podle zakřivení, v zatáčce zadek ven (úhel β), body jako hráč (úhel × rychlost × násobič)
+  aiCore(ai, dt, score, flush) {
+    const P = ai.path;
+    if (flush) { if (ai.combo > 0) ai.banked += ai.combo * ai.mul; ai.combo = 0; ai.mul = 1; ai.on = false; return 0; }
+    const p = this.aiPt(P, ai.s), kk = Math.abs(p.ka);
+    const vT = U.clamp(Math.sqrt(ai.aLat / Math.max(kk, 0.004)), 8, ai.vMax);
+    ai.v += U.clamp(vT - ai.v, -9 * dt, 4.2 * dt); ai.t += dt;
+    ai.s = (ai.s + ai.v * dt) % P.len;
+    const w = U.smooth(0.008, 0.03, kk), bT = ai.v > 6 ? Math.sign(p.ka) * (ai.bA + 0.1 * Math.sin(ai.t * 0.9 + ai.ph)) * w : 0;
+    ai.b += U.clamp(bT - ai.b, -2.4 * dt, 2.4 * dt);
+    ai.lat += U.clamp(-Math.sign(p.ka) * w * P.w * 0.22 - ai.lat, -2 * dt, 2 * dt);
+    if (!score) return 0;
+    const ang = Math.abs(ai.b) * 57.3, dr = ang > 11 && ai.v > 6;
+    if (dr) { ai.combo += U.clamp(ang - 8, 0, 70) * ai.v * 0.4 * dt; ai.mul = Math.min(5, ai.mul + dt / 3.2); ai.grace = 1.6; ai.on = true; }
+    else if (ai.on) { ai.grace -= dt; if (ai.grace <= 0) this.aiBank({ ai }, !ai.sim); }
+    return dr;
+  },
+  aiBank(r, canFail) {
+    const ai = r.ai;
+    if (ai.combo > 0 && !(canFail && Math.random() < ai.mist)) ai.banked += ai.combo * ai.mul;
+    ai.combo = 0; ai.mul = 1; ai.on = false;
+    if (r.parts) r.tot = ai.banked * ai.scale;
+  },
+  aiStep(r, dt, go) {
+    const ai = r.ai;
+    if (!this.started) { this.aiPose(r); return; }
+    const dr = this.aiCore(ai, dt, go);
+    r.dr = !!dr; r.tot = ai.banked * ai.scale; r.cb = ai.on ? Math.round(ai.combo * ai.mul * ai.scale) : 0;
+    const a = U.clamp((Math.abs(ai.b) - 0.18) / 0.3, 0, 1) * U.clamp(ai.v / 8, 0, 1);
+    r.smk = [a, a];
+    this.aiPose(r);
+  },
+  aiPose(r) {
+    const ai = r.ai, p = this.aiPt(ai.path, ai.s), ps = r.pose || (r.pose = {});
+    const x = p.x + Math.cos(p.h) * ai.lat, z = p.z - Math.sin(p.h) * ai.lat;
+    ai.vx = Math.sin(p.h) * ai.v; ai.vz = Math.cos(p.h) * ai.v;
+    Object.assign(ps, { x, z, y: p.y, h: p.h + ai.b, p: 0, r: -ai.b * 0.05, st: U.clamp(-ai.b * 0.9, -0.6, 0.6), v: ai.v, w: ai.v / RC_R * (1 + Math.abs(ai.b)), brk: 0 });
+  },
 
   // ---------------------------------------------------------------- vizuál
   interp(r, dt) {
@@ -848,7 +972,7 @@ const Drift = {
     const tl = this.limit === Infinity ? null : Math.max(0, this.limit - Math.max(0, this.clock));
     const tt = tl === null ? '∞' : `${Math.floor(tl / 60)}:${String(Math.floor(tl % 60)).padStart(2, '0')}`, te = $('dhTime');
     if (te._t !== tt) { te._t = tt; te.textContent = tt; te.className = tl !== null && tl < 15 ? 'low' : ''; }
-    const tot = `${this.fmtN(S.tot)}`, to = $('dhTotal'); if (to._t !== tot) { to._t = tot; to.innerHTML = `<span>BODY</span>${tot}${this.kind === 'chal' ? `<i>${Ic('medal', '#f5c542')} ${this.fmtN(DRIFT_MAPS[this.mi].goal[2])} · rekord ${this.fmtN(this.sv.best[DRIFT_MAPS[this.mi].id] || 0)}</i>` : this.kind === 'free' ? `<i>${Ic('coins')} ${this.fmtN(this.sv.money)} Kč · lvl ${this.sv.lvl}</i>` : ''}`; }
+    const tot = `${this.fmtN(S.tot)}`, to = $('dhTotal'); if (to._t !== tot) { to._t = tot; to.innerHTML = `<span>BODY</span>${tot}${this.kind === 'chal' ? `<i>${Ic('medal', '#f5c542')} ${this.fmtN(DRIFT_MAPS[this.mi].goal[2])} · rekord ${this.fmtN(this.sv.best[DRIFT_MAPS[this.mi].id] || 0)}</i>` : this.kind === 'free' ? `<i>${Ic('coins')} ${this.fmtN(this.sv.money)} Kč · lvl ${this.sv.lvl}</i>` : this.kind === 'cup' ? `<i>${Ic('trophy')} ${this.standings().findIndex(r => r.mine) + 1}. z ${this.racers.length}</i>` : ''}`; }
     // kombinace
     const cb = $('dhCombo'), live = S.on || S.combo > 0;
     cb.style.opacity = live ? 1 : 0;

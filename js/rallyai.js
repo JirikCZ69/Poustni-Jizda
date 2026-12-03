@@ -6,9 +6,10 @@ const RALLY_AI_COL = '#9fd0ff';
 
 Object.assign(Rally, {
   // zjednodušený model postavený jednou: všechny díly sloučené do pár meshů (lak / ostatní / skla / obrysy + 4 kola)
-  aiTemplate() {
-    if (this._aiTpl) return this._aiTpl;
-    const p = CarModel.build(0xffffff);
+  aiTemplate(bodyId) {
+    const bk = bodyId || 'kara', cache = this._aiTpl || (this._aiTpl = {});
+    if (cache[bk]) return cache[bk];
+    const p = CarModel.build(0xffffff, bk);
     p.root.updateMatrixWorld(true);
     const body = new U.Merger(), paint = new U.Merger(), glass = new U.Merger(), lines = [];
     const wheelPiv = new Set(p.wheels.map(w => w.pivot)), M = new THREE.Matrix4(), v = new THREE.Vector3();
@@ -33,13 +34,13 @@ Object.assign(Rally, {
     for (const mr of p.mirrors || []) mr.rt.dispose();
     let lg = null;
     if (lines.length) { lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3)); }
-    return (this._aiTpl = {
+    return (cache[bk] = {
       body: body.build().geometry, paint: paint.build().geometry, glass: glass.pos.length ? glass.build().geometry : null, lines: lg, wheels,
       glassMat: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }),
     });
   },
-  aiMakeVis(paint) {
-    const T = this.aiTemplate(), root = new THREE.Group();
+  aiMakeVis(paint, body) {
+    const T = this.aiTemplate(body), root = new THREE.Group();
     const add = (g, mat, sh) => { const m = new THREE.Mesh(g, mat); m.castShadow = sh; root.add(m); return m; };
     const pm = new THREE.MeshLambertMaterial({ color: paint });
     add(T.body, U.vcMat, true); add(T.paint, pm, true); if (T.glass) add(T.glass, T.glassMat, false);
@@ -66,7 +67,8 @@ Object.assign(Rally, {
     let best = st.tire.c, bg = -1;
     for (const c of Object.keys(RALLY_COMPOUND)) { const g = this.stageGrip({ tire: { c, tier: 1 } }, stage); if (g > bg) { bg = g; best = c; } }
     const slots = [];
-    for (let r = 0; r < 2; r++) for (const sd of [-1, 1]) slots.push({ s: 72 - r * 8.5 - (sd > 0 ? 3 : 0), lat: sd * 1.75 });
+    const nAi = this.cupRiv ? this.cupRiv.length : RALLY_AI_N;
+    for (let r = 0; r < Math.ceil((nAi + 1) / 2); r++) for (const sd of [-1, 1]) slots.push({ s: 72 - r * 8.5 - (sd > 0 ? 3 : 0), lat: sd * 1.75 });
     const meSlot = Math.floor(Math.random() * slots.length);   // startovní pozice hráče se losuje
     this.meSlot = meSlot;
     const names = RALLY_AI_NAMES.slice().sort(() => Math.random() - 0.5), paints = RALLY_AI_PAINT.slice().sort(() => Math.random() - 0.5);
@@ -79,15 +81,16 @@ Object.assign(Rally, {
         Object.assign(me.pose, { x: g.x, z: g.z, y: g.y, h: g.h, s: g.s });
         return;
       }
-      if (k >= RALLY_AI_N) return;
+      if (k >= nAi) return;
+      const rv = this.cupRiv && this.cupRiv[k];
       const g = this.aiGridPos(tr, sl.s, sl.lat);
       const row = Math.floor(i / 2);
-      const stats = Object.assign({}, st, { hp: st.hp * (0.9 + Math.random() * 0.22), tire: { c: best, tier: st.tire.tier }, auto: true, noRev: true });   // AI nikdy nepřeřadí na zpátečku brzdou
+      const stats = Object.assign({}, st, { hp: st.hp * (rv ? 0.86 + rv.k * 0.22 : 0.9 + Math.random() * 0.22), tire: { c: best, tier: st.tire.tier }, auto: true, noRev: true });   // AI nikdy nepřeřadí na zpátečku brzdou
       const car = new RallyCar(stats); car.reset(g.x, g.z, g.h, g.y);
-      const vis = this.aiMakeVis(paints[k % paints.length]); S.sc.add(vis.root);
+      const vis = this.aiMakeVis(rv ? rv.paint : paints[k % paints.length], rv ? rv.body : MP_BODIES[(k * 7 + Math.floor(Math.random() * 3)) % MP_BODIES.length]); S.sc.add(vis.root);
       this.ais.push({
-        ai: true, id: 100 + k, crew: names[k], car, vis, s0: g.s, sProg: g.s, res: null, nr: null,
-        skill: 0.86 - k * 0.022 + Math.random() * 0.03, home: sl.lat * 0.5, lane: sl.lat, stuckT: 0, offT: 0, react: 0.15 + row * 0.55 + Math.random() * 0.25, dT: 0,   // řady startují postupně → žádný hromadný náraz
+        ai: true, id: 100 + k, crew: rv ? rv.nick : names[k], col: rv ? rv.col : RALLY_AI_COL, rkey: rv ? rv.key : null, car, vis, s0: g.s, sProg: g.s, res: null, nr: null,
+        skill: rv ? U.clamp(0.74 + rv.k * 0.17 + Math.random() * 0.02, 0.7, 0.95) : 0.86 - k * 0.022 + Math.random() * 0.03, home: sl.lat * 0.5, lane: sl.lat, stuckT: 0, offT: 0, react: 0.15 + row * 0.55 + Math.random() * 0.25, dT: 0,   // řady startují postupně → žádný hromadný náraz
       });
       k++;
     });
@@ -337,7 +340,7 @@ Object.assign(Rally, {
   },
   aiBoard() {
     const L = this.aiOrder(), mi = L.findIndex(r => r.me), esc = (t) => String(t).replace(/[<>&]/g, '');
-    return `<div class="rhPos">POZICE <b>${mi + 1}</b> / ${L.length}</div>` + L.map((r, i) => (i < 3 || Math.abs(i - mi) <= 1) ? `<div style="color:${r.me ? '#ffd27a' : RALLY_AI_COL}">${i + 1}. ${r.me ? '▶ ' : ''}${esc(r.crew)} <b>${r.res ? (r.res.dnf ? 'DNF' : this.fmt(r.res.time)) : i === mi ? '' : (r.s > this.sProg ? '+' : '−') + Math.round(Math.abs(r.s - this.sProg)) + ' m'}</b></div>` : '').join('');
+    return `<div class="rhPos">POZICE <b>${mi + 1}</b> / ${L.length}</div>` + L.map((r, i) => (i < 3 || Math.abs(i - mi) <= 1) ? `<div style="color:${r.me ? '#ffd27a' : r.a.col || RALLY_AI_COL}">${i + 1}. ${r.me ? '▶ ' : ''}${esc(r.crew)} <b>${r.res ? (r.res.dnf ? 'DNF' : this.fmt(r.res.time)) : i === mi ? '' : (r.s > this.sProg ? '+' : '−') + Math.round(Math.abs(r.s - this.sProg)) + ' m'}</b></div>` : '').join('');
   },
   // konečné pořadí pro výsledky: kdo nedojel, tomu se čas dopočítá podle jeho průměrné rychlosti
   aiRanked() {
@@ -346,7 +349,7 @@ Object.assign(Rally, {
     for (const a of this.ais) {
       let res = a.res;
       if (!res) { const avg = Math.max(6, (a.sProg - a.s0) / Math.max(1, T)); res = { dnf: false, time: T + (tr.len - a.sProg) / avg, est: true }; }
-      rows.push({ crew: a.crew, res, col: RALLY_AI_COL, id: a.id });
+      rows.push({ crew: a.crew, res, col: a.col || RALLY_AI_COL, id: a.id, rkey: a.rkey });
     }
     return rows.sort((p, q) => (p.res.dnf ? 1 : 0) - (q.res.dnf ? 1 : 0) || (p.res.time || 1e9) - (q.res.time || 1e9));
   },
