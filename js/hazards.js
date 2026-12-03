@@ -35,7 +35,7 @@ const Hazards = {
     // --- bouře ---
     const st = this.storm;
     if (!st.active) {
-      this.stormCd -= dt;
+      if (!Weather.remote()) this.stormCd -= dt;   // v multiplayeru bouři spouští jen hostitel
       if (this.stormCd <= 0) {
         this.stormCd = 120 + Math.random() * 160;
         if (km > 0.6 && Math.random() < bio.storm) {
@@ -46,7 +46,7 @@ const Hazards = {
       }
     } else {
       st.t += dt;
-      if (st.t > st.dur) { st.active = false; Game.msg('Bouře ustala', 'good'); }
+      if (st.t > st.dur + (Weather.remote() ? 4 : 0)) { st.active = false; Game.msg('Bouře ustala', 'good'); }
     }
     const target = st.active ? U.smooth(0, 6, st.t) * (1 - U.smooth(st.dur - 6, st.dur, st.t)) : 0;
     st.s += (target - st.s) * Math.min(1, dt * 0.8);

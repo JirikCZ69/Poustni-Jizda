@@ -22,16 +22,16 @@ const Weather = {
     this.tornado = null;
     this._c = new THREE.Color();
   },
-  start(kind, eye) {
-    this.kind = kind; this.t = 0;
-    this.dur = { rain: 55 + Math.random() * 40, thunder: 50 + Math.random() * 35, tornado: 75, quake: 9 + Math.random() * 7 }[kind];
+  start(kind, eye, dur) {
+    this.kind = kind; this.t = 0; this._wxT = 0;   // hostitel hned pošle novinku kámošům
+    this.dur = dur || { rain: 55 + Math.random() * 40, thunder: 50 + Math.random() * 35, tornado: 75, quake: 9 + Math.random() * 7 }[kind];
     const m = { rain: ['Začíná pršet – silnice klouže!', 'warn'], thunder: ['Blíží se bouřka! Blesky a liják', 'warn'], tornado: ['TORNÁDO! Drž se od něj dál!', 'bad'], quake: ['ZEMĚTŘESENÍ!', 'bad'] }[kind];
     Game.msg(m[0], m[1]); Game.bigText(WEATHER_NAME[kind].toUpperCase());
     if (kind === 'tornado') this.spawnTornado(eye);
     if (kind === 'quake') Sfx.burst(2.5, 120, 0.6, 'lowpass', true);
   },
   end() {
-    const k = this.kind; this.kind = null;
+    const k = this.kind; this.kind = null; this._wxT = 0;
     Game.msg({ rain: 'Přestalo pršet', thunder: 'Bouřka přešla', tornado: 'Tornádo se rozpadlo', quake: 'Země se uklidnila' }[k], 'good');
     if (this.tornado) { this.scene.remove(this.tornado.g); this.tornado = null; }
   },
@@ -121,8 +121,11 @@ const Weather = {
   update(dt, ctx) {
     this._quiet = false;
     const { eye, km } = ctx, bio = World.biome(eye.z);
-    // plánování: jen když zrovna neřádí písečná bouře
-    if (!this.kind) {
+    this._eye = eye;
+    this.netSync(dt);
+    // plánování: jen když zrovna neřádí písečná bouře (v multiplayeru počasí řídí hostitel, ostatní ho jen přebírají)
+    if (this.remote()) { if (this.kind) { this.t += dt; if (this.t > this.dur + 4) this.end(); } }
+    else if (!this.kind) {
       this.cd -= dt;
       if (this.cd <= 0) {
         this.cd = 80 + Math.random() * 110;
@@ -191,6 +194,44 @@ const Weather = {
   silence() {
     if (this._snd && !this._quiet) { for (const g of Object.values(this._snd)) g.gain.value = 0; }
     this._quiet = true; if (this.drops) this.drops.visible = false;
+  },
+  // ---------- multiplayer: všichni mají stejné počasí, písečnou bouři i denní dobu jako hostitel ----------
+  remote() { return typeof Net !== 'undefined' && Net.active && !Net.isHost && Net.connected(); },
+  netSync(dt) {
+    if (typeof Net === 'undefined' || !Net.active || !Net.isHost || !Net.connected()) return;
+    this._wxT = (this._wxT === undefined ? 0 : this._wxT) - dt;
+    const st = Hazards.storm;
+    if (st.active !== this._wxSS) { this._wxSS = st.active; this._wxT = 0; }
+    if (this._wxT > 0) return;
+    this._wxT = 2;
+    const T = this.tornado, r = (v) => Math.round(v * 100) / 100;
+    Net.send({ t: 'wx', k: this.kind || '', wt: r(this.t), wd: r(this.dur), tw: T ? [r(T.x), r(T.z), r(T.vx), r(T.vz)] : 0,
+      ss: st.active ? 1 : 0, st: r(st.t), sd: r(st.dur), sw: [r(st.wx), r(st.wz)], day: Math.round(Hazards.dayT * 1e5) / 1e5 });
+  },
+  onNet(d) {
+    if (!this.scene || Net.isHost) return;
+    const num = (v, def) => (typeof v === 'number' && isFinite(v) ? v : def);
+    const k = WEATHER_NAME[d.k] ? d.k : null, eye = this._eye || Game._eye || { x: 0, z: 0 };
+    if (k !== this.kind) { if (this.kind) this.end(); if (k) this.start(k, eye, num(d.wd, 30)); }
+    if (k) {
+      this.dur = num(d.wd, this.dur); const wt = num(d.wt, this.t);
+      if (Math.abs(wt - this.t) > 1) this.t = wt;
+      const T = this.tornado, tw = d.tw;
+      if (T && Array.isArray(tw) && tw.length === 4) {
+        const far = Math.hypot(T.x - tw[0], T.z - tw[1]) > 12;
+        T.x = far ? tw[0] : U.lerp(T.x, tw[0], 0.5); T.z = far ? tw[1] : U.lerp(T.z, tw[1], 0.5); T.vx = num(tw[2], T.vx); T.vz = num(tw[3], T.vz);
+      }
+    }
+    // písečná bouře
+    const st = Hazards.storm;
+    if (d.ss && !st.active) { st.active = true; Game.msg('Blíží se písečná bouře!', 'warn'); }
+    else if (!d.ss && st.active) { st.active = false; Game.msg('Bouře ustala', 'good'); }
+    if (d.ss) {
+      st.dur = num(d.sd, st.dur); const t = num(d.st, st.t); if (Math.abs(t - st.t) > 1) st.t = t;
+      if (Array.isArray(d.sw)) { st.wx = num(d.sw[0], st.wx); st.wz = num(d.sw[1], st.wz); }
+    }
+    // denní doba
+    const day = num(d.day, Hazards.dayT); if (Math.abs(day - Hazards.dayT) > 0.002) Hazards.dayT = U.clamp(day, 0, 1);
   },
   force(kind) { if (this.kind) this.end(); this.start(kind, Game._eye); },
   status() { return this.kind ? WEATHER_NAME[this.kind] : null; },

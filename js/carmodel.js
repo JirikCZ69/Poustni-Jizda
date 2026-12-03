@@ -256,7 +256,7 @@ const CarModel = {
       const s = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.16, 0.015), U.mat(0x1d1a18));
       s.position.set(Math.sin(a) * 0.08, -Math.cos(a) * 0.08, 0); s.rotation.z = -a; parts.wheelGrp.add(s);
     }
-    box(0.07, 0.07, 0.25, U.mat(0x1d1a18), 0.38, 0.8, 0.33, -0.35, 0, 0, null, false);
+    box(0.07, 0.07, 0.22, U.mat(0x1d1a18), 0.38, 0.79, 0.3, 0.35, 0, 0, null, false);   // sloupek řízení míří dolů do palubky – nezakrývá spodní řádek budíků
     parts.gearStick = new THREE.Group(); parts.gearStick.position.set(0, 0.63, 0.1); root.add(parts.gearStick);
     const st = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.25, 5), chrome); st.position.y = 0.12; parts.gearStick.add(st);
     const kn = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), U.mat(0x111111)); kn.position.y = 0.25; parts.gearStick.add(kn);
@@ -417,13 +417,14 @@ const CarModel = {
       ['BATERIE', bat ? bat.charge / 100 : 0, bat ? `${Math.round(bat.charge)}%` : '—', !bat || bat.charge < 20],
     ];
     bars.forEach(([lab, v, txt, warn], i) => {
-      const x = 318 + i * 64, y0 = 150, hh = 150;
+      const x = 318 + i * 64, y0 = 142, hh = 134;   // popisky výš a čitelně i bez proudu – nezakryje je volant
       g.fillStyle = '#0b0907'; g.fillRect(x, y0, 60, hh);
       const f = U.clamp(v, 0, 1);
       g.fillStyle = !lit ? '#3a3028' : warn ? '#e0442f' : '#e9a23b';
       g.fillRect(x + 8, y0 + 6 + (hh - 12) * (1 - f), 44, (hh - 12) * f);
-      g.fillStyle = warn && lit ? '#ff6a50' : fg; g.font = 'bold 14px Arial';
-      g.fillText(lab, x + 30, y0 + hh + 16); g.font = 'bold 19px Arial'; g.fillText(txt, x + 30, y0 + hh + 38);
+      g.fillStyle = warn && lit ? '#ff6a50' : lit ? fg : '#a89880'; g.font = 'bold 15px Arial';
+      { const w = g.measureText(lab).width; if (w > 58) g.font = `bold ${Math.floor(15 * 58 / w)}px Arial`; }   // dlouhý popisek se zmenší, ať nelézá do vedlejšího
+      g.fillText(lab, x + 30, y0 + hh + 16); g.font = 'bold 21px Arial'; g.fillText(txt, x + 30, y0 + hh + 40);
     });
     const s = car.slots, low = (k, v) => !s[k] || s[k].cond < v;
     const lamps = [['(P)', car.handbrake, '#e0442f'], ['MOTOR', low('engine', 40), '#ff9a2a'], ['TEPLO', car.engineTemp > 115, '#e0442f'],
@@ -431,7 +432,7 @@ const CarModel = {
       ['SVÍČKY', low('plugs', 25), '#ff9a2a'], ['FILTR', low('airfilter', 25), '#ff9a2a'], ['PNEU', car.tires.some(t => t.cond < 20), '#ff9a2a'],
       ['KAROS', car.body < 35, '#ff9a2a']];
     g.font = 'bold 15px Arial';
-    lamps.forEach(([t, on, c], i) => { g.fillStyle = on && lit ? c : '#3a3028'; g.fillText(t, 56 + i * 101, 380); });
+    lamps.forEach(([t, on, c], i) => { g.fillStyle = on && lit ? c : '#4a3e32'; g.fillText(t, 56 + i * 101, 362); });
     if (!car.running) { g.fillStyle = lit ? '#e0442f' : '#3a3028'; g.font = 'bold 20px Arial'; g.fillText('MOTOR VYP', 512, 140); }
     parts.dashTex.needsUpdate = true;
   },

@@ -127,7 +127,7 @@ const Net = {
   },
   // zprávy od ostatních hráčů jsou nedůvěryhodné: texty bez HTML znaků a s limitem délky, žádné prototypové klíče,
   // omezená hloubka/velikost → nikdo nemůže přes nick či jinou zprávu podstrčit kód do stránky ostatních
-  HOST_ONLY: new Set(['welcome', 'full', 'lobby', 'left', 'start', 'rgo', 'fgo', 'kst', 'kseats', 'bnd', 'bdie']),
+  HOST_ONLY: new Set(['welcome', 'full', 'lobby', 'left', 'start', 'rgo', 'fgo', 'kst', 'kseats', 'bnd', 'bdie', 'wx']),
   clean(v, dep = 0) {
     if (typeof v === 'string') return v.replace(/[<>&"'`\\]/g, '').slice(0, 120);
     if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -304,6 +304,7 @@ const Net = {
       case 'kreq': case 'kseat': case 'kst': case 'kseats': case 'bnd': case 'bdie': case 'bhit': case 'bram': case 'bspawn': if (Game.playing) Coop.onNet(d); break;
       case 'cdown': case 'crevused': case 'crevive': case 'cheal': case 'cgive': case 'cfix': case 'cride': Odysea.onNet(d); break;
       case 'xdisc': case 'xlev': case 'xopen': case 'xping': case 'xradio': if (typeof Explore !== 'undefined' && Game.playing) Explore.onNet(d); break;
+      case 'wx': if (d.from === 0 && Game.playing && typeof Weather !== 'undefined') Weather.onNet(d); break;
       case 'cdead': if (p) Game.msg(`☠ ${p.nick} to nezvládl (${String(d.reason || '').slice(0, 60)})`, 'bad'); break;
       case 'dead': if (p && !this.raceOver) { p.dead = true; Game.msg(`${p.nick} umřel (${d.reason}) – minuta penalizace, jeď!`, 'good'); } break;
       case 'win': if (!this.raceOver) Game.raceEnd(d.from, `${this.nickOf(d.from)} dojel do cíle (${RACE_KM} km) jako první.`); break;
