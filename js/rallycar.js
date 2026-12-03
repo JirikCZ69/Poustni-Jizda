@@ -107,8 +107,8 @@ class RallyCar {
     if (s.auto) {   // automat: S při stání = zpátečka, W = jedna
       // zpátečka až když auto stojí a brzdu držíš ještě chvilku (ne při dobrzďování)
       this.revT = !s.noRev && this.gear > 0 && (inp.brk || 0) > 0.5 && Math.abs(this.vf) < 0.25 && this.thr < 0.1 ? (this.revT || 0) + dt : 0;
-      if (this.revT > 0.35) { this.gear = -1; this.shiftT = 0.25; this.revT = 0; }
-      else if (this.gear === -1 && (inp.thr > 0.5 || s.noRev) && this.vf > -0.6) { this.gear = 1; this.shiftT = 0.25; }
+      if (this.revT > (s.revDelay || 0.35)) { this.gear = -1; this.shiftT = s.revDelay ? 0.12 : 0.25; this.revT = 0; }
+      else if (this.gear === -1 && (inp.thr > 0.5 || s.noRev) && this.vf > -0.6) { this.gear = 1; this.shiftT = s.revDelay ? 0.12 : 0.25; }
     }
     const rev = this.gear === -1, brkIn = rev && s.auto ? this.thr : this.brk;
     let thrIn = rev && s.auto ? this.brk : this.thr;
@@ -294,7 +294,7 @@ class RallyCar {
     this.slipAmt = slipSum / (4 * N); this.wspin = spinSum / (4 * N);
     if (inp.direct && typeof Pad !== 'undefined') {   // force feedback: rychlost, smyk a povrch pod předními koly
       const vl = this.vx * Math.cos(this.h) - this.vz * Math.sin(this.h), sf = this.surf[0];
-      Pad.feel(this.speed, Math.atan2(vl, Math.max(1, Math.abs(this.vf))), this.air ? 0 : sf === 'asphalt' ? 0.03 : sf === 'gravel' ? 0.3 : sf === 'sand' ? 0.22 : 0.45);
+      Pad.feel(this.speed, Math.atan2(vl, Math.max(1, Math.abs(this.vf))), this.air ? 0 : sf === 'asphalt' ? 0.03 : sf === 'gravel' ? 0.3 : sf === 'sand' ? 0.22 : sf === 'dmud' ? 0.22 : sf === 'dsand' ? 0.2 : 0.45);
     }
     const land = this.lastLand; this.lastLand = 0;
     return land;

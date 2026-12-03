@@ -3,16 +3,23 @@
 // Rozhraní pro fyziku (RallyCar přes tr.api): nearest / surfAt / height.
 const DERBY_ARENAS = [
   { id: 'oval', name: 'Bahenní ovál', desc: 'Klasika z venkova: rozbahněný ovál, betonové zídky, hromada pneumatik uprostřed a plné tribuny.',
-    shape: 'oval', L: 20, R: 28, surf: 'gravel', theme: 'mud', sky: 0xb8cce0, fog: 0xc4d2e0, ground: '#6b5236',
+    shape: 'oval', L: 20, R: 28, surf: 'dmud', theme: 'mud', sky: 0xb8cce0, fog: 0xc4d2e0, ground: '#6b5236',
     obst: [{ x: 0, z: 0, r: 2.6, k: 'tires' }, { x: -24, z: 9, r: 1.5, k: 'wreck', ry: 0.4 }, { x: 25, z: -10, r: 1.5, k: 'wreck', ry: 2.2 }, { x: -6, z: -17, r: 1.1, k: 'bales' }, { x: 9, z: 17, r: 1.1, k: 'bales' }] },
   { id: 'pit', name: 'Pouštní jáma', desc: 'Kruhová jáma v písku: svahy po krajích, hrboly a skokánky uprostřed. Kdo vyjede po svahu, spadne zpátky do mely.',
-    shape: 'circle', R: 40, surf: 'sand', theme: 'desert', sky: 0xf0bf8a, fog: 0xecc08e, ground: '#d2a865', bowl: 5.5, sunset: true,
+    shape: 'circle', R: 40, surf: 'dsand', theme: 'desert', sky: 0xf0bf8a, fog: 0xecc08e, ground: '#d2a865', bowl: 5.5, sunset: true,
     mounds: [[0, 0, 1.9, 5.5], [-17, 9, 1.3, 3.4], [16, -11, 1.3, 3.4], [6, 21, 1.0, 3], [-10, -22, 1.0, 3]],
     obst: [{ x: 22, z: 14, r: 1.6, k: 'wreck', ry: 1.1 }, { x: -24, z: -6, r: 1.1, k: 'barrels' }] },
   { id: 'stadium', name: 'Noční stadion', desc: 'Udusaná hlína pod reflektory, ostrůvek z pneumatik uprostřed a tribuny dokola. Hraje se, dokud jede poslední auto.',
-    shape: 'rect', W: 44, D: 30, rc: 11, surf: 'gravel', theme: 'night', night: true, sky: 0x0b1020, fog: 0x0e1426, ground: '#5a4a3c',
+    shape: 'rect', W: 44, D: 30, rc: 11, surf: 'dmud', theme: 'night', night: true, sky: 0x0b1020, fog: 0x0e1426, ground: '#5a4a3c',
     obst: [{ x: 0, z: 0, r: 6, k: 'island' }, { x: -26, z: -14, r: 1.2, k: 'blocks' }, { x: 26, z: 14, r: 1.2, k: 'blocks' }, { x: 26, z: -15, r: 1.2, k: 'bales' }, { x: -26, z: 15, r: 1.2, k: 'bales' }] },
 ];
+
+// derby povrchy: udusaná hlína a ujetý písek – drží líp než rally šotolina (auta mají jezdit a bourat, ne plavat)
+RALLY_SURF.dmud = { name: 'Udusaná hlína', mu: 1.02, roll: 0.02, slip: 1.1, dust: 1, col: 0x6b5236 };
+RALLY_SURF.dsand = { name: 'Ujetý písek', mu: 0.95, roll: 0.03, slip: 1.2, dust: 1.3, col: 0xd2a865 };
+for (const c in RALLY_COMPOUND) { RALLY_COMPOUND[c].dmud = 1; RALLY_COMPOUND[c].dsand = 1; }
+RC_PEAK.dmud = [0.12, 0.15]; RC_PEAK.dsand = [0.14, 0.17];
+if (typeof RC_TEX !== 'undefined') { RC_TEX.dmud = 0.004; RC_TEX.dsand = 0.006; }
 
 const DerbyArena = {
   cache: {},

@@ -6,18 +6,21 @@
 // Pořadí položek v polích se NESMÍ měnit (uložený profil si pamatuje index) – nové díly jen na konec.
 const DERBY_CATS = [
   { id: 'engine', name: 'Motor', items: [
-    { n: 'Unavený čtyřválec', d: '110 k. Jede, ale moc toho neutáhne.', hp: 110, red: 6000, lay: 'i4', cyl: 4, price: 0, lvl: 1 },
-    { n: '2.0 z vrakoviště', d: '150 k, na první rány to stačí.', hp: 150, red: 6400, lay: 'i4', cyl: 4, price: 1800, lvl: 1 },
-    { n: 'Šestiválec 3.0', d: '210 k, utáhne i pancíř a klec.', hp: 210, red: 6400, lay: 'i6', cyl: 6, price: 6000, lvl: 3 },
-    { n: 'V8 4.6 z policejního sedanu', d: '280 k, dělaný na honičky a nárazy.', hp: 280, red: 6000, lay: 'v8', cyl: 8, price: 14000, lvl: 6 },
+    { n: 'Unavený čtyřválec', d: '130 k. Jede, ale moc toho neutáhne.', hp: 130, red: 6000, lay: 'i4', cyl: 4, price: 0, lvl: 1 },
+    { n: '2.0 z vrakoviště', d: '165 k, na první rány to stačí.', hp: 165, red: 6400, lay: 'i4', cyl: 4, price: 1800, lvl: 1 },
+    { n: 'Šestiválec 3.0', d: '220 k, utáhne i pancíř a klec.', hp: 220, red: 6400, lay: 'i6', cyl: 6, price: 6000, lvl: 3 },
+    { n: 'V8 4.6 z policejního sedanu', d: '290 k, dělaný na honičky a nárazy.', hp: 290, red: 6000, lay: 'v8', cyl: 8, price: 14000, lvl: 6 },
     { n: 'V8 6.0 big block', d: '370 k a moment jako buldozer.', hp: 370, red: 5800, lay: 'v8', cyl: 8, price: 30000, lvl: 10 },
     { n: 'V8 s kompresorem', d: '480 k. Rozjezd, který odhodí každého.', hp: 480, red: 6400, lay: 'v8', cyl: 8, price: 60000, lvl: 15 },
+    { n: 'Turbodiesel z traktoru', d: '250 k, ale tah od volnoběhu – ideální na tlačení.', hp: 250, red: 4600, lay: 'i6', cyl: 6, price: 11000, lvl: 5 },
+    { n: 'V12 z limuzíny', d: '580 k. Nejsilnější srdce na vrakovišti.', hp: 580, red: 6200, lay: 'v8', cyl: 8, price: 110000, lvl: 19 },
   ] },
   { id: 'cool', name: 'Ochrana motoru', items: [
     { n: 'Sériový chladič', d: 'Rána do čumáku jde rovnou do motoru.', em: 1, price: 0, lvl: 1 },
     { n: 'Přesunutý chladič', d: 'Chladič za motorem – motor dostane o 20 % méně.', em: 0.8, price: 2200, lvl: 2 },
     { n: 'Ocelová vana motoru', d: 'Motor dostane o 35 % méně.', em: 0.65, price: 9000, lvl: 5 },
     { n: 'Chlazení schované v kleci', d: 'Motor dostane o polovinu méně.', em: 0.5, price: 26000, lvl: 9 },
+    { n: 'Chladič na střeše', d: 'Kam rána nedosáhne. Motor dostane o 62 % méně.', em: 0.38, price: 52000, lvl: 14 },
   ] },
   { id: 'ram', name: 'Beranidlo', items: [
     { n: 'Sériový nárazník', d: 'Plast a pěna. Moc toho nevydrží.', atk: 1, fp: 1, kg: 0, price: 0, lvl: 1 },
@@ -25,6 +28,7 @@ const DERBY_CATS = [
     { n: 'Ocelová trubka', d: 'Úder +30 %, čumák o 30 % odolnější.', atk: 1.3, fp: 0.7, kg: 40, price: 5500, lvl: 3 },
     { n: 'Pluh z traverzy', d: 'Úder +50 %, čumák o 45 % odolnější.', atk: 1.5, fp: 0.55, kg: 70, price: 15000, lvl: 7 },
     { n: 'Beranidlo z kolejnice', d: 'Úder +75 %, čumák skoro nezničitelný.', atk: 1.75, fp: 0.42, kg: 100, price: 38000, lvl: 12 },
+    { n: 'Radlice ze sněžného pluhu', d: 'Úder ×2, čumák vydrží všechno. Těžká.', atk: 2.0, fp: 0.34, kg: 150, price: 80000, lvl: 17 },
   ] },
   { id: 'cage', name: 'Ochranný rám', items: [
     { n: 'Bez klece', d: 'Auto vydrží 100 bodů poškození.', hp: 100, kg: 0, price: 0, lvl: 1 },
@@ -32,34 +36,105 @@ const DERBY_CATS = [
     { n: 'Šestibodová klec', d: 'Výdrž 145.', hp: 145, kg: 45, price: 8000, lvl: 4 },
     { n: 'Svařovaná klec', d: 'Výdrž 175.', hp: 175, kg: 70, price: 20000, lvl: 8 },
     { n: 'Klec z chrom-molybdenu', d: 'Výdrž 210 a ještě lehčí.', hp: 210, kg: 55, price: 48000, lvl: 13 },
+    { n: 'Klec z kolejnic', d: 'Výdrž 250. Auto je spíš tank.', hp: 250, kg: 120, price: 95000, lvl: 18 },
   ] },
   { id: 'plates', name: 'Pancíř boků a zádi', items: [
     { n: 'Holé plechy', d: 'Rána do boku bolí nejvíc.', sp: 1, kg: 0, price: 0, lvl: 1 },
     { n: 'Navařené plechy', d: 'Boky a záď o 15 % odolnější.', sp: 0.85, kg: 35, price: 2000, lvl: 2 },
     { n: 'Zdvojené dveře', d: 'Boky a záď o 30 % odolnější.', sp: 0.7, kg: 60, price: 7000, lvl: 5 },
     { n: 'Pancéřové pláty', d: 'Boky a záď o 45 % odolnější.', sp: 0.55, kg: 95, price: 22000, lvl: 9 },
+    { n: 'Tankový pancíř', d: 'Boky a záď o 58 % odolnější.', sp: 0.42, kg: 140, price: 56000, lvl: 15 },
   ] },
   { id: 'tires', name: 'Pneumatiky', items: [
-    { n: 'Ojeté gumy', d: 'Kloužou a kola rády upadnou.', tier: 0.94, wr: 1.2, price: 0, lvl: 1 },
-    { n: 'Nové silniční', d: 'Lepší úchyt.', tier: 1.0, wr: 1.0, price: 900, lvl: 1 },
-    { n: 'Terénní s hrubým vzorkem', d: 'Drží v blátě i v písku.', tier: 1.08, wr: 0.85, price: 4000, lvl: 3 },
-    { n: 'Zesílené pneumatiky', d: 'Kolo jen tak neurazíš.', tier: 1.04, wr: 0.5, price: 12000, lvl: 6 },
-    { n: 'Plné gumy z vysokozdvižky', d: 'Nedají se prorazit ani skoro utrhnout.', tier: 1.02, wr: 0.25, price: 30000, lvl: 11 },
+    { n: 'Ojeté gumy', d: 'Trochu kloužou a kola rády upadnou.', tier: 0.97, wr: 1.2, price: 0, lvl: 1 },
+    { n: 'Nové silniční', d: 'Lepší úchyt.', tier: 1.02, wr: 1.0, price: 900, lvl: 1 },
+    { n: 'Terénní s hrubým vzorkem', d: 'Drží v blátě i v písku.', tier: 1.1, wr: 0.85, price: 4000, lvl: 3 },
+    { n: 'Zesílené pneumatiky', d: 'Kolo jen tak neurazíš.', tier: 1.07, wr: 0.5, price: 12000, lvl: 6 },
+    { n: 'Plné gumy z vysokozdvižky', d: 'Nedají se prorazit ani skoro utrhnout.', tier: 1.05, wr: 0.25, price: 30000, lvl: 11 },
+    { n: 'Traktorové hřeby', d: 'Zakousnou se do čehokoli. Nejlepší úchyt.', tier: 1.18, wr: 0.45, price: 45000, lvl: 14 },
+  ] },
+  { id: 'gear', name: 'Převodovka', items: [
+    { n: 'Sériový automat', d: 'Líně řadí, dlouhé převody.', final: 4.1, shift: 0.3, price: 0, lvl: 1 },
+    { n: 'Zkrácené převody', d: 'Rychlejší rozjezd z místa – v aréně to rozhoduje.', final: 4.7, shift: 0.24, price: 2500, lvl: 2 },
+    { n: 'Sekvenční převodovka', d: 'Řadí bleskově, krátké převody.', final: 4.9, shift: 0.1, price: 16000, lvl: 7 },
+    { n: 'Derby převodovka s uzávěrkou', d: 'Nejkratší převody a silnější ručka na otočky.', final: 5.3, shift: 0.08, diff: 0.75, price: 36000, lvl: 12 },
+  ] },
+  { id: 'susp', name: 'Podvozek', items: [
+    { n: 'Sériový podvozek', d: 'Kola se po ráně snadno ohnou.', wr: 1, sk: 1.0, price: 0, lvl: 1 },
+    { n: 'Zesílená ramena', d: 'Kola o 25 % odolnější.', wr: 0.75, sk: 1.08, price: 2000, lvl: 2 },
+    { n: 'Výztuhy náprav', d: 'Kola o 45 % odolnější, auto pevnější v zatáčce.', wr: 0.55, sk: 1.18, price: 11000, lvl: 6 },
+    { n: 'Podvozek z dodávky', d: 'Kola o 60 % odolnější, tvrdé pružiny.', wr: 0.4, sk: 1.3, price: 28000, lvl: 11 },
+  ] },
+  { id: 'nitro', name: 'Nitro', items: [
+    { n: 'Bez nitra', d: 'Rozjezd jen motorem.', nc: 0, nd: 0, na: 0, price: 0, lvl: 1 },
+    { n: 'Malá láhev', d: '1 nitro na zápas. Rána s nitrem je o 30 % silnější.', nc: 1, nd: 1.0, na: 10, price: 3000, lvl: 2 },
+    { n: 'Dvě láhve', d: '2 nitra na zápas.', nc: 2, nd: 1.0, na: 10, price: 9000, lvl: 4 },
+    { n: 'Velká láhev', d: '2 delší a silnější nitra.', nc: 2, nd: 1.4, na: 12, price: 20000, lvl: 8 },
+    { n: 'Nitro systém s tryskami', d: '3 dlouhá nitra na zápas. Funguje i při couvání.', nc: 3, nd: 1.5, na: 14, price: 42000, lvl: 13 },
+  ] },
+  { id: 'repair', name: 'Opravy v zápase', items: [
+    { n: 'Bez nářadí', d: 'Co se rozbije, zůstane rozbité.', rc: 0, ra: 0, price: 0, lvl: 1 },
+    { n: 'Izolepa a drát', d: '1 oprava za zápas: +18 výdrže. Musíš stát 1,6 s.', rc: 1, ra: 18, price: 1200, lvl: 1 },
+    { n: 'Svářečka v kufru', d: '1 oprava: +32 výdrže a spraví i kus motoru.', rc: 1, ra: 32, price: 7000, lvl: 4 },
+    { n: 'Svářečka a náhradní díly', d: '2 opravy po +32.', rc: 2, ra: 32, price: 22000, lvl: 9 },
+    { n: 'Mechanik na zadním sedadle', d: '3 opravy po +38.', rc: 3, ra: 38, price: 45000, lvl: 14 },
   ] },
 ];
-const DERBY_GROUPS = [['motor', Ic('flame') + ' Motor', ['engine', 'cool']], ['armor', Ic('shield') + ' Pancíř', ['ram', 'cage', 'plates']], ['wheels', Ic('wheel') + ' Kola', ['tires']]];
+const DERBY_GROUPS = [['motor', Ic('flame') + ' Motor', ['engine', 'cool', 'gear']], ['armor', Ic('shield') + ' Pancíř', ['ram', 'cage', 'plates']], ['chassis', Ic('wheel') + ' Podvozek', ['tires', 'susp']], ['tools', Ic('wrench') + ' Výbava', ['nitro', 'repair']]];
+// ozdoby: jen vzhled (a chlouba), kupují se jednou, zapínají zvlášť
+const DERBY_DECO = [
+  { id: 'flag', n: 'Vlajka na anténě', price: 800, lvl: 1 },
+  { id: 'cone', n: 'Dopravní kužel na střeše', price: 600, lvl: 1 },
+  { id: 'bar', n: 'Majáky na střeše', price: 1500, lvl: 2 },
+  { id: 'chains', n: 'Řetězy na nárazníku', price: 2000, lvl: 3 },
+  { id: 'skull', n: 'Lebka na kapotě', price: 2500, lvl: 4 },
+  { id: 'horns', n: 'Býčí rohy', price: 3500, lvl: 5 },
+  { id: 'wing', n: 'Křídlo z vrat od stodoly', price: 4000, lvl: 6 },
+  { id: 'stacks', n: 'Komínové výfuky', price: 5000, lvl: 8 },
+  { id: 'spikes', n: 'Bodáky na kolech', price: 7000, lvl: 10 },
+  { id: 'crown', n: 'Zlatá koruna šampiona', price: 25000, lvl: 1, cup: 2 },
+];
+// šampionáty: 3 kola, body podle umístění, poháry
+const DERBY_CUPS = [
+  { n: 'Okresní přebor', d: 'Sousedi, rezavé kombíky a jedna babička.', lvl: 1, bots: 4, tier: 0.08, dm: 0.85, arenas: [0, 1, 0], prize: 3000 },
+  { n: 'Krajská liga', d: 'Už mají klece a vyztužené nárazníky.', lvl: 3, bots: 5, tier: 0.25, dm: 0.92, arenas: [1, 2, 0], prize: 8000 },
+  { n: 'Pohár vrakovišť', d: 'Profíci, co couvají zádí a míří do boků.', lvl: 6, bots: 6, tier: 0.45, dm: 1, arenas: [2, 0, 1], prize: 18000 },
+  { n: 'Národní šampionát', d: 'Sedm aut, pancíře, nitra a svářečky.', lvl: 10, bots: 7, tier: 0.68, dm: 1.05, arenas: [0, 2, 1], prize: 40000 },
+  { n: 'Mistrovství Evropy', d: 'Nejlepší demoliční řidiči. Jen pro tanky.', lvl: 14, bots: 7, tier: 0.9, dm: 1.1, arenas: [1, 0, 2], prize: 90000 },
+];
+const DERBY_CUP_PTS = [10, 7, 5, 4, 3, 2, 1, 0];
+const DERBY_CHALL = [
+  { id: 'games', n: 'Odehraj zápasy', g: [5, 30, 100], r: [800, 4000, 12000] },
+  { id: 'kills', n: 'Vyřaď soupeře', g: [5, 30, 120], r: [1500, 6000, 20000] },
+  { id: 'wins', n: 'Vyhraj zápas', g: [1, 10, 40], r: [2000, 8000, 25000] },
+  { id: 'tbone', n: 'Napal někoho do boku (T-BONE)', g: [10, 60, 250], r: [1000, 5000, 15000] },
+  { id: 'rear', n: 'Trefa zádí', g: [10, 60, 250], r: [1000, 5000, 15000] },
+  { id: 'head', n: 'Čelovka', g: [5, 30, 120], r: [1000, 4000, 12000] },
+  { id: 'wall', n: 'Natlač soupeře do zdi', g: [5, 40, 150], r: [1000, 5000, 14000] },
+  { id: 'wheels', n: 'Urazit soupeřům kola', g: [3, 25, 100], r: [1200, 6000, 16000] },
+  { id: 'nitro', n: 'Rána s nitrem', g: [5, 30, 120], r: [1500, 6000, 16000] },
+  { id: 'repair', n: 'Oprav auto během zápasu', g: [3, 20, 60], r: [800, 4000, 10000] },
+  { id: 'survive', n: 'Dožij se konce zápasu', g: [3, 20, 60], r: [1500, 6000, 18000] },
+  { id: 'pts', n: 'Nasbírej body ze zápasů', g: [10000, 100000, 600000], r: [1500, 8000, 30000] },
+  { id: 'cups', n: 'Vyhraj šampionát', g: [1, 3, 5], r: [5000, 20000, 60000] },
+];
 const DERBY_TIME = 240;
-const DERBY_BOTS = ['Rezavý Franta', 'Kamikaze Kája', 'Plechovka', 'Drtič', 'Babička Zdena', 'Bourák Béďa', 'Šrot Šimon', 'Zlomená Náprava', 'Turbo Tonda', 'Pepa Pancíř', 'Mlátička', 'Kapota Karel'];
+const DERBY_BOTS = ['Rezavý Franta', 'Kamikaze Kája', 'Plechovka', 'Drtič', 'Babička Zdena', 'Bourák Béďa', 'Šrot Šimon', 'Zlomená Náprava', 'Turbo Tonda', 'Pepa Pancíř', 'Mlátička', 'Kapota Karel', 'Divoká Dáša', 'Míra Mačkadlo'];
 const DERBY_BOT_COL = ['#ffb070', '#f5d04a', '#7ad8ff', '#d0a0ff', '#ff8ab0', '#a8ff7a', '#e8e8e8', '#ffc0a0'];
 const DERBY_BODIES = ['kara', 'kombi', 'taxi', 'pickup', 'rally', 'sherif', 'dodavka', 'muscle', 'offroad', 'hotrod'];
 const DERBY_PAINT = [0xd8402a, 0x2a6ad8, 0xe8c020, 0x3a9a4a, 0xe0e0d8, 0x8a3ac8, 0xe8702a, 0x2a2a2e, 0x5ac8e0, 0xc83a7a];
+// povahy botů: agresor jede po nejbližším, sup dorazí slabé, couvač chrání motor, opatrný se drží stranou a čeká
+const DERBY_PERS = [{ id: 'agr', vult: 0.3, rev: 0.15, cow: 0 }, { id: 'vult', vult: 1.2, rev: 0.3, cow: 0.2 }, { id: 'rev', vult: 0.5, rev: 0.9, cow: 0.1 }, { id: 'cow', vult: 0.8, rev: 0.4, cow: 1 }];
 
 const Derby = {
   active: false, mode: null, tab: 'engine', scenes: {}, racers: [],
   // ---------------------------------------------------------------- profil
   load() {
-    const d = { money: 2500, xp: 0, lvl: 1, own: {}, eq: {}, paint: 0xd8402a, num: 7, best: {}, arena: 0, bots: 5, cam: 'chase', wins: 0, kills: 0, games: 0 };
+    const d = { money: 2500, xp: 0, lvl: 1, own: {}, eq: {}, paint: 0xd8402a, num: 7, best: {}, arena: 0, bots: 5, cam: 'chase', wins: 0, kills: 0, games: 0,
+      deco: [], decoOn: [], cups: {}, cup: null, st: {}, ch: {}, rtab: 'free' };
     this.sv = Object.assign(d, U.store.get('pj_derby', {}));
+    for (const k of ['deco', 'decoOn']) if (!Array.isArray(this.sv[k])) this.sv[k] = [];
+    for (const k of ['cups', 'st', 'ch']) if (!this.sv[k] || typeof this.sv[k] !== 'object') this.sv[k] = {};
     for (const c of DERBY_CATS) { if (!this.sv.own[c.id]) this.sv.own[c.id] = [0]; if (this.sv.eq[c.id] === undefined) this.sv.eq[c.id] = 0; }
     if (!DERBY_ARENAS[this.sv.arena]) this.sv.arena = 0;
   },
@@ -75,13 +150,19 @@ const Derby = {
   // výkon a podvozek pro RallyCar
   stats(eq) {
     const P = (c) => this.part(c, eq), e = P('engine');
-    return { hp: e.hp, red: e.red, lay: e.lay, cyl: e.cyl, boost: 0, lag: 1, als: false, ratios: [3.1, 1.95, 1.38, 1.05, 0.84], final: 3.9, shift: 0.28,
-      mass: 1180 + P('ram').kg + P('cage').kg + P('plates').kg, brake: 1.05, springK: 1.08, tire: { c: 'all', tier: P('tires').tier }, lc: false, aero: 0, auto: true,
-      rwd: true, diff: 0.45, lock: 0.66, lockFade: 0.0007, gF: 1.06, gR: 1.0, stab: 0.35, hbT: 4600, inertia: 1.6, land: 0.5, noRev: false };
+    const g = P('gear'), su = P('susp');
+    // derby auto: pohon všech kol, krátké převody, záď drží (gR > gF), rejd se s rychlostí zmenšuje – má jezdit a bourat, ne plavat
+    return { hp: e.hp, red: e.red, lay: e.lay, cyl: e.cyl, boost: 0, lag: 1, als: false, ratios: [3.0, 1.9, 1.36, 1.04], final: g.final, shift: g.shift,
+      mass: 1080 + P('ram').kg + P('cage').kg + P('plates').kg, brake: 1.15, springK: 1.1 * su.sk, tire: { c: 'all', tier: P('tires').tier * 1.04 }, lc: false, aero: 0, auto: true,
+      rwd: false, gF: 1.14, gR: 1.24, stab: 0.35, hbT: 4200 + (g.diff ? 600 : 0), inertia: 1.2, land: 0.5, noRev: false, revDelay: 0.2 };
   },
   // obrana a útok podle dílů
-  armor(eq) { const P = (c) => this.part(c, eq); return { atk: P('ram').atk, fp: P('ram').fp, sp: P('plates').sp, hp: P('cage').hp, em: P('cool').em, wr: P('tires').wr }; },
-  look(sv) { sv = sv || this.sv; return { body: Dealer.sel(), skin: Dealer.skinSel(), paint: sv.paint, cosm: {}, ex: {}, num: sv.num, eq: Object.assign({}, sv.eq) }; },
+  armor(eq) {
+    const P = (c) => this.part(c, eq), n = P('nitro'), rp = P('repair');
+    return { atk: P('ram').atk, fp: P('ram').fp, sp: P('plates').sp, hp: P('cage').hp, em: P('cool').em, wr: P('tires').wr * P('susp').wr, nc: n.nc, nd: n.nd, na: n.na, rc: rp.rc, ra: rp.ra };
+  },
+  look(sv) { sv = sv || this.sv; return { body: Dealer.sel(), skin: Dealer.skinSel(), paint: sv.paint, cosm: {}, ex: {}, num: sv.num, eq: Object.assign({}, sv.eq), deco: sv.decoOn.slice() }; },
+  stat(k, n) { if (!this.sv) return; const st = this.sv.st; st[k] = (st[k] || 0) + (n || 1); },
   rating(eq) {
     let a = 0, w = 0;
     for (const c of DERBY_CATS) { const ord = this.sorted(c), it = c.items[eq[c.id]] || c.items[0], pos = Math.max(0, ord.findIndex(([q]) => q === it)); a += pos / Math.max(1, ord.length - 1); w++; }
@@ -120,9 +201,30 @@ const Derby = {
     if (plv >= 2) { const rp = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 0.06), steel); rp.position.set(0, 0.48, -2.36); g.add(rp); }
     // klec přes okna
     if (lvl('cage') >= 2) for (const s of [1, -1]) { const x = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1.3), steel); x.position.set(s * 0.8, 1.05, 0); x.rotation.x = 0.45; g.add(x); }
+    this.decorate(p, g, lk);
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     p.det = p.det || {};
     return p;
+  },
+
+  // ozdoby na auto (jen vzhled)
+  decorate(p, g, lk) {
+    const on = lk.deco || []; if (!on.length) return;
+    p.root.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(p.root), top = bb.max.y, fz = bb.max.z, rz = bb.min.z, hy = new THREE.Vector3(); p.hood.getWorldPosition(hy);
+    const M = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {})), add = (geo, mat, x, y, z, rx, ry, rz2, par) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz2 || 0); (par || g).add(m); return m; };
+    const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), C = (r1, r2, h, n) => new THREE.CylinderGeometry(r1, r2, h, n || 8);
+    const chrome = M(0x9a9a9e, { emissive: 0x202022 }), gold = M(0xf0c030, { emissive: 0x4a3008 });
+    if (on.includes('flag')) { add(C(0.015, 0.015, 1.5, 5), M(0x222222), -0.72, top + 0.3, rz + 0.5); const cv = document.createElement('canvas'); cv.width = 64; cv.height = 40; const q = cv.getContext('2d'); q.fillStyle = '#' + (lk.paint || 0xd8402a).toString(16).padStart(6, '0'); q.fillRect(0, 0, 64, 40); q.fillStyle = '#111'; for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) if ((i + j) % 2) q.fillRect(i * 8, j * 8, 8, 8); const f = add(new THREE.PlaneGeometry(0.62, 0.38), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }), -0.72, top + 0.86, rz + 0.18, 0, Math.PI / 2); p.flag = f; }
+    if (on.includes('cone')) { add(C(0.03, 0.2, 0.5, 12), M(0xff6a10), 0.1, top + 0.25, -0.2); add(C(0.09, 0.12, 0.1, 12), M(0xf4f4f0), 0.1, top + 0.27, -0.2); }
+    if (on.includes('bar')) { add(B(1.2, 0.08, 0.22), M(0x222226), 0, top + 0.04, 0.15); add(B(0.5, 0.14, 0.2), new THREE.MeshBasicMaterial({ color: 0xff2a1a }), -0.32, top + 0.15, 0.15); add(B(0.5, 0.14, 0.2), new THREE.MeshBasicMaterial({ color: 0x2a6aff }), 0.32, top + 0.15, 0.15); }
+    if (on.includes('chains')) for (let i = 0; i < 13; i++) { const t = i / 12, x = -0.85 + t * 1.7; add(new THREE.TorusGeometry(0.045, 0.014, 4, 8), chrome, x, 0.56 - Math.sin(t * Math.PI) * 0.14, fz - 0.02, 0, i % 2 ? Math.PI / 2 : 0); }
+    if (on.includes('skull')) { const sk = M(0xf0ece0); add(new THREE.SphereGeometry(0.17, 10, 8), sk, 0, 0.17, 0.3, 0, 0, 0, p.hood); add(B(0.2, 0.1, 0.14), sk, 0, 0.07, 0.42, 0, 0, 0, p.hood); for (const x of [-0.06, 0.06]) add(new THREE.SphereGeometry(0.045, 6, 5), M(0x111111), x, 0.2, 0.44, 0, 0, 0, p.hood); }
+    if (on.includes('horns')) for (const sx of [1, -1]) { add(C(0.025, 0.08, 0.42, 8), M(0xe8dcc0), sx * 0.66, hy.y + 0.26, fz - 0.55, 0.35, 0, -sx * 0.7); }
+    if (on.includes('wing')) { for (const sx of [0.55, -0.55]) add(B(0.06, 0.4, 0.06), M(0x3a2a1e), sx, top - 0.18, rz + 0.3); add(B(1.9, 0.06, 0.5), M(0x7a5a3a), 0, top + 0.03, rz + 0.25, -0.12); }
+    if (on.includes('stacks')) for (const sx of [0.42, -0.42]) { add(C(0.07, 0.07, 0.8, 10), chrome, sx, hy.y + 0.4, fz - 1.15); add(C(0.08, 0.07, 0.06, 10), M(0x1a1a1a), sx, hy.y + 0.81, fz - 1.15); }
+    if (on.includes('spikes')) for (const w of p.wheels) { const sd = w.x > 0 ? 1 : -1; add(C(0.0, 0.07, 0.34, 8), chrome, sd * 0.2, 0, 0, 0, 0, -sd * Math.PI / 2, w.pivot); }
+    if (on.includes('crown')) { add(C(0.26, 0.24, 0.14, 14, 1), gold, 0, top + 0.08, 0); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(new THREE.ConeGeometry(0.05, 0.16, 5), gold, Math.sin(a) * 0.23, top + 0.22, Math.cos(a) * 0.23); } }
   },
 
   // ---------------------------------------------------------------- garáž
@@ -132,7 +234,7 @@ const Derby = {
     for (const id of ['menu', 'race', 'lobby', 'driftHud', 'derbyPause']) $(id).style.display = 'none';
     $('driftMenu').classList.add('derby'); $('driftMenu').style.display = 'flex';
     if (!this.gScene) this.buildGarage();
-    this.refreshCar(); this.renderGarage();
+    this.refreshCar(); this.refreshTrophies(); this.renderGarage();
     Sfx.engine({ rpm: 0, throttle: 0, running: false, speed: 0, slip: 0, wspin: 0, lock: 0, onRoad: true, inCar: false, dist: 99, lay: 'i4', cyl: 4 });
   },
   exit() {
@@ -144,45 +246,115 @@ const Derby = {
     if (document.pointerLockElement) document.exitPointerLock();
   },
   toMenu() { this.exit(); if (Net.active && Net.inRace) { Net.endRace(); this.net = false; } $('menu').style.display = 'flex'; },
+  // dílna: obdélníková hala z tvárnic a vlnitého plechu, pracovní místo se šrafováním, zvedák, ponk, police s poháry
   buildGarage() {
-    const sc = this.gScene = new THREE.Scene();
-    sc.background = new THREE.Color(0x120e0a); sc.fog = new THREE.Fog(0x120e0a, 16, 42);
-    sc.add(new THREE.HemisphereLight(0xffe8d0, 0x302418, 0.7));
-    const key = new THREE.SpotLight(0xfff0d8, 1.4, 40, 0.75, 0.5, 1); key.position.set(-2, 7.2, 3); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); sc.add(key); sc.add(key.target);
-    const p1 = new THREE.PointLight(0xff7a2a, 1.1, 18); p1.position.set(6, 3, -4); sc.add(p1);
-    const p2 = new THREE.PointLight(0xffd080, 0.7, 16); p2.position.set(-6, 3, -5); sc.add(p2);
-    const fl = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshLambertMaterial({ color: 0x8a7a68, map: Tex.get('concrete') })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; sc.add(fl);
-    const M = new U.Merger(), R = U.rng(4242);
-    // vlnitý plech dokola
-    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, x = Math.sin(a) * 12, z = Math.cos(a) * 12; M.addBox(1.95, 7.5, 0.2, x, 3.75, z, a, i % 2 ? 0x6a6a66 : 0x5a5a58); }
-    // stohy pneumatik, sudy, vraky, ponk
-    const tire = (x, y, z, col) => M.add(this._tg || (this._tg = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 10)), U.compose(x, y, z, 0, 0, 0, 1, 1, 1), col || 0x1c1c1e);
-    for (const [x, z, n] of [[-7.5, -6, 6], [-6.7, -6.6, 4], [7.2, 6.5, 5], [8, 5.6, 3], [-8.6, 3, 5]]) for (let s = 0; s < n; s++) tire(x, 0.13 + s * 0.26, z, s % 3 === 2 ? 0xd8d8d0 : 0x1c1c1e);
-    for (const [x, z] of [[8.6, -2], [9.1, -1.2], [8.4, -0.6]]) M.add(new THREE.CylinderGeometry(0.32, 0.32, 0.95, 10), U.compose(x, 0.47, z, 0, 0, 0, 1, 1, 1), R() < 0.5 ? 0xb83a20 : 0x2a5aa0);
-    M.addBox(1.8, 0.8, 4.2, 6.5, 0.5, -7.2, 0.9, 0x6a3a2a, 0.05, 0.1); M.addBox(1.5, 0.55, 1.8, 6.5, 1.15, -7.2, 0.9, 0x4a2a1e, 0.1);   // vrak
-    M.addBox(3.2, 0.12, 1.0, -9.4, 1.0, -2, Math.PI / 2, 0x6a4a30); M.addBox(0.1, 1.0, 0.1, -9.0, 0.5, -3.4, 0, 0x3a3a3a); M.addBox(0.1, 1.0, 0.1, -9.0, 0.5, -0.6, 0, 0x3a3a3a);
-    for (let i = 0; i < 5; i++) M.addBox(0.25, 0.25, 0.4, -9.4, 1.2, -3.2 + i * 0.6, 0, [0xd83a2a, 0x2a6ad8, 0xe8c020, 0x6a6a6a, 0x3a9a4a][i]);
-    // řetězy a lampy ze stropu
-    for (const [x, z] of [[-3, -3], [3, -3], [0, 4]]) { M.addBox(0.04, 2.6, 0.04, x, 6.3, z, 0, 0x2a2a2a); M.addBox(0.5, 0.25, 0.5, x, 4.9, z, 0, 0x2a2a2a); }
+    const sc = this.gScene = new THREE.Scene(), W = 10, D = 7.5, H = 6;
+    this.gRoom = { W, D, H };
+    sc.background = new THREE.Color(0x15110d); sc.fog = new THREE.Fog(0x15110d, 20, 44);
+    sc.add(new THREE.HemisphereLight(0xfff2e4, 0x40342a, 0.72));
+    const key = new THREE.SpotLight(0xfff4e0, 1.3, 30, 0.8, 0.55, 1); key.position.set(-1.5, H - 0.4, 2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); sc.add(key); key.target.position.set(0, 0, 0); sc.add(key.target);
+    for (const [x, z, c, i] of [[-5, -3, 0xe8f0ff, 0.55], [5, -3, 0xe8f0ff, 0.55], [-5, 3.5, 0xe8f0ff, 0.45], [5, 3.5, 0xe8f0ff, 0.45]]) { const l = new THREE.PointLight(c, i, 14); l.position.set(x, H - 0.8, z); sc.add(l); }
+    const neon = new THREE.PointLight(0xff7a2a, 1.2, 10); neon.position.set(0, 4.3, -D + 1.2); sc.add(neon);
+    // textury z canvasu
+    const cvTex = (w, h, fn, rx, ry) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; fn(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); return t; };
+    const blocks = cvTex(256, 128, (g, w, h) => { g.fillStyle = '#6e6a64'; g.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let c = -1; c < 5; c++) { const x = c * 64 + (r % 2) * 32, y = r * 32, v = 100 + Math.floor(Math.random() * 22); g.fillStyle = `rgb(${v},${v - 4},${v - 10})`; g.fillRect(x + 2, y + 2, 60, 28); } }, 6, 3);
+    const corr = cvTex(64, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#5a5c5e'); gr.addColorStop(0.25, '#8a8c8e'); gr.addColorStop(0.5, '#6a6c6e'); gr.addColorStop(0.75, '#4a4c4e'); gr.addColorStop(1, '#5a5c5e'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(120,70,30,.25)'; for (let i = 0; i < 6; i++) g.fillRect(Math.random() * w, Math.random() * h, 6, 14); }, 40, 1);
+    const door = cvTex(64, 64, (g, w, h) => { g.fillStyle = '#8a8478'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { g.fillStyle = '#6a645a'; g.fillRect(0, y, w, 2); g.fillStyle = '#a49c90'; g.fillRect(0, y + 2, w, 1); } }, 4, 6);
+    const lam = (o) => new THREE.MeshLambertMaterial(o);
+    const plane = (w, h, mat, x, y, z, ry, rx) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, 0, 'YXZ'); m.receiveShadow = true; sc.add(m); return m; };
+    // podlaha, stěny, strop
+    const ft = Tex.get('concrete'); const fl = plane(W * 2, D * 2, lam({ color: 0x8e8478, map: ft }), 0, 0, 0, 0, -Math.PI / 2);
+    plane(W * 2, H, lam({ map: blocks }), 0, H / 2, -D, 0);                                   // zadní: tvárnice
+    plane(D * 2, H, lam({ map: corr }), -W, H / 2, 0, Math.PI / 2);                           // levá: plech
+    plane(D * 2, H, lam({ map: corr }), W, H / 2, 0, -Math.PI / 2);                           // pravá: plech
+    plane(W * 2, H, lam({ map: corr }), 0, H / 2, D, Math.PI);                                // přední: plech
+    plane(W * 2, D * 2, lam({ color: 0x2a2622 }), 0, H, 0, 0, Math.PI / 2);                  // strop
+    const rd = plane(5.2, 4.3, lam({ map: door }), W - 0.03, 2.15, -1.2, -Math.PI / 2);      // rolovací vrata
+    const M = new U.Merger(), R = U.rng(4242), box = (w, h, d, x, y, z, ry, c, rx, rz) => M.addBox(w, h, d, x, y, z, ry || 0, c, rx, rz);
+    const cyl = (r1, r2, h, x, y, z, c, rx, rz, n) => M.add(new THREE.CylinderGeometry(r1, r2, h, n || 10), U.compose(x, y, z, rx || 0, 0, rz || 0, 1, 1, 1), c);
+    // obvodové sokly, rám vrat, nosníky stropu
+    box(W * 2, 0.3, 0.12, 0, 0.15, -D + 0.06, 0, 0x3a3836); box(W * 2, 0.3, 0.12, 0, 0.15, D - 0.06, 0, 0x3a3836); box(0.12, 0.3, D * 2, -W + 0.06, 0.15, 0, 0, 0x3a3836); box(0.12, 0.3, D * 2, W - 0.06, 0.15, 0, 0, 0x3a3836);
+    box(0.2, 4.6, 0.25, W - 0.1, 2.3, -3.9, 0, 0xd8a020); box(0.2, 4.6, 0.25, W - 0.1, 2.3, 1.5, 0, 0xd8a020); box(0.3, 0.45, 5.6, W - 0.15, 4.5, -1.2, 0, 0x4a4846);
+    for (let x = -W + 1.5; x < W; x += 3.4) { box(0.22, 0.42, D * 2, x, H - 0.21, 0, 0, 0x4a3a2e); }
+    box(W * 2, 0.2, 0.22, 0, H - 0.5, -2, 0, 0x3a3a3e); box(W * 2, 0.2, 0.22, 0, H - 0.5, 2.5, 0, 0x3a3a3e);
+    // zářivky
+    for (const [x, z] of [[-5, -3], [5, -3], [-5, 3.5], [5, 3.5], [0, -3], [0, 3.5]]) { box(2.0, 0.1, 0.34, x, H - 0.75, z, 0, 0x4a4a4c); for (const a of [-1, 1]) box(0.04, 0.7, 0.04, x + a * 0.8, H - 0.36, z, 0, 0x2a2a2a); }
+    // pracovní místo: šrafovaný okraj a zvedák
+    box(4.6, 0.012, 7.0, 0, 0.006, 0, 0, 0x34322f);
+    const stripe = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.4); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; box(Math.abs(x1 - x0) > 0.01 ? 0.4 : 0.16, 0.016, Math.abs(z1 - z0) > 0.01 ? 0.4 : 0.16, x0 + (x1 - x0) * t, 0.012, z0 + (z1 - z0) * t, 0, i % 2 ? 0x1a1a1a : 0xf0c020); } };
+    stripe(-2.4, -3.6, 2.4, -3.6); stripe(-2.4, 3.6, 2.4, 3.6); stripe(-2.4, -3.6, -2.4, 3.6); stripe(2.4, -3.6, 2.4, 3.6);
+    for (const sx of [-1, 1]) { box(0.5, 0.05, 0.5, sx * 2.15, 0.03, -0.4, 0, 0x2a4a7a); box(0.2, 2.6, 0.2, sx * 2.15, 1.32, -0.4, 0, 0x2a5aa0); box(0.28, 0.36, 0.28, sx * 2.15, 0.4, -0.4, 0, 0xd8b020); for (const a of [0.5, -0.5]) box(0.1, 0.06, 1.0, sx * 1.75, 0.1, -0.4 + a * 1.0, sx * a * 0.6, 0x3a3a3e); }
+    // zadní stěna: ponk, nářadí, skříň, police na poháry, plakáty
+    box(3.6, 0.1, 0.9, -4.2, 0.95, -D + 0.55, 0, 0x7a5a3a); for (const x of [-5.85, -2.55]) for (const z of [-D + 0.2, -D + 0.9]) box(0.08, 0.95, 0.08, x, 0.47, z, 0, 0x3a3a3a);
+    box(1.3, 0.85, 0.8, -3.0, 0.44, -D + 0.5, 0, 0xb02a1e); for (let i = 0; i < 4; i++) box(1.2, 0.02, 0.02, -3.0, 0.2 + i * 0.2, -D + 0.91, 0, 0x2a2a2a);
+    box(0.26, 0.22, 0.2, -5.4, 1.12, -D + 0.45, 0, 0x3a5a8a); box(0.5, 0.18, 0.3, -4.6, 1.09, -D + 0.6, 0.3, 0xd84a2a); box(0.7, 0.04, 0.25, -3.8, 1.02, -D + 0.5, 0.1, 0x9a9a9e);
+    box(3.4, 1.4, 0.05, -4.2, 1.95, -D + 0.04, 0, 0x8a6a48);
+    for (let i = 0; i < 14; i++) { const x = -5.6 + (i % 7) * 0.45, y = 1.55 + Math.floor(i / 7) * 0.65; box(0.06, 0.38 + R() * 0.2, 0.04, x, y + 0.2, -D + 0.1, (R() - 0.5) * 0.5, [0x9a9a9e, 0x2a2a2a, 0xc83a2a, 0x3a6ac8][i % 4]); }
+    for (const y of [1.55, 2.4]) box(3.6, 0.06, 0.42, 4.6, y, -D + 0.22, 0, 0x5a4a3a); for (const x of [2.85, 6.35]) box(0.05, 1.3, 0.4, x, 1.9, -D + 0.22, 0, 0x3a3a3a);
+    box(1.0, 2.0, 0.55, 8.8, 1.0, -D + 0.3, 0, 0x4a5a6a); box(0.02, 1.8, 0.02, 8.8, 1.0, -D + 0.58, 0, 0x2a2a2a);
+    // levá stěna: pneumatiky, sudy, jeřáb s motorem, svářečka
+    const tire = (x, y, z) => M.add(this._tg || (this._tg = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12)), U.compose(x, y, z, 0, 0, 0, 1, 1, 1), 0x1c1c1e);
+    for (const [x, z, n] of [[-9.2, -6.6, 7], [-8.4, -6.6, 5], [-9.2, -5.8, 6], [-8.3, 6.6, 4]]) for (let k = 0; k < n; k++) tire(x, 0.13 + k * 0.26, z);
+    for (const [x, z, c] of [[-9.3, -1.2, 0xb83a20], [-9.3, -0.4, 0x2a5aa0], [-8.6, -0.8, 0x3a7a3a]]) { cyl(0.3, 0.3, 0.9, x, 0.45, z, c); cyl(0.31, 0.31, 0.04, x, 0.3, z, 0x2a2a2a); cyl(0.31, 0.31, 0.04, x, 0.65, z, 0x2a2a2a); }
+    box(0.12, 2.8, 0.12, -7.6, 1.4, 3.2, 0, 0xd8a020); box(1.8, 0.1, 0.1, -7.6, 0.08, 3.2, 0, 0xd8a020); box(0.1, 0.1, 1.6, -7.6, 0.08, 3.2, 0, 0xd8a020); box(2.0, 0.12, 0.12, -6.8, 2.75, 3.2, 0, 0xd8a020, 0, -0.12);
+    box(0.03, 0.8, 0.03, -5.9, 2.25, 3.2, 0, 0x2a2a2a); box(0.7, 0.5, 0.55, -5.9, 1.6, 3.2, 0, 0x5a5a5e); box(0.6, 0.2, 0.5, -5.9, 1.95, 3.2, 0, 0x3a3a3e); for (const z of [-0.18, 0, 0.18]) box(0.1, 0.12, 0.08, -5.6, 1.6, 3.2 + z, 0, 0x8a8a8e);
+    box(0.6, 0.7, 0.45, -9.1, 0.45, 5.3, 0, 0x2a6a9a); cyl(0.12, 0.12, 1.2, -9.4, 0.7, 5.7, 0x3a8a4a); box(0.5, 0.05, 0.5, -9.1, 0.1, 5.3, 0, 0x2a2a2a);
+    // pravá strana: vrak bez kol na pneumatikách, náhradní dveře a kapoty opřené o zeď
+    tire(7.3, 0.13, 4.6); tire(7.3, 0.39, 4.6); tire(8.6, 0.13, 5.6);
+    box(1.9, 0.75, 4.3, 7.8, 0.95, 5.2, 0.5, 0x7a3a24, 0.04, 0.05); box(1.6, 0.55, 1.9, 7.7, 1.55, 5.1, 0.5, 0x5a2a1a, 0.08, 0.02); box(1.5, 0.04, 1.2, 8.3, 1.36, 6.2, 0.5, 0x2a2a2a, -0.3, 0.2);
+    for (let i = 0; i < 4; i++) box(0.06, 1.1, 1.3, W - 0.4 - i * 0.12, 0.6, 3.3 + i * 0.15, 0, [0x2a6ad8, 0xe8c020, 0xd8402a, 0xe0e0d8][i], 0, 0.22);
+    // přední stěna: skříňky, gauč, automat, okna
+    for (let i = 0; i < 5; i++) { box(0.62, 1.9, 0.5, -6.6 + i * 0.66, 0.95, D - 0.3, 0, i % 2 ? 0x5a6a7a : 0x4a5a6a); box(0.3, 0.04, 0.02, -6.6 + i * 0.66, 1.6, D - 0.56, 0, 0x2a2a2a); }
+    box(2.2, 0.45, 0.9, 5.5, 0.32, D - 0.6, 0, 0x6a3a2a); box(2.2, 0.7, 0.25, 5.5, 0.75, D - 0.2, 0, 0x5a2e22); for (const sx of [-1, 1]) box(0.25, 0.6, 0.9, 5.5 + sx * 1.0, 0.55, D - 0.6, 0, 0x5a2e22);
+    box(0.9, 1.9, 0.75, 8.6, 0.95, D - 0.5, 0, 0xc83a2a);
     const m = M.build(); if (m) sc.add(m);
-    for (const [x, z] of [[-3, -3], [3, -3], [0, 4]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c0 })); b.position.set(x, 4.72, z); sc.add(b); }
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.4), new THREE.MeshBasicMaterial({ map: U.textTexture('DEMOLIČNÍ DERBY', 1024, 200, '#1a0c06', '#ff7a2a', 'bold 120px Arial') }));
-    sign.position.set(0, 5.4, -11.7); sc.add(sign);
-    // točna
-    const tt = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.7, 0.12, 48), U.mat(0x2a241e)); tt.position.y = 0.06; tt.receiveShadow = true; sc.add(tt);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.65, 0.04, 6, 64), new THREE.MeshBasicMaterial({ color: 0xff7a2a })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.12; sc.add(ring);
-    this.gTurn = new THREE.Group(); this.gTurn.position.y = 0.12; sc.add(this.gTurn);
-    this.gCam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200);
-    this.gYaw = 0.5; this.gPitch = 0.22; this.gDist = 8.2;
+    // svítící věci (bez stínu): zářivky, okenní pás, škvíra pod vraty, automat
+    const glow = new U.Merger();
+    for (const [x, z] of [[-5, -3], [5, -3], [-5, 3.5], [5, 3.5], [0, -3], [0, 3.5]]) for (const a of [-0.08, 0.08]) glow.addBox(1.9, 0.05, 0.06, x, H - 0.82, z + a, 0, 0xf4f8ff);
+    for (let i = 0; i < 6; i++) glow.addBox(2.4, 0.7, 0.02, -7.5 + i * 3, H - 1.4, D - 0.03, 0, 0xb8d4e8);
+    glow.addBox(0.02, 0.06, 5.0, W - 0.05, 0.03, -1.2, 0, 0xfff0c0);
+    glow.addBox(0.7, 1.2, 0.02, 8.6, 1.2, D - 0.89, 0, 0xffd8a0);
+    const gm = glow.build(new THREE.MeshBasicMaterial({ vertexColors: true })); gm.castShadow = gm.receiveShadow = false; sc.add(gm);
+    // skvrny od oleje
+    for (let i = 0; i < 7; i++) { const o = new THREE.Mesh(new THREE.CircleGeometry(0.2 + R() * 0.4, 16), new THREE.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: 0.22, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.set((R() - 0.5) * 14, 0.02 + i * 0.001, (R() - 0.5) * 10); sc.add(o); }
+    // neonová cedule – text se vejde vždycky (velikost písma podle šířky)
+    const sign = cvTex(1024, 256, (g, w, h) => {
+      g.fillStyle = '#140a06'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ff7a2a'; g.lineWidth = 10; g.shadowColor = '#ff7a2a'; g.shadowBlur = 22; g.strokeRect(16, 16, w - 32, h - 32);
+      const t = 'DÍLNA U VRAKU'; let fs = 150; g.font = `900 ${fs}px Arial`; while (g.measureText(t).width > w - 110 && fs > 40) { fs -= 4; g.font = `900 ${fs}px Arial`; }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd0a0'; g.shadowBlur = 30; g.fillText(t, w / 2, h / 2 + 6); g.shadowBlur = 0; g.fillStyle = '#fff4e8'; g.fillText(t, w / 2, h / 2 + 6);
+    });
+    sign.repeat.set(1, 1); sign.wrapS = sign.wrapT = THREE.ClampToEdgeWrapping;
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), new THREE.MeshBasicMaterial({ map: sign })); sg.position.set(0, 4.4, -D + 0.06); sc.add(sg);
+    // plakáty
+    const poster = (txt, sub, bg, fg, x, z, ry) => { const t = cvTex(256, 360, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.font = '900 54px Arial'; g.fillText(txt, w / 2, 120); g.font = 'bold 26px Arial'; g.fillText(sub, w / 2, 200); g.fillRect(30, 250, w - 60, 8); g.font = 'bold 22px Arial'; g.fillText('VSTUP 50 Kč', w / 2, 310); }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1, 1); plane(1.0, 1.4, new THREE.MeshLambertMaterial({ map: t }), x, 2.3, z, ry); };
+    poster('DERBY', 'SOBOTA 15:00', '#e8c020', '#1a1a1a', -9.96, -3, Math.PI / 2); poster('CRASH', 'NOČNÍ STADION', '#c83a2a', '#fff', -9.96, -1.6 + 3.4, Math.PI / 2); poster('VRAK', 'TÝDNE', '#2a2a2e', '#ff7a2a', 1.8 + 6, D - 0.04, Math.PI);
+    // místo pro auto, poháry
+    this.gTurn = new THREE.Group(); sc.add(this.gTurn);
+    this.gTrophy = new THREE.Group(); sc.add(this.gTrophy);
+    this.gCam = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 200);
+    this.gYaw = 0.6; this.gPitch = 0.2; this.gDist = 7.2;
     const cv = Game.renderer.domElement, on = () => this.active && this.mode === 'garage';
     cv.addEventListener('pointerdown', (e) => { if (on()) this._gDrag = [e.clientX, e.clientY]; });
     addEventListener('pointerup', () => { this._gDrag = null; });
     addEventListener('pointermove', (e) => {
       if (!on() || !this._gDrag) return;
-      this.gYaw -= (e.clientX - this._gDrag[0]) * 0.008; this.gPitch = U.clamp(this.gPitch + (e.clientY - this._gDrag[1]) * 0.004, 0.0, 1.2);
+      this.gYaw -= (e.clientX - this._gDrag[0]) * 0.008; this.gPitch = U.clamp(this.gPitch + (e.clientY - this._gDrag[1]) * 0.004, 0.02, 1.15);
       this._gDrag = [e.clientX, e.clientY]; this.gIdle = 0;
     });
-    cv.addEventListener('wheel', (e) => { if (on()) { this.gDist = U.clamp(this.gDist + e.deltaY * 0.005, 4.6, 10); this.gIdle = 0; } }, { passive: true });
+    cv.addEventListener('wheel', (e) => { if (on()) { this.gDist = U.clamp(this.gDist + e.deltaY * 0.005, 4.4, 9); this.gIdle = 0; } }, { passive: true });
+  },
+  // poháry ze šampionátů na polici
+  refreshTrophies() {
+    const G = this.gTrophy; if (!G) return;
+    while (G.children.length) G.remove(G.children[0]);
+    const prof = [[0, 0], [0.16, 0], [0.16, 0.05], [0.06, 0.08], [0.04, 0.2], [0.05, 0.24], [0.18, 0.32], [0.2, 0.5], [0.17, 0.5], [0.15, 0.34], [0, 0.3]].map(([x, y]) => new THREE.Vector2(x, y));
+    const geo = this._trG || (this._trG = new THREE.LatheGeometry(prof, 16)), D = this.gRoom.D;
+    DERBY_CUPS.forEach((cup, i) => {
+      const pl = this.sv.cups[i]; if (!pl) return;
+      const col = [0, 0xf5c542, 0xc9d2dc, 0xd48a4e][pl], m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: col, emissive: col, emissiveIntensity: 0.15, shininess: 90, specular: 0xffffff }));
+      const sc = 0.8 + (i / DERBY_CUPS.length) * 0.7; m.scale.setScalar(sc); m.position.set(3.2 + (i % 3) * 1.15, i < 3 ? 1.58 : 2.43, -D + 0.24); m.castShadow = true; G.add(m);
+      for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.015, 6, 12, Math.PI), m.material); h.position.set(s * 0.19, 0.4, 0); h.rotation.z = -s * Math.PI / 2; m.add(h); }
+    });
   },
   refreshCar() {
     if (this.gParts) this.gTurn.remove(this.gParts.root);
@@ -194,8 +366,8 @@ const Derby = {
     let L = `<div class="dmProf"><div class="gLvl">${sv.lvl}</div><div><b>${esc(Game.nick())}</b> · derby level ${sv.lvl}<div class="gXp"><i style="width:${Math.min(100, sv.xp / need * 100)}%"></i></div><span>${this.fmtN(sv.xp)} / ${this.fmtN(need)} XP</span></div><div class="dmMoney">${Ic('coins')} <b>${this.fmtN(sv.money)} Kč</b></div></div>`;
     const rt = this.rating(sv.eq), nu = this.nextUnlock();
     L += `<div class="dmRate"><span class="dmCls c${rt.cls.replace('+', 'p')}">${rt.cls}</span><div><b>Hodnocení auta ${rt.v}</b> <span>/ 999</span>${bar(rt.v - 100, 899)}<span>${nu ? `${Ic('unlock')} lvl ${nu.lvl}: ${esc(nu.list[0])}${nu.list.length > 1 ? ` a ${nu.list.length - 1} další` : ''}` : 'všechno odemčeno'}</span></div></div>`;
-    L += `<div class="dmStats"><div class="gRow">Výkon ${bar(st.hp, 480)} <b>${st.hp} k</b></div><div class="gRow">Výdrž ${bar(ar.hp, 210)} <b>${ar.hp}</b></div>` +
-      `<div class="gRow">Úder ${bar(ar.atk - 0.8, 0.95)} <b>${Math.round(ar.atk * 100)} %</b></div><div class="gRow">Pancíř ${bar(1.1 - (ar.fp + ar.sp) / 2, 0.62)} <b>${Math.round((1 - (ar.fp + ar.sp) / 2) * 100)} %</b></div><div class="gRow">Hmotnost ${bar(st.mass - 1100, 260)} <b>${st.mass} kg</b></div></div>`;
+    L += `<div class="dmStats"><div class="gRow">Výkon ${bar(st.hp, 580)} <b>${st.hp} k</b></div><div class="gRow">Výdrž ${bar(ar.hp, 210)} <b>${ar.hp}</b></div>` +
+      `<div class="gRow">Úder ${bar(ar.atk - 0.8, 0.95)} <b>${Math.round(ar.atk * 100)} %</b></div><div class="gRow">Pancíř ${bar(1.1 - (ar.fp + ar.sp) / 2, 0.62)} <b>${Math.round((1 - (ar.fp + ar.sp) / 2) * 100)} %</b></div><div class="gRow">Hmotnost ${bar(st.mass - 1000, 450)} <b>${st.mass} kg</b></div><div class="gRow">Výbava <b style="margin-left:auto">${Ic('flame')} ${ar.nc}× nitro · ${Ic('wrench')} ${ar.rc}× oprava</b></div></div>`;
     const grp = DERBY_GROUPS.find(g => g[2].includes(this.tab));
     const gOwn = (ids) => ids.reduce((n, id) => n + sv.own[id].length, 0), gAll = (ids) => ids.reduce((n, id) => n + DERBY_CATS.find(c => c.id === id).items.length, 0);
     L += '<div class="dmTabs dmGroups">' + DERBY_GROUPS.map(([id, n, ids]) => `<button class="gTab${grp && grp[0] === id ? ' on' : ''}" data-xg="grp:${id}">${n} <i>${gOwn(ids)}/${gAll(ids)}</i></button>`).join('') +
@@ -205,7 +377,13 @@ const Derby = {
     if (this.tab === 'look') {
       L += '<h3>Barva (zdarma)</h3><div class="gPaint">' + SPRAYS.map(([n, c]) => `<button title="${n}" data-xg="paint:${c}" style="background:#${c.toString(16).padStart(6, '0')}" class="${sv.paint === c ? 'on' : ''}"></button>`).join('') + '</div>';
       L += `<h3>Startovní číslo</h3><div class="amRow"><button class="amOpt" data-xg="num:-1">−</button><b style="font-size:26px;min-width:50px;text-align:center">${sv.num}</b><button class="amOpt" data-xg="num:1">+</button></div>`;
-      L += '<div style="font-size:12px;opacity:.75;margin-top:6px">Karoserie a polep se berou z ' + Ic('car') + ' Autosalonu. Beranidlo, pancíř a klec jsou vidět na autě.</div>';
+      L += '<h3>Ozdoby</h3>';
+      for (const o of DERBY_DECO) {
+        const has = sv.deco.includes(o.id), on = sv.decoOn.includes(o.id), locked = sv.lvl < o.lvl, cupL = o.cup && !has;
+        const btn = has ? `<button data-xg="deco:${o.id}" class="${on ? '' : 'off'}">${on ? Ic('check') + ' Na autě' : 'Nasadit'}</button>` : cupL ? `<span class="gLock">${Ic('trophy')} vyhraj ${DERBY_CUPS[o.cup].n}</span>` : locked ? `<span class="gLock">${Ic('lock')} lvl ${o.lvl}</span>` : `<button data-xg="dbuy:${o.id}" ${sv.money < o.price ? 'disabled' : ''}>Koupit ${this.fmtN(o.price)} Kč</button>`;
+        L += `<div class="gItem${on ? ' eq' : ''}${(locked || cupL) && !has ? ' lock' : ''}"><div><b>${o.n}</b><span>${has ? (on ? 'nasazeno' : 'v dílně') : 'jen pro parádu'}</span></div>${btn}</div>`;
+      }
+      L += '<div style="font-size:12px;opacity:.75;margin-top:6px">Karoserie a polep se berou z ' + Ic('car') + ' Autosalonu. Beranidlo, pancíř, klec i ozdoby jsou vidět na autě.</div>';
     } else {
       const cat = DERBY_CATS.find(c => c.id === this.tab), own = sv.own[cat.id];
       this.sorted(cat).forEach(([it, i]) => {
@@ -215,14 +393,41 @@ const Derby = {
       });
     }
     L += '</div>';
-    let R = '<h3>Aréna</h3><div class="dmMaps">' + DERBY_ARENAS.map((m, i) => `<button class="dmMap${sv.arena === i ? ' on' : ''}" data-xg="arena:${i}"><canvas width="96" height="72" data-xm="${i}"></canvas><div><b>${m.name}</b>${m.night ? ' ' + Ic('moon') : ''}<span>${m.desc}</span><i>rekord: ${sv.best[m.id] ? this.fmtN(sv.best[m.id]) + ' b' : '—'}</i></div></button>`).join('') + '</div>';
-    R += '<h3>Soupeři (sólo)</h3><div class="amRow">' + [3, 5, 7].map(n => `<button class="amOpt${sv.bots === n ? ' on' : ''}" data-xg="bots:${n}">${n} aut</button>`).join('') + '</div>';
-    R += `<div class="amHint">Soupeři mají díly podle tvého levelu. Výher: <b>${sv.wins}</b> · vyřazených soupeřů: <b>${sv.kills}</b> · zápasů: <b>${sv.games}</b></div>`;
+    const rt2 = sv.rtab || 'free', rdy = this.readyChall();
+    let R = `<div class="dmTabs xRt">${[['free', Ic('flag') + ' Zápas'], ['cup', Ic('trophy') + ' Šampionát'], ['ch', Ic('star') + ' Výzvy' + (rdy ? ` <b class="dmNew">${rdy}</b>` : '')]].map(([id, n]) => `<button class="gTab${rt2 === id ? ' on' : ''}" data-xg="rtab:${id}">${n}</button>`).join('')}</div>`;
+    if (rt2 === 'free') {
+      R += '<h3>Aréna</h3><div class="dmMaps">' + DERBY_ARENAS.map((m, i) => `<button class="dmMap${sv.arena === i ? ' on' : ''}" data-xg="arena:${i}"><canvas width="96" height="72" data-xm="${i}"></canvas><div><b>${m.name}</b>${m.night ? ' ' + Ic('moon') : ''}<span>${m.desc}</span><i>rekord: ${sv.best[m.id] ? this.fmtN(sv.best[m.id]) + ' b' : '—'}</i></div></button>`).join('') + '</div>';
+      R += '<h3>Soupeři (sólo)</h3><div class="amRow">' + [3, 5, 7].map(n => `<button class="amOpt${sv.bots === n ? ' on' : ''}" data-xg="bots:${n}">${n} aut</button>`).join('') + '</div>';
+      R += `<div class="amHint">Soupeři mají díly podle tvého levelu. Výher: <b>${sv.wins}</b> · vyřazených soupeřů: <b>${sv.kills}</b> · zápasů: <b>${sv.games}</b></div>`;
+    } else if (rt2 === 'cup') {
+      const C = sv.cup;
+      if (C) {
+        const cup = DERBY_CUPS[C.i], tab = Object.entries(C.pts).sort((a, b) => b[1] - a[1]);
+        R += `<div class="xCup on"><div class="xCupH"><b>${Ic('trophy')} ${cup.n}</b><span>kolo ${C.rd + 1} ze 3 · další aréna: ${DERBY_ARENAS[cup.arenas[C.rd]].name}</span></div>` +
+          `<div class="xCupR">${[0, 1, 2].map(i => `<i class="${i < C.rd ? 'done' : i === C.rd ? 'now' : ''}">${DERBY_ARENAS[cup.arenas[i]].name}</i>`).join('')}</div>` +
+          (tab.length ? `<table class="xCupT">${tab.map(([k, v], i) => `<tr class="${k === 'me' ? 'me' : ''}"><td>${i + 1}.</td><td>${k === 'me' ? esc(Game.nick()) : esc(k)}</td><td>${v} b</td></tr>`).join('')}</table>` : '<div class="amHint">Zatím žádné body – první kolo tě čeká.</div>') +
+          `<div class="amRow"><button class="btn" data-xg="cupgo">▶ KOLO ${C.rd + 1}/3</button><button class="btn alt" data-xg="cupquit">Vzdát</button></div></div>`;
+      }
+      R += `<div class="amHint">Tři kola, body za umístění (10 · 7 · 5 · 4 · 3 · 2 · 1) a +1 za každé vyřazení. Pohár za první tři místa se postaví na poličku v dílně.</div>`;
+      DERBY_CUPS.forEach((cup, i) => {
+        const won = sv.cups[i], prevOk = i === 0 || sv.cups[i - 1], lvOk = sv.lvl >= cup.lvl, open = prevOk && lvOk, cur = C && C.i === i;
+        const medal = won ? Ic('trophy', ['', '#f5c542', '#c9d2dc', '#d48a4e'][won]) : '';
+        R += `<div class="xCup${open ? '' : ' lock'}${cur ? ' cur' : ''}"><div class="xCupH"><b>${medal} ${cup.n}</b><span>${cup.bots + 1} aut · ${cup.d}</span><span>prémie ${this.fmtN(cup.prize)} Kč${won ? ` · nejlíp ${won}. místo` : ''}</span></div>` +
+          (cur ? '' : open ? `<button data-xg="cup:${i}" ${C ? 'disabled' : ''}>${C ? 'běží jiný' : won ? 'Znovu' : 'Začít'}</button>` : `<span class="gLock">${Ic('lock')} ${!lvOk ? 'lvl ' + cup.lvl : 'stupně v ' + DERBY_CUPS[i - 1].n}</span>`) + '</div>';
+      });
+    } else {
+      R += '<div class="amHint">Výzvy se plní ve všech zápasech (sólo, šampionát i multiplayer). Každá má tři stupně.</div>';
+      for (const ch of DERBY_CHALL) {
+        const q = this.chState(ch), stars = [0, 1, 2].map(i => Ic(i < q.t ? 'starFill' : 'star', i < q.t ? '#ffc040' : '#6a5a4a')).join('');
+        const btn = q.done ? `<span class="gOk">${Ic('check')} hotovo</span>` : q.ready ? `<button data-xg="claim:${ch.id}">Vyzvednout ${this.fmtN(ch.r[q.t])} Kč</button>` : `<span class="xChR">${this.fmtN(ch.r[q.t])} Kč</span>`;
+        R += `<div class="gItem xCh${q.ready ? ' eq' : ''}"><div><b>${stars} ${ch.n}</b><span class="gBar"><i style="width:${q.done ? 100 : Math.min(100, q.v / q.goal * 100)}%"></i></span><span>${this.fmtN(Math.min(q.v, q.goal))} / ${this.fmtN(q.goal)}</span></div>${btn}</div>`;
+      }
+    }
     const K = (x) => Settings.keyName(Settings.key(x));
-    R += `<details class="keysWrap"><summary>${Ic('keyboard')} Ovládání a jak vyhrát</summary><div class="keys"><span><b>${K('forward')} / ${K('back')}</b> plyn / brzda a couvání</span><span><b>${K('left')} / ${K('right')}</b> zatáčení</span><span><b>${K('handbrake')}</b> ručka – otočka na místě</span><span><b>${K('camera')}</b> kamera / další auto, když jsi venku</span><span><b>X</b> postavit auto na kola</span><span><b>Esc</b> pauza</span></div>` +
-      '<div class="amHint">Vyhrává poslední pojízdné auto (nebo po 4 minutách nejvíc bodů). <b>Čumák je motor</b> – rány zepředu ho ničí, proto profíci <b>couvají zádí do soupeřů</b> (bonus ×1,3). Nejvíc bolí rána do boku (<b>T-BONE ×1,5</b>). Body jsou za poškození soupeřů a +500 za každé vyřazení.</div></details>';
+    R += `<details class="keysWrap"><summary>${Ic('keyboard')} Ovládání a jak vyhrát</summary><div class="keys"><span><b>${K('forward')} / ${K('back')}</b> plyn / brzda a couvání</span><span><b>${K('left')} / ${K('right')}</b> zatáčení</span><span><b>${K('handbrake')}</b> ručka – otočka na místě</span><span><b>${K('nitro')}</b> nitro (když ho máš)</span><span><b>${K('reload')}</b> oprava – zastav a svařuj</span><span><b>${K('camera')}</b> kamera / další auto, když jsi venku</span><span><b>X</b> postavit auto na kola</span><span><b>Esc</b> pauza</span></div>` +
+      '<div class="amHint">Vyhrává poslední pojízdné auto (nebo po 4 minutách nejvíc bodů). <b>Čumák je motor</b> – rány zepředu ho ničí, proto profíci <b>couvají zádí do soupeřů</b> (×1,3). Nejvíc bolí rána do boku (<b>T-BONE ×1,5</b>). Nitro přidá ráně 30 %. Body jsou za poškození soupeřů a +500 za každé vyřazení.</div></details>';
     $('dmBox').innerHTML = `<div class="dmHead mHead"><h2>${Ic('burst')} DEMOLIČNÍ DERBY</h2><span>Poslední pojízdné auto vyhrává</span></div><div class="dmL">${L}</div><div class="dmR">${R}</div>` +
-      '<div class="dmBot"><button class="btn" data-xg="go:solo">▶ SÓLO DERBY</button><button class="btn alt" data-xg="mp">' + Ic('users') + ' MULTIPLAYER</button><button class="btn alt" data-xg="back">← MENU</button></div>';
+      `<div class="dmBot">${sv.cup && (sv.rtab || 'free') === 'cup' ? `<button class="btn" data-xg="cupgo">▶ ${DERBY_CUPS[sv.cup.i].n.toUpperCase()} · KOLO ${sv.cup.rd + 1}/3</button>` : '<button class="btn" data-xg="go:solo">▶ SÓLO DERBY</button>'}` + '<button class="btn alt" data-xg="mp">' + Ic('users') + ' MULTIPLAYER</button><button class="btn alt" data-xg="back">← MENU</button></div>';
     for (const cv of $('dmBox').querySelectorAll('canvas[data-xm]')) this.drawMini(cv, +cv.dataset.xm, 0.95);
   },
   garageClick(e) {
@@ -240,6 +445,13 @@ const Derby = {
     else if (a === 'paint') { sv.paint = +v; Sfx.spray(); this.refreshCar(); }
     else if (a === 'num') { sv.num = (sv.num + +v + 98) % 99 + 1; this.refreshCar(); }
     else if (a === 'arena') sv.arena = +v;
+    else if (a === 'rtab') sv.rtab = v;
+    else if (a === 'dbuy') { const o = DERBY_DECO.find(q => q.id === v); if (!o || sv.deco.includes(v) || sv.money < o.price || sv.lvl < o.lvl || o.cup) return; sv.money -= o.price; sv.deco.push(v); sv.decoOn.push(v); Sfx.coin(); Sfx.install(); this.refreshCar(); }
+    else if (a === 'deco') { const i = sv.decoOn.indexOf(v); if (i >= 0) sv.decoOn.splice(i, 1); else if (sv.deco.includes(v)) sv.decoOn.push(v); Sfx.install(); this.refreshCar(); }
+    else if (a === 'cup') { const i = +v, cup = DERBY_CUPS[i]; if (sv.cup || !cup || sv.lvl < cup.lvl || (i > 0 && !sv.cups[i - 1])) return; sv.cup = { i, rd: 0, seed: Math.floor(Math.random() * 1e6), pts: {} }; }
+    else if (a === 'cupgo') { if (!sv.cup) return; this.store(); return this.start('cup', DERBY_CUPS[sv.cup.i].arenas[sv.cup.rd]); }
+    else if (a === 'cupquit') { if (!confirm('Opravdu vzdát šampionát? Body propadnou.')) return; sv.cup = null; }
+    else if (a === 'claim') { const ch = DERBY_CHALL.find(q => q.id === v), q = ch && this.chState(ch); if (!q || !q.ready) return; sv.money += ch.r[q.t]; sv.ch[v] = q.t + 1; Sfx.coin(); }
     else if (a === 'bots') sv.bots = +v;
     else if (a === 'go') { this.store(); return this.start('solo', sv.arena); }
     else if (a === 'mp') { this.store(); const md = 'derby:' + sv.arena; if (Net.isHost || !Net.connected()) Net.mode = md; Game.openLobby(); if (Net.isHost) Net.setMode(md); return; }
@@ -267,7 +479,7 @@ const Derby = {
       const b = e.target.closest('[data-xp]'); if (!b) return;
       const a = b.dataset.xp;
       if (a === 'go') this.setPause(false);
-      else if (a === 'restart') { this.setPause(false); this.start('solo', this.ai); }
+      else if (a === 'restart') { this.setPause(false); this.start(this.kind === 'cup' && this.sv.cup ? 'cup' : 'solo', this.ai); }
       else if (a === 'garage') { if (this.net) Net.endRace(); this.net = false; this.enter(); }
     });
     const cv = Game.renderer.domElement, driving = () => this.active && this.mode === 'drive';
@@ -307,6 +519,8 @@ const Derby = {
       else this.setCam({ chase: 'far', far: 'bonnet', bonnet: 'cockpit', cockpit: 'chase' }[this.camMode] || 'chase');
     }
     if (e.code === 'KeyX' && this.me.alive && this.me.car && this.started && !this.over) this.unflip();
+    if (this.me.car && (has('nitro') || has('ability'))) this.nitro(this.me);
+    if (this.me.car && has('reload')) this.repair(this.me);
   },
 
   // ---------------------------------------------------------------- scéna arény
@@ -335,7 +549,8 @@ const Derby = {
     const eq = {};
     for (const c of DERBY_CATS) { const ord = this.sorted(c), k = U.clamp(Math.round(tier * (ord.length - 1) + (rng() - 0.5) * 1.6), 0, ord.length - 1); eq[c.id] = ord[k][1]; }
     const body = DERBY_BODIES[Math.floor(rng() * DERBY_BODIES.length)], paint = DERBY_PAINT[Math.floor(rng() * DERBY_PAINT.length)];
-    return { look: { body, skin: null, paint, cosm: {}, ex: {}, num: 2 + Math.floor(rng() * 96), eq }, rev: rng() < 0.4, aim: 0.7 + rng() * 0.5, f: 0.5 + rng() };
+    const deco = DERBY_DECO.filter(q => !q.cup && rng() < 0.08 + tier * 0.22).map(q => q.id);
+    return { look: { body, skin: null, paint, cosm: {}, ex: {}, num: 2 + Math.floor(rng() * 96), eq, deco }, pers: DERBY_PERS[Math.floor(rng() * DERBY_PERS.length)], aim: 0.7 + rng() * 0.5, f: 0.5 + rng() };
   },
   start(kind, ai, netSlots, seed) {
     if (!this.sv) this.load();
@@ -344,15 +559,22 @@ const Derby = {
     $('driftMenu').classList.remove('derby');
     const hud = $('driftHud'); hud.style.display = 'block'; hud.classList.add('derby');
     if (!$('dhDmg')) { const c = document.createElement('canvas'); c.id = 'dhDmg'; c.width = 160; c.height = 220; hud.appendChild(c); }
+    if (!$('xFeed')) { const f = document.createElement('div'); f.id = 'xFeed'; hud.appendChild(f); }
+    if (!$('xTools')) { const f = document.createElement('div'); f.id = 'xTools'; hud.appendChild(f); }
+    $('xFeed').innerHTML = '';
     if (Confetti) Confetti.stop();
     if (this.cur) { for (const r of this.racers) { this.cur.sc.remove(r.parts.root); if (r.tag) this.cur.sc.remove(r.tag); } for (const o of this.loose || []) this.cur.sc.remove(o.obj); }
     const S = this.cur = this.scene(ai), tr = S.tr;
     for (const p of S.fx) { p.life = 0; p.s.visible = false; }
     this.loose = [];
-    const rng = U.rng((seed || Math.floor(Math.random() * 1e6)) + 17);
+    const cup = kind === 'cup' && this.sv.cup ? DERBY_CUPS[this.sv.cup.i] : null; this.cupDef = cup;
+    const rng = U.rng((cup ? this.sv.cup.seed : seed || Math.floor(Math.random() * 1e6)) + 17);
     const humans = netSlots ? netSlots.slice().sort((a, b) => a - b) : [Net.slot || 0], mySlot = this.net ? Net.slot : humans[0];
-    const nBots = this.net ? Math.max(0, 6 - humans.length) : U.clamp(this.sv.bots || 5, 1, 7);
-    const tier = this.net ? 0.45 : U.clamp((this.sv.lvl - 1) / 14, 0, 1) * 0.85 + 0.05;
+    const nBots = this.net ? Math.max(0, 6 - humans.length) : cup ? cup.bots : U.clamp(this.sv.bots || 5, 1, 7);
+    const tier = this.net ? 0.45 : cup ? cup.tier : U.clamp((this.sv.lvl - 1) / 16, 0, 1) * 0.8 + 0.05;
+    // kolik botů smí jet po tobě naráz a jak tvrdě ti ubližují (sólo) – začátečník nemá být sestřelen v první minutě
+    this.dmgMe = this.net ? 1 : cup ? cup.dm : U.clamp(0.8 + (this.sv.lvl - 1) * 0.025, 0.8, 1.05);
+    this.maxOnMe = this.net ? 9 : this.sv.lvl < 5 && !cup ? 1 : 2;
     const ids = humans.concat(Array.from({ length: nBots }, (_, i) => 10 + i)), n = ids.length;
     const names = DERBY_BOTS.slice().sort(() => rng() - 0.5);
     this.racers = ids.map((id, k) => {
@@ -361,13 +583,13 @@ const Derby = {
       const local = mine || (bot && (!this.net || Net.isHost));
       const r = { id, bot, mine, local, nick: mine ? Game.nick() : bot ? names[(id - 10) % names.length] : Net.nickOf(id), col: bot ? DERBY_BOT_COL[(id - 10) % DERBY_BOT_COL.length] : SLOT_COL[id] || '#fff',
         look, arm: this.armor(look.eq), mass: this.stats(look.eq).mass, alive: true, outT: 0, sc: 0, kills: 0, dealt: 0, last: { by: -1, t: -9 }, lostVis: [], offVis: [false, false, false, false], smT: 0, sk: 0 };
-      r.hp = r.max = r.arm.hp;
+      r.hp = r.max = r.arm.hp; r.nit = r.arm.nc; r.nT = 0; r.rep = r.arm.rc; r.repT = 0;
       r.parts = this.makeCar(look); S.sc.add(r.parts.root);
       const sp = DerbyArena.spawn(tr, k, n);
       r.pose = { x: sp.x, z: sp.z, y: sp.y, h: sp.h, p: 0, r: 0, st: 0, v: 0, w: 0, brk: 0 };
-      if (local) { r.car = new RallyCar(this.stats(look.eq)); r.car.reset(sp.x, sp.z, sp.h, sp.y); }
+      if (local) { const cs = this.stats(look.eq); if (bot) cs.revDelay = 0.1; r.car = new RallyCar(cs); r.car.reset(sp.x, sp.z, sp.h, sp.y); }
       if (mine) r.hands = Hands.carRig(r.parts);
-      if (bot) r.ai = { tgt: null, ret: 0, mode: 'atk', t: 0, stuckT: 0, st: 1, rev: B.rev, aim: B.aim, f: B.f, hbT: 0 };
+      if (bot) r.ai = { tgt: null, ret: 0, mode: 'atk', t: 0, stuckT: 0, pushT: 0, st: 1, P: B.pers, aim: B.aim, f: B.f, hbT: 0, hitT: 9, grudge: -1, useRev: false, nitT: 2 + Math.random() * 4, idleT: 0 };
       if (!mine) { r.tag = this.makeTag(r.nick, r.col); S.sc.add(r.tag); }
       r.parts.spot.intensity = S.night ? 2.4 : 0; r.parts.headMat.emissive.setHex(S.night ? 0xfff2c0 : 0);
       return r;
@@ -380,7 +602,8 @@ const Derby = {
     this.lookYaw = this.lookPitch = 0;
     this.setCam(this.sv.cam || 'chase');
     $('dhMap').textContent = tr.def.name + (this.net ? ' · DERBY MULTIPLAYER' : ' · DEMOLIČNÍ DERBY');
-    this.msg(`${n} aut v aréně – vyhrává poslední pojízdné. Couvej zádí do soupeřů, čumák je motor!`, 4.5);
+    if (cup) $('dhMap').textContent = `${cup.n} · kolo ${this.sv.cup.rd + 1}/3 · ${tr.def.name}`;
+    this.msg(cup ? `${cup.n} – kolo ${this.sv.cup.rd + 1} ze 3. Body za umístění se sčítají!` : `${n} aut v aréně – vyhrává poslední pojízdné. Couvej zádí do soupeřů, čumák je motor!`, 4.5);
   },
   makeTag(nick, col) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const g = cv.getContext('2d');
@@ -433,8 +656,9 @@ const Derby = {
       this.gIdle = (this.gIdle || 0) + dt;
       if (this.gIdle > 4 && !this._gDrag) this.gYaw += dt * 0.12;
       const cam = this.gCam; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+      const Rm = this.gRoom;
       cam.position.set(Math.sin(this.gYaw) * Math.cos(this.gPitch) * this.gDist, 1 + Math.sin(this.gPitch) * this.gDist, Math.cos(this.gYaw) * Math.cos(this.gPitch) * this.gDist);
-      if (cam.position.y > 6.8) cam.position.y = 6.8;
+      cam.position.x = U.clamp(cam.position.x, -Rm.W + 0.7, Rm.W - 0.7); cam.position.z = U.clamp(cam.position.z, -Rm.D + 0.7, Rm.D - 0.7); cam.position.y = U.clamp(cam.position.y, 0.45, Rm.H - 0.9);
       cam.lookAt(0, 0.75, 0);
       rd.shadowMap.needsUpdate = true; rd.render(this.gScene, cam);
       return;
@@ -486,49 +710,127 @@ const Derby = {
       r.direct = !!inp.direct;
     } else inp = go ? this.think(r, dt) : { thr: 0, brk: 0, steer: 0, hb: true };
     if (!r.alive) { inp.thr = 0; inp.brk = 0.3; }
+    // oprava: auto stojí, jiskry od svářečky
+    if (r.repT > 0 && r.alive) {
+      r.repT -= dt; inp = { thr: 0, brk: 0, steer: 0, hb: true };
+      if (Math.random() < dt * 14) { const [wx, wz] = this.l2w(r.pose, (Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 3.4); this.sparks(wx, r.pose.y + 0.5, wz, 3); }
+      if (r.repT <= 0) this.repairDone(r);
+    }
     if (!this.started) { c.vx = c.vz = 0; c.wF = c.wR = 0; c.r = 0; }
     c.step(dt, inp, this.cur.tr);
+    // nitro: tah ve směru jízdy (i couvání), plný plyn
+    if (r.nT > 0) {
+      r.nT -= dt;
+      const dir = r.nDir || 1, sh = Math.sin(c.h), ch = Math.cos(c.h), vf = c.vx * sh + c.vz * ch;
+      if (vf * dir < 26) { c.vx += sh * dir * r.arm.na * dt; c.vz += ch * dir * r.arm.na * dt; }
+      if (Math.random() < dt * 40) { const [wx, wz] = this.l2w(r.pose, (Math.random() - 0.5) * 0.6, dir > 0 ? -2.3 : 2.4); this.puff(wx, r.pose.y + 0.4, wz, Math.random() < 0.5 ? 0x4aa8ff : 0xc8e8ff, 0.4, -sh * dir * 4, 0.4, -ch * dir * 4, 0.35, true); }
+    }
     if (r.mine) {
       Sfx.engine({ rpm: r.alive ? c.rpm : 0, throttle: c.thr, running: r.alive, speed: c.speed, slip: c.slipAmt, wspin: c.wspin, lock: c.hb && c.speed > 3 ? 0.6 : 0, onRoad: false, inCar: true,
-        dist: 0, lay: c.s.lay || 'i4', cyl: c.s.cyl || 4, ind: 0, boost: 0, exhaust: true });
+        dist: 0, lay: c.s.lay || 'i4', cyl: c.s.cyl || 4, ind: 0, boost: r.nT > 0 ? 1 : 0, exhaust: true });
     }
+  },
+  nitro(r) {
+    if (!r.alive || !this.started || this.over || r.nT > 0 || r.repT > 0) return;
+    if (r.nit <= 0) { if (r.mine) this.msg(r.arm.nc ? 'Nitro došlo' : 'Nemáš nitro – kup ho v garáži (Výbava)', 1.4, 'bad'); return; }
+    const c = r.car; r.nit--; r.nT = r.arm.nd; r.nDir = c.vf < -1 || (c.gear === -1 && c.vf < 0.5) ? -1 : 1;
+    if (r.mine) { Sfx.burst(0.5, 900, 0.35, 'bandpass'); this.pop(`${Ic('flame')} NITRO!`, 'flip', 0.9); }
+    else if (this.near(r)) Sfx.burst(0.3, 900, 0.15, 'bandpass');
+  },
+  repair(r) {
+    if (!r.alive || !this.started || this.over || r.repT > 0 || r.nT > 0) return;
+    if (r.rep <= 0) { if (r.mine) this.msg(r.arm.rc ? 'Opravy došly' : 'Nemáš nářadí – kup ho v garáži (Výbava)', 1.4, 'bad'); return; }
+    if (r.car.speed > 2.5) { if (r.mine) this.msg('Na opravu musíš zastavit', 1.2, 'bad'); return; }
+    if (r.hp >= r.max - 2) { if (r.mine) this.msg('Auto je v pořádku', 1); return; }
+    r.rep--; r.repT = 1.6;
+    if (r.mine) { this.msg(`${Ic('wrench')} Svařuju… (1,6 s, stůj!)`, 1.6); Sfx.burst(1.4, 2400, 0.12, 'highpass'); }
+  },
+  repairDone(r) {
+    const c = r.car, d = c.dmg, a = r.arm.ra, k = 100 / r.max;
+    r.hp = Math.min(r.max, r.hp + a);
+    for (const z of ['front', 'rear', 'left', 'right']) d[z] = Math.max(0, d[z] - a * 1.4 * k);
+    d.engine = Math.max(0, d.engine - a * (a >= 30 ? 1.0 : 0.5) * k);
+    for (let i = 0; i < 4; i++) if (!d.off[i]) d.wheel[i] = Math.max(0, d.wheel[i] - a * 1.2 * k);
+    if (r.mine) { this.pop(`${Ic('wrench')} OPRAVENO +${a}`, 'tan', 1.6); Sfx.install(); this.stat('repair'); }
   },
   syncPose(r) { const c = r.car; Object.assign(r.pose, { x: c.x, z: c.z, y: c.y, h: c.h, p: c.pitch, r: c.roll, st: c.steer, v: c.vf, w: c.wR, brk: c.brk }); r.vx = c.vx; r.vz = c.vz; },
   // ---------------------------------------------------------------- AI botů
+  // cíl: blízko, slabý (sup), ten kdo mi ublížil (pomsta); nesmí se na jednoho slétnout všichni
+  pickTarget(r) {
+    const A = r.ai, c = r.car, P = A.P; let best = null, bs = 1e9;
+    for (const o of this.racers) {
+      if (o === r || !o.alive) continue;
+      const crowd = this.racers.filter(q => q.ai && q !== r && q.alive && q.ai.tgt === o).length;
+      let s = Math.hypot(o.pose.x - c.x, o.pose.z - c.z) * (0.75 + Math.random() * 0.5) + crowd * 14 - (1 - o.hp / o.max) * 22 * P.vult - (o === A.tgt ? 6 : 0) - (A.grudge === o.id ? 14 : 0);
+      if (o.mine && crowd >= this.maxOnMe) s += 80;
+      if (s < bs) { bs = s; best = o; }
+    }
+    A.tgt = best; A.ret = 3.5 + Math.random() * 4.5;
+  },
+  // zaseknutí se pozná podle povelu: stejný směr (plyn / couvání) drží přes 1,3 s a auto se nehne
   think(r, dt) {
-    const c = r.car, A = r.ai, tr = this.cur.tr, d = tr.def;
-    A.ret -= dt;
-    if (A.ret <= 0 || !A.tgt || !A.tgt.alive) {
-      let best = null, bs = 1e9;
-      for (const o of this.racers) {
-        if (o === r || !o.alive) continue;
-        const dist = Math.hypot(o.pose.x - c.x, o.pose.z - c.z), s = dist * (0.8 + Math.random() * 0.6) + o.hp * 0.08 - (o.mine ? 6 : 0) - (o === A.tgt ? 4 : 0);
-        if (s < bs) { bs = s; best = o; }
-      }
-      A.tgt = best; A.ret = 3 + Math.random() * 4;
-    }
+    const o = this.thinkCore(r, dt), A = r.ai, c = r.car;
+    if (A.mode === 'unstuck') return o;
+    const cmd = o.thr > 0.5 ? 1 : o.brk > 0.5 ? -1 : 0;
+    if (cmd !== A.cmd) { A.cmd = cmd; A.cmdT = 0; } A.cmdT = (A.cmdT || 0) + dt;
+    A.stuckT = cmd && A.cmdT > 1.3 && Math.abs(c.vf) < 0.7 && this.clock > 1.5 ? A.stuckT + dt : 0;
+    if (A.stuckT > 0.45) { A.mode = 'unstuck'; A.t = 0.9 + Math.random() * 0.5; A.st = -(Math.sign(c.steer) || 1); A.ub = cmd > 0; A.stuckT = 0; A.cmd = 9; }
+    return o;
+  },
+  thinkCore(r, dt) {
+    const c = r.car, A = r.ai, P = A.P, d = this.cur.tr.def;
+    A.ret -= dt; A.hitT += dt; A.nitT -= dt;
+    if (A.mode !== A.pm) { A.pm = A.mode; A.mt = 0; } A.mt = (A.mt || 0) + dt;
+    if (A.ret <= 0 || !A.tgt || !A.tgt.alive) this.pickTarget(r);
     const T = A.tgt;
-    if (!T) return { thr: 0.3, brk: 0, steer: 0.4, hb: false };
     const sh = Math.sin(c.h), ch = Math.cos(c.h), toL = (wx, wz) => { const dx = wx - c.x, dz = wz - c.z; return [dx * ch - dz * sh, dx * sh + dz * ch]; };
-    const dist = Math.hypot(T.pose.x - c.x, T.pose.z - c.z), lead = Math.min(1.1, dist / Math.max(8, c.speed + 4)) * A.aim;
-    const tvx = T.local ? (T.car ? T.car.vx : 0) : (T.vx || 0), tvz = T.local ? (T.car ? T.car.vz : 0) : (T.vz || 0);
-    const [lx, lz] = toL(T.pose.x + tvx * lead, T.pose.z + tvz * lead), a = Math.atan2(lx, lz);
-    // zaseknutý (stojí a chce jet) → kus zpátky s opačným rejdem
-    if (A.mode === 'unstuck') {
-      A.t -= dt; if (A.t <= 0) A.mode = 'atk';
-      return { thr: 0, brk: 1, steer: A.st, hb: false };
+    const steerTo = (wx, wz, k) => { const [x, z] = toL(wx, wz); return U.clamp(Math.atan2(x, z) * (k || 2.4), -1, 1); };
+    if (!T) return { thr: 0.4, brk: 0, steer: 0.5, hb: false };
+    // oprava, když je zle a nikdo není blízko
+    if (r.rep > 0 && r.hp < r.max * 0.38 && r.repT <= 0) {
+      const near = Math.min(...this.racers.filter(o => o !== r && o.alive).map(o => Math.hypot(o.pose.x - c.x, o.pose.z - c.z)));
+      if (near > 16) { if (c.speed < 2.5) { this.repair(r); return { thr: 0, brk: 0, steer: 0, hb: true }; } return { thr: 0, brk: 1, steer: 0, hb: false }; }
     }
-    A.stuckT = Math.abs(c.vf) < 1.0 && this.clock > 2 ? A.stuckT + dt : 0;
-    if (A.stuckT > 1.4) { A.mode = 'unstuck'; A.t = 1.1 + Math.random() * 0.6; A.st = -(Math.sign(c.steer) || 1); A.stuckT = 0; }
-    // couvání zádí do soupeře (chrání motor) – když je cíl za autem a blízko
-    if (A.rev && dist < 17 && Math.abs(a) > 2.1) return { thr: 0, brk: 1, steer: U.clamp(-lx / Math.max(2, Math.abs(lz)) * 2.5, -1, 1), hb: false };
-    let steer = U.clamp(a * 2.3, -1, 1) + Math.sin(this.clock * A.f + r.id) * 0.06, thr = Math.abs(a) > 1.5 ? 0.55 : 1, hb = false;
-    // ostrá otočka ručkou
-    if (Math.abs(a) > 1.7 && c.speed > 8 && A.hbT <= 0) A.hbT = 0.45;
-    if (A.hbT > 0) { A.hbT -= dt; hb = A.hbT > 0.15; }
-    // nenajet zbytečně do zdi, když cíl není blízko
-    const fx = c.x + sh * 8, fz = c.z + ch * 8;
-    if (dist > 11 && DerbyArena.sd(d, fx, fz) < 3) { const [cx, cz] = toL(0, 0); steer = U.clamp(Math.atan2(cx, cz) * 2.5, -1, 1); thr = 0.7; }
+    const dist = Math.hypot(T.pose.x - c.x, T.pose.z - c.z), lead = Math.min(1.0, dist / Math.max(9, c.speed + 5)) * A.aim;
+    const tvx = T.car ? T.car.vx : T.vx || 0, tvz = T.car ? T.car.vz : T.vz || 0;
+    const ax = T.pose.x + tvx * lead, az = T.pose.z + tvz * lead, [lx, lz] = toL(ax, az), a = Math.atan2(lx, lz);
+    // zaseknutý: stojí a chce jet → kus opačně s opačným rejdem
+    if (A.mode === 'unstuck') { A.t -= dt; if (A.t <= 0) A.mode = 'atk'; return A.ub ? { thr: 0, brk: 1, steer: A.st, hb: false } : { thr: 1, brk: 0, steer: A.st, hb: false }; }
+    // po ráně (nebo když se jen tlačí) odjet a vzít si rozjezd – jinak se auta jen přetlačují a nic se neděje
+    A.pushT = dist < 5.2 && c.speed < 4 ? A.pushT + dt : 0;
+    if (A.mode === 'atk' && (A.hitT < 0.12 || A.pushT > 0.55)) {
+      A.mode = 'back'; A.t = 1.2 + Math.random() * 0.8; A.want = 10 + Math.random() * 8; A.hitT = 9; A.pushT = 0;
+      A.useRev = Math.random() < P.rev && r.hp > r.max * 0.2;   // příště couváním zádí (chrání motor)
+      A.bs = (Math.random() - 0.5) * 0.8;
+      if (Math.random() < 0.35) this.pickTarget(r);
+    }
+    if (A.mode === 'back') {
+      A.t -= dt; if (A.t <= 0 || dist > A.want || (A.mt > 1.3 && Math.abs(c.vf) < 0.5)) A.mode = 'atk';
+      // couvač si nabírá rozjezd dopředu (pak se otočí zádí), ostatní couvají a drží čumák na cíli
+      if (A.useRev) return { thr: 1, brk: 0, steer: U.clamp(-a * 1.5 + A.bs, -1, 1), hb: false };
+      const fwdWall = DerbyArena.sd(d, c.x - sh * 4, c.z - ch * 4) < 2;
+      if (fwdWall) { A.mode = 'atk'; }
+      return { thr: 0, brk: 1, steer: U.clamp(A.bs - lx * 0.15, -1, 1), hb: false };
+    }
+    // opatrný bot se na začátku drží stranou a nechá ostatní, ať se rozbijí
+    if (P.cow > 0.5 && this.clock < 35 && r.hp > r.max * 0.5 && dist < 14 && T.ai) {
+      const [ox, oz] = [c.x * 0.6, c.z * 0.6];
+      return { thr: 0.75, brk: 0, steer: steerTo(-T.pose.x + ox, -T.pose.z + oz), hb: false };
+    }
+    // nitro při rozjezdu na cíl
+    if (r.nit > 0 && A.nitT <= 0 && r.nT <= 0) {
+      const aligned = A.useRev ? Math.abs(U.wrapAngle(a - Math.PI)) < 0.18 : Math.abs(a) < 0.15;
+      if (aligned && dist > 7 && dist < 24) { this.nitro(r); A.nitT = 8 + Math.random() * 8; }
+    }
+    // útok zádí: když je cíl za autem, couvej do něj
+    if (A.useRev && Math.abs(a) > 1.9 && dist < 26) return { thr: 0, brk: 1, steer: U.clamp(-lx / Math.max(2, Math.abs(lz)) * 2.6, -1, 1), hb: false };
+    if (A.useRev && dist < 8 && Math.abs(a) < 1.2) A.useRev = false;   // cíl je stejně před čumákem
+    let steer = U.clamp(a * 2.4, -1, 1) + Math.sin(this.clock * A.f + r.id) * 0.05, thr = Math.abs(a) > 1.4 && c.vf > 9 ? 0.7 : 1, hb = false;
+    // otočka ručkou, když je cíl hodně z boku (jen při jízdě dopředu)
+    if (Math.abs(a) > 1.6 && c.vf > 7 && A.hbT <= 0) A.hbT = 0.5;
+    if (A.hbT > 0) { A.hbT -= dt; hb = A.hbT > 0.18; }
+    // nejet zbytečně do zdi, když cíl není blízko
+    if (dist > 10 && DerbyArena.sd(d, c.x + sh * 7, c.z + ch * 7) < 3) { steer = steerTo(0, 0, 2.6); thr = 0.75; }
     return { thr, brk: 0, steer: U.clamp(steer, -1, 1), hb };
   },
 
@@ -560,7 +862,7 @@ const Derby = {
       const by = r.last.by >= 0 && this.clock - r.last.t < 1.8 ? r.last.by : -1;
       if (dmg > 0.4) {
         this.hurt(r, dmg, zone, lx, lz, nlx, nlz, by);
-        if (by >= 0) this.credit(by, Math.round(dmg * 8), 'DO ZDI!', r);
+        if (by >= 0) { this.credit(by, Math.round(dmg * 8), 'DO ZDI!', r); if (this.me && by === this.me.id && dmg > 3) this.stat('wall'); }
         if (r.mine || r === this.view) this.shake = Math.min(1, worst / 14);
         if (r.mine || this.near(r)) Sfx.crash(Math.min(1, worst / 16) * (r.mine ? 1 : 0.5));
       }
@@ -591,12 +893,13 @@ const Derby = {
       const [vax, vaz] = vel(A, rax, raz), [vbx, vbz] = vel(B, rbx, rbz), vn = (vax - vbx) * nx + (vaz - vbz) * nz;
       if (vn >= 0) continue;
       const mA = A.mass, mB = B.mass, IA = mA * 1.6, IB = mB * 1.6, armA = raz * nx - rax * nz, armB = rbz * nx - rbx * nz;
-      const J = -(1 + 0.3) * vn / (1 / mA + armA * armA / IA + 1 / mB + armB * armB / IB);
+      const J = -(1 + 0.42) * vn / (1 / mA + armA * armA / IA + 1 / mB + armB * armB / IB);   // pružnější odraz → rány auta rozhodí a roztočí
       if (A.local) { A.car.vx += J * nx / mA; A.car.vz += J * nz / mA; A.car.r += J * armA / IA; }
       if (B.local) { B.car.vx -= J * nx / mB; B.car.vz -= J * nz / mB; B.car.r -= J * armB / IB; }
       const s = -vn, key = A.id + ':' + B.id;
       if (s < 2.5 || !this.started || this.over || this.pairT[key]) { if (s > 1.2 && (A.mine || B.mine)) Sfx.burst(0.06, 380, Math.min(0.25, s * 0.06), 'lowpass'); continue; }
-      this.pairT[key] = 0.3;
+      this.pairT[key] = 0.45;
+      if (A.ai) A.ai.hitT = 0; if (B.ai) B.ai.hitT = 0;
       // kdo do koho čím
       const zoneOf = (Q, wx, wz) => { const [lx, lz] = this.toLocal(Q.pose, wx, wz); return lz > 0.6 ? 'front' : lz < -0.6 ? 'rear' : lx > 0 ? 'left' : 'right'; };
       const zA = zoneOf(A, -nx, -nz), zB = zoneOf(B, nx, nz);
@@ -610,15 +913,18 @@ const Derby = {
   impact(V, X, vz, xz, s, cx, cz, nx, nz) {
     if (!X.alive && s < 6) return;
     const atk = xz === 'front' ? X.arm.atk : xz === 'rear' ? 0.95 : 0.6, zm = vz === 'front' ? 0.85 : vz === 'rear' ? 0.7 : 1.3, prot = vz === 'front' ? V.arm.fp : V.arm.sp;
-    const mf = U.clamp(Math.sqrt(X.mass / V.mass), 0.8, 1.3), dmg = Math.pow(s - 2.5, 1.3) * 0.95 * atk * zm * prot * mf;
+    const nit = X.nT > 0 ? 1.3 : 1, me = V.mine && !this.net && X.bot ? this.dmgMe : 1;
+    const mf = U.clamp(Math.sqrt(X.mass / V.mass), 0.8, 1.3), dmg = Math.pow(s - 2.5, 1.3) * 0.95 * atk * zm * prot * mf * nit * me;
     if (dmg < 0.3) return;
+    if (V.ai && Math.random() < 0.6) V.ai.grudge = X.id;
     const [lx, lz] = this.toLocal(V.pose, cx - V.pose.x, cz - V.pose.z), [nlx, nlz] = this.toLocal(V.pose, nx, nz);
     V.last = { by: X.id, t: this.clock };
     // styl: T-bone (čumákem do boku), zádí (couváním), čelovka
     const tag = (vz === 'left' || vz === 'right') && xz === 'front' && s > 7 ? 'T-BONE!' : xz === 'rear' && s > 5 ? 'ZÁDÍ!' : vz === 'front' && xz === 'front' && s > 8 ? 'ČELOVKA!' : '';
-    const mul = tag === 'T-BONE!' ? 1.5 : tag === 'ZÁDÍ!' ? 1.3 : 1;
+    const mul = (tag === 'T-BONE!' ? 1.5 : tag === 'ZÁDÍ!' ? 1.3 : 1) * (nit > 1 ? 1.2 : 1);
+    if (X.mine && X.local) { if (tag === 'T-BONE!') this.stat('tbone'); else if (tag === 'ZÁDÍ!') this.stat('rear'); else if (tag === 'ČELOVKA!') this.stat('head'); if (nit > 1 && s > 5) this.stat('nitro'); }
     this.hurt(V, dmg, vz, lx, lz, nlx, nlz, X.id);
-    this.credit(X.id, Math.round(dmg * 10 * mul), tag, V);
+    this.credit(X.id, Math.round(dmg * 10 * mul), nit > 1 && s > 5 ? (tag ? tag + ' + NITRO' : 'NITRO RÁNA!') : tag, V);
   },
   // body útočníkovi (u vzdáleného hráče / bota hostitele přes síť)
   credit(id, pts, tag, V) {
@@ -637,7 +943,7 @@ const Derby = {
     // kolo v rohu nárazu
     if (Math.abs(lz) > 0.5 && Math.abs(lx) > 0.2 || zone === 'left' || zone === 'right') {
       const wi = (lz >= 0 ? 0 : 2) + (lx >= 0 ? 0 : 1);
-      if (!d.off[wi]) { d.wheel[wi] += dmg * 1.7 * r.arm.wr * k; if (d.wheel[wi] >= 100 && d.off.filter(Boolean).length < 2) { d.off[wi] = true; this.wheelOff(r, wi); if (this.net) Net.send({ t: 'xpart', id: r.id, name: 'w' + wi }); } }
+      if (!d.off[wi]) { d.wheel[wi] += dmg * 1.7 * r.arm.wr * k; if (d.wheel[wi] >= 100 && d.off.filter(Boolean).length < 2) { d.off[wi] = true; this.wheelOff(r, wi); if (this.me && by === this.me.id && !r.mine) this.stat('wheels'); if (this.net) Net.send({ t: 'xpart', id: r.id, name: 'w' + wi }); } }
     }
     // promáčklé plechy a odpadávající díly
     const dep = Math.min(0.3, dmg * 0.011);
@@ -657,7 +963,7 @@ const Derby = {
     if (r.mine) { this.msg('VYŘAZEN! Sleduješ zbytek zápasu (kamera = další auto)', 4, 'bad'); setTimeout(() => { if (this.active && !this.me.alive && this.view === this.me) this.nextView(); }, 2500); }
   },
   killCredit(K, r) {
-    K.kills++; K.sc += 500;
+    K.kills++; K.sc += 500; if (K.mine) this.stat('kills');
     if (K.mine) { this.pop(`${Ic('skull')} VYŘADIL JSI ${this.esc(r.nick)}! +500`, 'big', 2.4); Sfx.coin(); }
   },
   outFx(r, by, why) {
@@ -667,7 +973,13 @@ const Derby = {
     r.parts.headMat && r.parts.headMat.emissive.setHex(0);
     r.fire = 1;
   },
-  feed(h) { this.pop(h, 'feed', 3.2); },
+  // hlášky o vyřazení vpravo (HTML: jména jsou už očištěná přes esc)
+  feed(h) {
+    const box = $('xFeed'); if (!box) return;
+    const e = document.createElement('div'); e.className = 'xf'; e.innerHTML = h; box.prepend(e);
+    while (box.children.length > 5) box.lastChild.remove();
+    setTimeout(() => { e.style.opacity = 0; setTimeout(() => e.remove(), 500); }, 6000);
+  },
   wheelOff(r, i) {
     if (r.offVis[i]) return; r.offVis[i] = true;
     const w = r.parts.wheels[i]; r.parts.root.updateMatrixWorld(true); this.cur.sc.attach(w.pivot); w.susp.visible = false;
@@ -717,20 +1029,48 @@ const Derby = {
     const sv = this.sv, me = this.me, st = this.final || this.standings(), pos = st.indexOf(me) + 1, win = pos === 1, d = DERBY_ARENAS[this.ai];
     if (document.exitPointerLock) document.exitPointerLock();
     Sfx.engine({ rpm: 0, throttle: 0, running: false, speed: 0, slip: 0, wspin: 0, lock: 0, onRoad: true, inCar: false, dist: 99, lay: 'i4', cyl: 4 });
-    const kc = Math.round(me.sc / 6) + [0, 1500, 800, 400][Math.min(pos, 3)] * (pos <= 3 ? 1 : 0), xp = Math.round(me.sc / 10) + (win ? 300 : 60);
+    const cup = this.cupDef && sv.cup ? this.cupDef : null;
+    let kc = Math.round(me.sc / 6) + (pos <= 3 ? [0, 1500, 800, 400][pos] : 0), xp = Math.round(me.sc / 10) + (win ? 300 : 60);
+    if (cup) { kc = Math.round(kc * (1 + cup.tier)); xp = Math.round(xp * (1 + cup.tier * 0.8)); }
     sv.money += kc; const ups = this.addXp(xp); sv.games++; sv.kills += me.kills; if (win) sv.wins++;
+    this.stat('games'); if (win) this.stat('wins'); if (me.alive) this.stat('survive'); this.stat('pts', Math.round(me.sc));
     const old = sv.best[d.id] || 0, pb = !this.net && me.sc > old;
     if (pb) sv.best[d.id] = Math.round(me.sc);
+    let text = `${d.name} · ${this.racers.length} aut${pb ? ' · nový rekord!' : ''}`, rows, cols = ['Řidič', 'Body', 'Vyřadil', 'Stav'], title = win ? 'VYHRÁL JSI DERBY!' : `${pos}. MÍSTO`, cupEnd = false, cupWin = false;
+    const stateCell = (r) => r.alive ? Ic('check') + ' jede' : `${Ic('skull')} ${Math.floor(r.outT / 60)}:${String(Math.floor(r.outT % 60)).padStart(2, '0')}`;
+    if (cup) {
+      // body šampionátu: umístění + 1 za každé vyřazení
+      const C = sv.cup, key = (r) => r.mine ? 'me' : r.nick;
+      st.forEach((r, i) => { C.pts[key(r)] = (C.pts[key(r)] || 0) + (DERBY_CUP_PTS[i] || 0) + r.kills; C.last = C.last || {}; C.last[key(r)] = (DERBY_CUP_PTS[i] || 0) + r.kills; });
+      C.rd++;
+      const tab = this.racers.slice().sort((a, b) => (C.pts[key(b)] || 0) - (C.pts[key(a)] || 0)), cpos = tab.indexOf(me) + 1;
+      cols = ['Řidič', 'Toto kolo', 'Body poháru'];
+      rows = tab.map(r => ({ me: r.mine, col: r.col, cells: [this.esc(r.nick), '+' + (C.last[key(r)] || 0), String(C.pts[key(r)] || 0)] }));
+      if (C.rd >= 3) {
+        cupEnd = true; cupWin = cpos === 1;
+        const prize = Math.round(cup.prize * [1, 0.5, 0.25][cpos - 1] || 0), was = sv.cups[C.i];
+        sv.money += prize; kc += prize;
+        if (cpos <= 3 && (!was || cpos < was)) sv.cups[C.i] = cpos;
+        if (cpos === 1) { this.stat('cups'); if (C.i >= 2 && !sv.deco.includes('crown')) sv.deco.push('crown'); }
+        title = cpos === 1 ? `${cup.n.toUpperCase()}: ŠAMPION!` : `${cup.n}: ${cpos}. místo`;
+        text = cpos <= 3 ? `Pohár za ${cpos}. místo míří do tvojí dílny${prize ? ` · prémie ${this.fmtN(prize)} Kč` : ''}${cpos === 1 && C.i >= 2 ? ' · odemčena zlatá koruna na střechu' : ''}` : 'Na stupně vítězů to tentokrát nestačilo. Vylepši auto a zkus to znovu.';
+        sv.cup = null;
+      } else { title = `${pos}. místo v kole ${C.rd}`; text = `${cup.n} · po ${C.rd}. kole jsi ${cpos}. z ${tab.length}`; }
+    } else rows = st.map(r => ({ me: r.mine, col: r.col, cells: [this.esc(r.nick) + (r.bot ? ' <i style="opacity:.6">(bot)</i>' : '') + (r.left ? ' (odpojen)' : ''), this.fmtN(r.sc), String(r.kills), stateCell(r)] }));
     this.store();
     if (!this.net && me.sc >= 1) Account.score('derby', d.id, Math.round(me.sc), `${me.kills} vyřazení · ${pos}. místo`);
     if (this.net) Account.mp(win);
     for (const [l, b] of ups) this.pop(`${Ic('navArrow')} LEVEL ${l}! +${this.fmtN(b)} Kč`, 'big', 3);
-    const rows = st.map(r => ({ me: r.mine, col: r.col, cells: [this.esc(r.nick) + (r.bot ? ' <i style="opacity:.6">(bot)</i>' : '') + (r.left ? ' (odpojen)' : ''), this.fmtN(r.sc), String(r.kills), r.alive ? Ic('check') + ' jede' : `${Ic('skull')} ${Math.floor(r.outT / 60)}:${String(Math.floor(r.outT % 60)).padStart(2, '0')}`] }));
-    Game.showResults({ win, title: win ? 'VYHRÁL JSI DERBY!' : `${pos}. MÍSTO`, text: `${d.name} · ${this.racers.length} aut${pb ? ' · nový rekord!' : ''}`,
-      cols: ['Řidič', 'Body', 'Vyřadil', 'Stav'], rows, reward: `${Ic('coins')} +${this.fmtN(kc)} Kč · ${Ic('star')} +${this.fmtN(xp)} XP`,
-      buttons: this.net ? [{ label: Ic('wrench') + ' Do garáže', fn: () => { Net.endRace(); this.net = false; this.enter(); } }]
-        : [{ label: Ic('repeat') + ' Znovu', fn: () => this.start('solo', this.ai) }, { label: Ic('wrench') + ' Garáž', alt: true, fn: () => this.enter() }] });
+    const ready = this.readyChall();
+    const btns = this.net ? [{ label: Ic('wrench') + ' Do garáže', fn: () => { Net.endRace(); this.net = false; this.enter(); } }]
+      : cup && !cupEnd ? [{ label: Ic('flag') + ` Kolo ${sv.cup.rd + 1}/3`, fn: () => this.start('cup', DERBY_CUPS[sv.cup.i].arenas[sv.cup.rd]) }, { label: Ic('wrench') + ' Garáž', alt: true, fn: () => this.enter() }]
+      : [{ label: Ic('repeat') + ' Znovu', fn: () => this.start('solo', this.ai) }, { label: Ic('wrench') + ' Garáž', alt: true, fn: () => { if (cupEnd) this.sv.rtab = 'cup'; this.enter(); } }];
+    Game.showResults({ win: cup ? cupWin || (!cupEnd && win) : win, title, text: text + (ready ? ` · <b style="color:#ffc890">${Ic('trophy')} ${ready} ${ready === 1 ? 'výzva čeká' : 'výzvy čekají'} na vyzvednutí</b>` : ''),
+      cols, rows, reward: `${Ic('coins')} +${this.fmtN(kc)} Kč · ${Ic('star')} +${this.fmtN(xp)} XP`, buttons: btns });
   },
+  // výzvy
+  chState(ch) { const v = (this.sv.st[ch.id] || 0), t = this.sv.ch[ch.id] || 0; return { v, t, goal: ch.g[Math.min(t, ch.g.length - 1)], done: t >= ch.g.length, ready: t < ch.g.length && v >= ch.g[t] }; },
+  readyChall() { return DERBY_CHALL.filter(ch => this.chState(ch).ready).length; },
 
   // ---------------------------------------------------------------- vizuál
   interp(r, dt) {
@@ -846,6 +1186,9 @@ const Derby = {
     const tl = Math.max(0, DERBY_TIME - Math.max(0, this.clock)), tt = `${Math.floor(tl / 60)}:${String(Math.floor(tl % 60)).padStart(2, '0')}`, te = $('dhTime');
     if (te._t !== tt) { te._t = tt; te.textContent = tt; te.className = tl < 20 ? 'low' : ''; }
     const tot = `<span>BODY</span>${this.fmtN(me.sc)}<i>${Ic('skull')} ${me.kills} · ${Ic('car')} jede ${alive} z ${this.racers.length}</i>`, to = $('dhTotal'); if (to._h !== tot) { to._h = tot; to.innerHTML = tot; }
+    const KN = (x) => Settings.keyName(Settings.key(x)), pip = (n, m, on) => Array.from({ length: m }, (_, i) => `<b class="${i < n ? 'on' : ''}${on && i === n ? ' act' : ''}"></b>`).join('');
+    const tl2 = me.alive && (me.arm.nc || me.arm.rc) ? `${me.arm.nc ? `<div class="xt n">${Ic('flame')} NITRO <span>${pip(me.nit, me.arm.nc)}</span> <em>${KN('nitro')}</em></div>` : ''}${me.arm.rc ? `<div class="xt r${me.repT > 0 ? ' busy' : ''}">${Ic('wrench')} OPRAVA <span>${pip(me.rep, me.arm.rc)}</span> <em>${KN('reload')}</em></div>` : ''}` : '';
+    const xt = $('xTools'); if (xt && xt._h !== tl2) { xt._h = tl2; xt.innerHTML = tl2; }
     this._mT = (this._mT || 0) - dt;
     if (this._mT <= 0) {
       this._mT = 0.1;
@@ -853,7 +1196,7 @@ const Derby = {
       const h = this.racers.slice().sort((a, b) => (b.alive - a.alive) || (b.alive ? b.sc - a.sc : b.outT - a.outT)).map(r => `<div class="xRow${r.alive ? '' : ' out'}" style="color:${r.col}">${r.alive ? '' : Ic('skull') + ' '}${this.esc(r.nick)} <b>${this.fmtN(r.sc)}</b><span class="xHp"><i style="width:${Math.round(r.hp / r.max * 100)}%;background:${r.hp / r.max > 0.5 ? '#6ad06a' : r.hp / r.max > 0.25 ? '#f0c040' : '#ff5a3a'}"></i></span></div>`).join('');
       const b = $('dhBoard'); if (b._h !== h) { b._h = h; b.innerHTML = h; }
       const K = (x) => Settings.keyName(Settings.key(x));
-      const kh = me.alive ? `<b>${K('forward')}/${K('back')}</b> plyn/brzda a couvání · <b>${K('left')}/${K('right')}</b> řízení · <b>${K('handbrake')}</b> ručka · <b>${K('camera')}</b> kamera · <b>X</b> na kola · <b>Esc</b> pauza` : `<b>${K('camera')}</b> další auto · <b>Esc</b> pauza`;
+      const kh = me.alive ? `<b>${K('forward')}/${K('back')}</b> plyn/brzda a couvání · <b>${K('left')}/${K('right')}</b> řízení · <b>${K('handbrake')}</b> ručka ${me.arm.nc ? ` · <b>${K('nitro')}</b> nitro` : ''}${me.arm.rc ? ` · <b>${K('reload')}</b> oprava` : ''} · <b>${K('camera')}</b> kamera · <b>X</b> na kola · <b>Esc</b> pauza` : `<b>${K('camera')}</b> další auto · <b>Esc</b> pauza`;
       const ke = $('dhKeys'); if (ke._h !== kh) { ke._h = kh; ke.innerHTML = kh; }
     }
     this.dashT = (this.dashT || 0) - dt;
@@ -956,7 +1299,7 @@ const Derby = {
     if (d.t === 'xs') this.applyState(r, d);
     else if (d.t === 'xcar' && d.look) {
       const eq = {}; for (const c of DERBY_CATS) eq[c.id] = U.clamp((d.look.eq || {})[c.id] | 0, 0, c.items.length - 1);
-      const lk = { body: d.look.body, skin: d.look.skin, paint: +d.look.paint || 0x888888, cosm: {}, ex: {}, num: U.clamp(d.look.num | 0, 1, 99), eq };
+      const lk = { body: d.look.body, skin: d.look.skin, paint: +d.look.paint || 0x888888, cosm: {}, ex: {}, num: U.clamp(d.look.num | 0, 1, 99), eq, deco: (Array.isArray(d.look.deco) ? d.look.deco : []).filter(x => DERBY_DECO.some(q => q.id === x)).slice(0, 12) };
       this.cur.sc.remove(r.parts.root); r.look = lk; r.arm = this.armor(eq); r.mass = this.stats(eq).mass; r.hp = r.max = r.arm.hp;
       r.parts = this.makeCar(lk); this.cur.sc.add(r.parts.root);
       r.parts.spot.intensity = this.cur.night ? 2.4 : 0; r.parts.headMat.emissive.setHex(this.cur.night ? 0xfff2c0 : 0);
