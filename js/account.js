@@ -1,5 +1,5 @@
 // account.js – účet (jméno + heslo), žebříček a postup hry uložený na serveru (přihlásíš se odkudkoli a máš svůj progres)
-const SYNC_KEYS = ['pj_rally', 'pj_drag', 'pj_dragsb', 'pj_xp', 'pj_perks', 'pj_best', 'pj_cars', 'pj_air', 'pj_drift', 'pj_ody', 'pj_cls', 'pj_look'];
+const SYNC_KEYS = ['pj_rally', 'pj_drag', 'pj_dragsb', 'pj_xp', 'pj_perks', 'pj_best', 'pj_cars', 'pj_air', 'pj_drift', 'pj_derby', 'pj_ody', 'pj_cls', 'pj_look'];
 const Account = {
   token: null, name: null, me: null, sentKm: 0, sentT: 0, recShown: false,
   init() {
@@ -205,6 +205,7 @@ const Account = {
     { id: 'rally', ic: Ic('mountain'), n: 'Rally', ac: '#6fd36b', d: 'Nejlepší časy etap' },
     { id: 'drag', ic: Ic('flag'), n: 'Drag', ac: '#ff6a50', d: 'Nejrychlejší čtvrt míle (čas bez reakce)' },
     { id: 'drift', ic: Ic('wind'), n: 'Drift', ac: '#c08aff', d: 'Nejvíc bodů ve výzvě na trati' },
+    { id: 'derby', ic: Ic('burst'), n: 'Derby', ac: '#ff8a3a', d: 'Nejvíc bodů v jednom sólo derby na aréně' },
     { id: 'air', ic: Ic('plane'), n: 'Letecké', ac: '#7fe8ff', d: 'Nejlepší časy okruhů (jakékoli letadlo)' },
   ],
   async openBoard() {
@@ -229,9 +230,9 @@ const Account = {
     }
     const sc = (d.sc || {})[m] || {};
     if (m === 'drag') return { rows: (sc.qm || []).map(r => ({ name: r.name, val: r.v.toFixed(3) + ' s', sub: r.x })) };
-    const list = m === 'drift' ? (typeof DRIFT_MAPS !== 'undefined' ? DRIFT_MAPS : []) : (typeof AIR_TRACKS !== 'undefined' ? AIR_TRACKS : []);
+    const list = m === 'drift' ? (typeof DRIFT_MAPS !== 'undefined' ? DRIFT_MAPS : []) : m === 'derby' ? (typeof DERBY_ARENAS !== 'undefined' ? DERBY_ARENAS : []) : (typeof AIR_TRACKS !== 'undefined' ? AIR_TRACKS : []);
     const i = Math.min(this.bdKey[m] || 0, Math.max(0, list.length - 1)), t = list[i];
-    const rows = t ? (sc[t.id] || []).map(r => ({ name: r.name, val: m === 'drift' ? Math.round(r.v).toLocaleString('cs-CZ') + ' b' : fmtT(r.v), sub: r.x })) : [];
+    const rows = t ? (sc[t.id] || []).map(r => ({ name: r.name, val: m === 'drift' || m === 'derby' ? Math.round(r.v).toLocaleString('cs-CZ') + ' b' : fmtT(r.v), sub: r.x })) : [];
     return { tabs: list.map(q => q.name), cur: i, pre: 'k:', rows };
   },
   renderBoard() {

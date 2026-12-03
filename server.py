@@ -199,7 +199,7 @@ LIM_TURNUSE = Limiter(1 / 20, 3)      # hlášení spotřeby TURN z IP
 LIM_MP = Limiter(1 / 15, 4)           # výsledky multiplayeru na účet
 LIM_SCORE = Limiter(1 / 5, 6)         # rekordy módů (drag, drift, letecké závody) na účet
 # rekordy módů: (nejmenší, největší hodnota, větší = lepší)
-SCORE_MODES = {'drag': (2.0, 60.0, False), 'drift': (1.0, 5e6, True), 'air': (20.0, 7200.0, False)}
+SCORE_MODES = {'drag': (2.0, 60.0, False), 'drift': (1.0, 5e6, True), 'derby': (1.0, 1e6, True), 'air': (20.0, 7200.0, False)}
 run_seen = {}                         # (účet, id jízdy) -> čas prvního hlášení – kontrola nereálné vzdálenosti
 
 

@@ -283,6 +283,7 @@ const Net = {
     if (String(this.mode).startsWith('rally')) { Rally.netLeft(slot); return; }
     if (String(this.mode).startsWith('air')) { Air.netLeft(slot); return; }
     if (String(this.mode).startsWith('drift')) { Drift.netLeft(slot); return; }
+    if (String(this.mode).startsWith('derby')) { Derby.netLeft(slot); return; }
     Game.msg(`${nick} se odpojil`, 'bad');
     if (this.mode === 'coop') { Coop.onLeft(slot); return; }   // koop jede dál, kámoš se může vrátit
     if (!this.others().length) Game.raceEnd(this.slot, 'Všichni ostatní se odpojili – vyhráváš.');
@@ -292,6 +293,7 @@ const Net = {
     if (String(this.mode).startsWith('rally')) { Rally.netLeft(-1); return; }
     if (String(this.mode).startsWith('air')) { Air.netLeft(-1); return; }
     if (String(this.mode).startsWith('drift')) { Drift.netLeft(-1); return; }
+    if (String(this.mode).startsWith('derby')) { Derby.netLeft(-1); return; }
     Game.raceEnd(this.slot, 'Hostitel se odpojil.');
   },
   start() {
@@ -327,9 +329,10 @@ const Net = {
         for (const pl of Object.values(this.players)) { pl.km = 0; pl.dead = false; }
         if (!String(d.mode).startsWith('air') && typeof Air !== 'undefined' && Air.active) Air.exit();
         if (!String(d.mode).startsWith('drift') && typeof Drift !== 'undefined' && Drift.active) Drift.exit();
+        if (!String(d.mode).startsWith('derby') && typeof Derby !== 'undefined' && Derby.active) Derby.exit();
         if (d.mode === 'coop' && typeof Odysea !== 'undefined') Odysea.coop = true;
         this.carMode = d.carMode === 'own' ? 'own' : 'one'; Coop.setup(d);
-        if (String(d.mode).startsWith('drag')) { if (Rally.active) Rally.exit(); Drag.startNet(d.seed, d.slots, d.mode === 'dragsb'); } else if (String(d.mode).startsWith('rally')) Rally.startNet(d.seed, d.slots, d.mode); else if (String(d.mode).startsWith('drift')) Drift.startNet(d.seed, d.slots, d.mode); else if (String(d.mode).startsWith('air')) { if (Rally.active) Rally.exit(); if (Drag.active) Drag.exit(); Air.startNet(d.seed, d.slots, d.mode); } else Game.startRace(d.seed);
+        if (String(d.mode).startsWith('drag')) { if (Rally.active) Rally.exit(); Drag.startNet(d.seed, d.slots, d.mode === 'dragsb'); } else if (String(d.mode).startsWith('rally')) Rally.startNet(d.seed, d.slots, d.mode); else if (String(d.mode).startsWith('drift')) Drift.startNet(d.seed, d.slots, d.mode); else if (String(d.mode).startsWith('derby')) Derby.startNet(d.seed, d.slots, d.mode); else if (String(d.mode).startsWith('air')) { if (Rally.active) Rally.exit(); if (Drag.active) Drag.exit(); Air.startNet(d.seed, d.slots, d.mode); } else Game.startRace(d.seed);
         break;
       case 's': if (p) {
         if (!p.sm) p.sm = new U.NetSmooth(['cx', 'cy', 'cz', 'cp', 'cr', 'px', 'py', 'pz', 'cyaw', 'pyaw'], ['cyaw', 'pyaw', 'cp', 'cr']);
@@ -348,6 +351,7 @@ const Net = {
       case 'ds': case 'dcar': case 'dfin': Drag.onNet(d); break;
       case 'as': case 'aplane': case 'afin': Air.onNet(d); break;
       case 'fs': case 'fcar': case 'fready': case 'fgo': case 'ffin': Drift.onNet(d); break;
+      case 'xs': case 'xb': case 'xcar': case 'xready': case 'xgo': case 'xhit': case 'xout': case 'xend': case 'xdent': case 'xpart': Derby.onNet(d); break;
       case 'rs': case 'rcar': case 'rcall': case 'rhelp': case 'rhit': case 'rpart': case 'rfin': case 'rready': case 'rgo': Rally.onNet(d); break;
     }
   },

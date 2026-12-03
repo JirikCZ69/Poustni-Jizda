@@ -43,6 +43,7 @@
   #menu p.sub { margin:4px 0 14px; font-size:16px; }
   .mmModes { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,2fr); gap:16px; width:min(1120px,100%); align-items:stretch; }
   .mmGrid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; } .mmGrid .mmArt { aspect-ratio:3/1; }
+  .mmGrid > .mmCard:last-child:nth-child(odd) { grid-column:1 / -1; } .mmGrid > .mmCard:last-child:nth-child(odd) .mmArt { aspect-ratio:6/1; }
   /* hlavní hra: velká karta přes celou výšku, obrázek vyplní zbytek */
   .mmHero { padding-bottom:18px; } .mmHero .mmArt { aspect-ratio:auto; flex:1 1 140px; min-height:140px; height:0; margin-bottom:8px; }
   .mmHero b { font-size:clamp(22px,2.4vw,30px); } .mmHero .mmDesc { font-size:14.5px; }
@@ -453,6 +454,21 @@
   #dhPop { position:absolute; left:50%; top:33%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:2px; }
   .dpop { font-size:24px; font-weight:900; text-shadow:0 2px 8px #000; transition:opacity .4s; white-space:nowrap; animation:dpIn .25s ease-out; color:#fff; }
   .dpop.clip { color:#ff8a7a; } .dpop.flip { color:#8ae8ff; } .dpop.prox { color:#ffcf3a; } .dpop.tan { color:#8fff9a; } .dpop.lost { color:#ff5a4a; } .dpop.bank { color:#d8ff9a; font-size:30px; } .dpop.big { color:#ffd040; font-size:38px; }
+  /* demoliční derby: stejné rozložení jako drift, oranžové barvy */
+  #driftMenu.derby { background:linear-gradient(90deg, rgba(26,12,4,.6), transparent 32%, transparent 68%, rgba(26,12,4,.6)); }
+  #driftMenu.derby #dmBox { --ac:#ff7a1a; --ac2:#ffc890; --ab:rgba(255,122,26,.38); color:#fff0e4; }
+  #driftMenu.derby .dmHead h2 { color:#ffe0c0; text-shadow:0 3px 0 #7a2a08, 0 0 34px rgba(255,120,30,.7); }
+  #driftMenu.derby :is(.dmL,.dmR) { background:rgba(26,14,6,.8); border-color:rgba(255,140,60,.3); }
+  #driftMenu.derby .dmBot .btn:not(.alt) { background:#ff7a1a; }
+  #driftMenu.derby #dmBox h3 { color:#ffc890; } #driftMenu.derby #dmBox .gTab.on, #driftMenu.derby #dmBox .gItem button { background:#ff7a1a; }
+  #driftMenu.derby #dmBox .gBar i, #driftMenu.derby #dmBox .gXp i { background:#ff8a3a; } #driftMenu.derby #dmBox .gItem.eq { background:rgba(255,122,26,.14); }
+  #driftMenu.derby #dmBox .dmMap.on, #driftMenu.derby #dmBox .amOpt.on { border-color:#ff7a1a; background:rgba(110,46,10,.9); } #driftMenu.derby .gLvl { background:linear-gradient(135deg,#ffc890,#ff7a1a); }
+  #driftMenu.derby .dmRate { background:rgba(255,122,26,.1); border-color:rgba(255,122,26,.3); }
+  #driftHud.derby #dhCombo, #driftHud.derby #dhAngN { display:none; } #driftHud.derby #dhTime { color:#ffd8b0; } #driftHud.derby #dhCount { color:#ffb070; }
+  #driftHud.derby #dhBoard { max-height:60vh; overflow:hidden; } .xRow { display:flex; align-items:center; gap:6px; min-width:200px; } .xRow b { margin-left:auto; color:#fff; font-size:13px; } .xRow.out { opacity:.45; text-decoration:line-through; }
+  .xHp { width:54px; height:6px; background:rgba(0,0,0,.5); border-radius:3px; overflow:hidden; flex:none; } .xHp i { display:block; height:100%; }
+  #dhDmg { display:none; position:absolute; right:14px; top:100px; width:120px; height:165px; border-radius:10px; } #driftHud.derby #dhDmg { display:block; }
+  .dpop.feed { font-size:18px; color:#ffe8d0; background:rgba(20,10,4,.55); padding:2px 12px; border-radius:6px; }
   @keyframes dpIn { from { transform:scale(1.4); opacity:0; } to { transform:scale(1); opacity:1; } }
   #dhMsg { position:absolute; left:50%; top:46%; transform:translateX(-50%); font-size:24px; font-weight:900; text-shadow:0 3px 10px rgba(0,0,0,.85); white-space:nowrap; transition:opacity .4s; }
   #dhMsg.good { color:#8fff9a; } #dhMsg.bad { color:#ff7a6a; }
@@ -515,7 +531,7 @@
   #xMap .xmBtns button:hover { background:#3a2a18; } #xMap .xmBtns .ic { margin:0; width:20px; height:20px; }
   #xMap .xmHelp { position:absolute; left:12px; bottom:12px; font-size:13px; color:#e8dcc4; text-shadow:0 1px 3px #000; pointer-events:none; background:rgba(20,14,8,.82); padding:6px 12px; border-radius:10px; }
 </style>
-<script src="js/nopc.js?v=1799500005"></script>
+<script src="js/nopc.js?v=1799500007"></script>
 </head>
 <body>
 <div id="needPc"><div class="pcIc"><i class="icw" data-ic="monitor"></i></div><h1>POUŠTNÍ JÍZDA</h1><p>Hra potřebuje <b>počítač</b> s klávesnicí a myší (případně s ovladačem).</p><p>Otevři ji prosím na PC nebo notebooku.</p></div>
@@ -594,6 +610,17 @@
         <path d="M20 46 C70 30 120 60 170 44" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round" opacity=".8"/>
         <g transform="translate(212 40) rotate(-10)"><path d="M-36 0 Q-30 -5 0 -5 L24 -3 Q32 0 24 3 L0 5 Q-30 5 -36 0Z" fill="#f0f0f0"/><path d="M-6 -2 L-14 -30 L-4 -30 L8 -2Z M-6 2 L-14 30 L-4 30 L8 2Z" fill="#d83a2a"/><path d="M-30 0 L-38 -8 L-38 8Z" fill="#d83a2a"/><path d="M12 -3 Q18 -7 21 -2Z" fill="#8fd0ff"/><ellipse cx="27" cy="0" rx="2" ry="13" fill="#333" opacity=".5"/></g></svg>
       <span class="mmTag">Okruhy · vzduch</span><b>LETECKÉ ZÁVODY</b><span class="mmDesc">Brány, pylony a kaňony – z kokpitu se všemi budíky.</span><span class="mmMeta"><i><i class="icw" data-ic="user"></i> Sólo</i><i><i class="icw" data-ic="users"></i> Multiplayer 2–4</i></span>
+    </button>
+    <button class="mmCard" id="derbyBtn" style="--ac:#ff7a1a;--ac2:#6a2a06">
+      <svg class="mmArt" viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="mmS6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a10"/><stop offset="1" stop-color="#7a3a14"/></linearGradient></defs>
+        <rect width="300" height="120" fill="url(#mmS6)"/><path d="M0 120 L0 86 C90 80 210 80 300 86 V120Z" fill="#5a4030"/>
+        <g fill="#3a3a40"><rect x="0" y="52" width="300" height="10"/></g><g fill="#c8c8c0"><rect x="0" y="62" width="300" height="12"/></g><g fill="#d8402a"><rect x="0" y="62" width="20" height="12"/><rect x="40" y="62" width="20" height="12"/><rect x="80" y="62" width="20" height="12"/><rect x="120" y="62" width="20" height="12"/><rect x="160" y="62" width="20" height="12"/><rect x="200" y="62" width="20" height="12"/><rect x="240" y="62" width="20" height="12"/><rect x="280" y="62" width="20" height="12"/></g>
+        <g fill="#fff4d0"><circle cx="40" cy="20" r="5"/><circle cx="260" cy="16" r="5"/></g>
+        <g transform="translate(70 80) rotate(8)"><path d="M2 14 L9 5 Q12 2 20 2 H50 Q58 3 63 8 L76 10 Q82 11 82 15 V19 H2Z" fill="#2a6ad8"/><circle cx="18" cy="20" r="7" fill="#1d1006"/><circle cx="66" cy="20" r="7" fill="#1d1006"/><circle cx="40" cy="11" r="5" fill="#f4f4f0"/></g>
+        <g transform="translate(150 74) rotate(-14)"><path d="M2 14 L9 5 Q12 2 20 2 H50 Q58 3 63 8 L76 10 Q82 11 82 15 V19 H2Z" fill="#e8c020"/><rect x="78" y="7" width="8" height="12" fill="#3a3a40"/><circle cx="18" cy="20" r="7" fill="#1d1006"/><circle cx="66" cy="20" r="7" fill="#1d1006"/></g>
+        <g fill="#ffcf3a"><path d="M150 72 l6 -14 l2 12 l10 -8 l-6 12 l12 2 l-14 4z"/></g><g fill="#6a6a64" opacity=".7"><circle cx="120" cy="54" r="12"/><circle cx="104" cy="46" r="9"/><circle cx="134" cy="42" r="8"/></g>
+        <text x="150" y="38" font-family="Arial" font-weight="900" font-size="24" fill="#ff7a1a" opacity=".45" transform="rotate(-4 150 38)" text-anchor="middle">DERBY</text></svg>
+      <span class="mmTag">Aréna · poslední vyhrává</span><b>DEMOLIČNÍ DERBY</b><span class="mmDesc">Bourej, couvej zádí do soupeřů a vydrž jako poslední pojízdné auto.</span><span class="mmMeta"><i><i class="icw" data-ic="user"></i> Sólo s boty</i><i><i class="icw" data-ic="users"></i> Multiplayer 2–4</i></span>
     </button>
     </div>
   </div>
@@ -695,6 +722,7 @@
 
 <div id="driftMenu" class="overlay"><div id="dmBox"></div></div>
 <div id="driftPause" class="overlay sbox"><div class="pbox" style="width:min(420px,92vw);text-align:center"><h2>PAUZA</h2><button class="btn" id="dpGo" data-dp="go">Pokračovat</button><br><button class="btn alt" data-dp="restart"><i class="icw" data-ic="repeat"></i> Znovu od startu</button><br><button class="btn alt" data-dp="garage"><i class="icw" data-ic="wrench"></i> Do garáže</button></div></div>
+<div id="derbyPause" class="overlay sbox"><div class="pbox" style="width:min(420px,92vw);text-align:center"><h2>PAUZA</h2><button class="btn" id="xpGo" data-xp="go">Pokračovat</button><br><button class="btn alt" id="xpRestart" data-xp="restart"><i class="icw" data-ic="repeat"></i> Znovu od startu</button><br><button class="btn alt" data-xp="garage"><i class="icw" data-ic="wrench"></i> Do garáže</button></div></div>
 <div id="driftHud">
   <div id="dhTop"><div id="dhMap"></div><div id="dhTime"></div></div>
   <div id="dhTotal"></div>
@@ -762,50 +790,52 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
-<script src="js/icons.js?v=1799500005"></script>
-<script src="js/util.js?v=1799500005"></script>
-<script src="js/textures.js?v=1799500005"></script>
-<script src="js/world.js?v=1799500005"></script>
-<script src="js/props.js?v=1799500005"></script>
-<script src="js/buildings.js?v=1799500005"></script>
-<script src="js/items.js?v=1799500005"></script>
-<script src="js/dealer.js?v=1799500005"></script>
-<script src="js/skins.js?v=1799500005"></script>
-<script src="js/carmodel.js?v=1799500005"></script>
-<script src="js/car.js?v=1799500005"></script>
-<script src="js/hands.js?v=1799500005"></script>
-<script src="js/player.js?v=1799500005"></script>
-<script src="js/hazards.js?v=1799500005"></script>
-<script src="js/audio.js?v=1799500005"></script>
-<script src="js/weapons.js?v=1799500005"></script>
-<script src="js/odysea.js?v=1799500005"></script>
-<script src="js/odyhub.js?v=1799500005"></script>
-<script src="js/career.js?v=1799500005"></script>
-<script src="js/avatar.js?v=1799500005"></script>
-<script src="js/explore.js?v=1799500005"></script>
-<script src="js/coop.js?v=1799500005"></script>
-<script src="js/ambient.js?v=1799500005"></script>
-<script src="js/weather.js?v=1799500005"></script>
-<script src="js/radio.js?v=1799500005"></script>
-<script src="js/garagedecor.js?v=1799500005"></script>
-<script src="js/rallytrack.js?v=1799500005"></script>
-<script src="js/rallycar.js?v=1799500005"></script>
-<script src="js/voiceworker.js?v=1799500005"></script>
-<script src="js/rally.js?v=1799500005"></script>
-<script src="js/rallyai.js?v=1799500005"></script>
-<script src="js/airplane.js?v=1799500005"></script>
-<script src="js/planemodel.js?v=1799500005"></script>
-<script src="js/aircockpit.js?v=1799500005"></script>
-<script src="js/aircourse.js?v=1799500005"></script>
-<script src="js/air.js?v=1799500005"></script>
-<script src="js/drag.js?v=1799500005"></script>
-<script src="js/driftmap.js?v=1799500005"></script>
-<script src="js/driftdecor.js?v=1799500005"></script>
-<script src="js/drift.js?v=1799500005"></script>
-<script src="js/net.js?v=1799500005"></script>
-<script src="js/settings.js?v=1799500005"></script>
-<script src="js/pad.js?v=1799500005"></script>
-<script src="js/account.js?v=1799500005"></script>
-<script src="js/game.js?v=1799500005"></script>
+<script src="js/icons.js?v=1799500007"></script>
+<script src="js/util.js?v=1799500007"></script>
+<script src="js/textures.js?v=1799500007"></script>
+<script src="js/world.js?v=1799500007"></script>
+<script src="js/props.js?v=1799500007"></script>
+<script src="js/buildings.js?v=1799500007"></script>
+<script src="js/items.js?v=1799500007"></script>
+<script src="js/dealer.js?v=1799500007"></script>
+<script src="js/skins.js?v=1799500007"></script>
+<script src="js/carmodel.js?v=1799500007"></script>
+<script src="js/car.js?v=1799500007"></script>
+<script src="js/hands.js?v=1799500007"></script>
+<script src="js/player.js?v=1799500007"></script>
+<script src="js/hazards.js?v=1799500007"></script>
+<script src="js/audio.js?v=1799500007"></script>
+<script src="js/weapons.js?v=1799500007"></script>
+<script src="js/odysea.js?v=1799500007"></script>
+<script src="js/odyhub.js?v=1799500007"></script>
+<script src="js/career.js?v=1799500007"></script>
+<script src="js/avatar.js?v=1799500007"></script>
+<script src="js/explore.js?v=1799500007"></script>
+<script src="js/coop.js?v=1799500007"></script>
+<script src="js/ambient.js?v=1799500007"></script>
+<script src="js/weather.js?v=1799500007"></script>
+<script src="js/radio.js?v=1799500007"></script>
+<script src="js/garagedecor.js?v=1799500007"></script>
+<script src="js/rallytrack.js?v=1799500007"></script>
+<script src="js/rallycar.js?v=1799500007"></script>
+<script src="js/voiceworker.js?v=1799500007"></script>
+<script src="js/rally.js?v=1799500007"></script>
+<script src="js/rallyai.js?v=1799500007"></script>
+<script src="js/airplane.js?v=1799500007"></script>
+<script src="js/planemodel.js?v=1799500007"></script>
+<script src="js/aircockpit.js?v=1799500007"></script>
+<script src="js/aircourse.js?v=1799500007"></script>
+<script src="js/air.js?v=1799500007"></script>
+<script src="js/drag.js?v=1799500007"></script>
+<script src="js/driftmap.js?v=1799500007"></script>
+<script src="js/driftdecor.js?v=1799500007"></script>
+<script src="js/drift.js?v=1799500007"></script>
+<script src="js/derbyarena.js?v=1799500007"></script>
+<script src="js/derby.js?v=1799500007"></script>
+<script src="js/net.js?v=1799500007"></script>
+<script src="js/settings.js?v=1799500007"></script>
+<script src="js/pad.js?v=1799500007"></script>
+<script src="js/account.js?v=1799500007"></script>
+<script src="js/game.js?v=1799500007"></script>
 </body>
 </html>

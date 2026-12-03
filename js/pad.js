@@ -172,7 +172,7 @@ const Pad = {
   // pěšky s gamepadem: pravá páčka = rozhlížení, RT = střelba, LT = míření
   onFoot(dt, c) {
     if (c.kind !== 'pad' || typeof Game === 'undefined' || !Game.playing || Game.paused || Game.uiOpen || typeof Player === 'undefined' || !Player.alive) return;
-    if ((typeof Rally !== 'undefined' && Rally.active) || (typeof Drag !== 'undefined' && Drag.active) || (typeof Drift !== 'undefined' && Drift.active)) return;
+    if ((typeof Rally !== 'undefined' && Rally.active) || (typeof Drag !== 'undefined' && Drag.active) || (typeof Drift !== 'undefined' && Drift.active) || (typeof Derby !== 'undefined' && Derby.active)) return;
     const A = this.a;
     if (A.rx || A.ry) { const k = (typeof Weapons !== 'undefined' && Weapons.zoom ? 0.3 : 1) * 1100 * dt; Player.look(A.rx * Math.abs(A.rx) * k, A.ry * Math.abs(A.ry) * k * 0.75); }
     if (Game.inCar) return;

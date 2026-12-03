@@ -116,6 +116,7 @@ const Game = {
     $('rallyBtn').onclick = () => Rally.enterGarage();
     $('airBtn').onclick = () => Air.enter();
     $('driftBtn').onclick = () => Drift.enter();
+    $('derbyBtn').onclick = () => Derby.enter();
     $('dealerBtn').onclick = () => Dealer.open();
     $('lobbyBox').addEventListener('click', (e) => this.lobbyClick(e));
     $('lobbyBox').addEventListener('input', (e) => { if (e.target.id === 'lbCode') this._lbCode = e.target.value; });
@@ -129,6 +130,7 @@ const Game = {
     Rally.bindUI();
     Air.bindUI();
     Drift.bindUI();
+    Derby.bindUI();
     $('pause').onclick = (e) => { if (e.target.id !== 'pauseSet') this.lock(); };
     $('pauseMenu').onclick = (e) => {   // druhé kliknutí potvrdí odchod
       e.stopPropagation(); const b = $('pauseMenu');
@@ -252,6 +254,7 @@ const Game = {
     if (Rally.active) Rally.exit();
     if (Air.active) Air.exit();
     if (Drift.active) Drift.exit();
+    if (Derby.active) Derby.exit();
     if (this.playing) { location.reload(); return; }
     Net.active = true; Net.raceOver = false;
     const coop = Net.mode === 'coop';
@@ -317,8 +320,10 @@ const Game = {
       modes.push(['air:' + ati, Ic('plane') + ' Letecký závod', 'Každý si vybere letadlo v hangáru. Letmý start, brány a pylony, 2 kola.']);
       const dm = String(Net.mode).startsWith('drift'), dmi = dm ? U.clamp(+String(Net.mode).split(':')[1] || 0, 0, DRIFT_MAPS.length - 1) : ((Drift.sv || U.store.get('pj_drift', {})).map || 0);
       modes.push(['drift:' + dmi, Ic('wind') + ' Drift battle', 'Všichni na jedné trati 3 minuty, každý se svým autem z drift garáže. Nejvíc bodů vyhrává, tandem = ×1,5.']);
+      const xm = String(Net.mode).startsWith('derby'), xmi = xm ? U.clamp(+String(Net.mode).split(':')[1] || 0, 0, DERBY_ARENAS.length - 1) : ((Derby.sv || U.store.get('pj_derby', {})).arena || 0);
+      modes.push(['derby:' + xmi, Ic('burst') + ' Demoliční derby', 'Všichni v jedné aréně, každý se svým autem z derby garáže. Volná místa do 6 aut doplní boti. Vyhrává poslední pojízdné auto.']);
       const dis = Net.isHost ? '' : 'disabled';
-      h += '<h3>Režim</h3><div class="lbModes">' + modes.map(([id, n, d]) => `<button class="lbMode${Net.mode === id || (rm && id.startsWith(rf ? 'rallyf' : 'rally:')) || (am && id.startsWith('air')) || (dm && id.startsWith('drift')) ? ' on' : ''}" data-lb="mode:${id}" ${dis}><b>${n}</b><br><span>${d}</span></button>`).join('') + '</div>';
+      h += '<h3>Režim</h3><div class="lbModes">' + modes.map(([id, n, d]) => `<button class="lbMode${Net.mode === id || (rm && id.startsWith(rf ? 'rallyf' : 'rally:')) || (am && id.startsWith('air')) || (dm && id.startsWith('drift')) || (xm && id.startsWith('derby')) ? ' on' : ''}" data-lb="mode:${id}" ${dis}><b>${n}</b><br><span>${d}</span></button>`).join('') + '</div>';
       if (Net.mode === 'coop') {
         const one = Net.carMode !== 'own';
         h += `<h3>Auta</h3><div class="lbModes lbCars"><button class="lbMode${one ? ' on' : ''}" data-lb="car:one" ${dis}><b>${Ic('car')} Jedno auto pro všechny</b><br><span>Jedno společné auto ve stodole. Jeden řídí, ostatní jsou spolujezdci (zadní dva na korbě). Montovat, tankovat a kufr můžou všichni.</span></button>` +
@@ -327,6 +332,7 @@ const Game = {
       }
       if (am) h += '<h3>Trať</h3><div class="lbModes">' + AIR_TRACKS.map((t, i) => `<button class="lbMode${i === ati ? ' on' : ''}" data-lb="mode:air:${i}" ${dis}><b>${t.name}</b><br><span>${t.gates} bran · ${t.laps} kola</span></button>`).join('') + '</div><div style="margin-top:6px;opacity:.8;font-size:13px">Letadlo si každý vybírá v ' + Ic('plane') + ' hangáru (hlavní menu → Letecké závody).</div>';
       if (dm) h += '<h3>Trať</h3><div class="lbModes">' + DRIFT_MAPS.map((t, i) => `<button class="lbMode${i === dmi ? ' on' : ''}" data-lb="mode:drift:${i}" ${dis}><b>${t.name}</b>${t.night ? ' ' + Ic('moon') : ''}<br><span>${t.desc}</span></button>`).join('') + '</div><div style="margin-top:6px;opacity:.8;font-size:13px">Auto a díly si každý ladí v ' + Ic('wind') + ' drift garáži (hlavní menu → Drift).</div>';
+      if (xm) h += '<h3>Aréna</h3><div class="lbModes">' + DERBY_ARENAS.map((t, i) => `<button class="lbMode${i === xmi ? ' on' : ''}" data-lb="mode:derby:${i}" ${dis}><b>${t.name}</b>${t.night ? ' ' + Ic('moon') : ''}<br><span>${t.desc}</span></button>`).join('') + '</div><div style="margin-top:6px;opacity:.8;font-size:13px">Auto, beranidlo a pancíř si každý staví v ' + Ic('burst') + ' derby garáži (hlavní menu → Demoliční derby).</div>';
       if (rm) {
         const sl = Object.values(Net.players).map(p => p.slot).sort((a, b) => a - b), pairs = [];
         if (rf) for (const s of sl) pairs.push(`${Ic('car')} <b style="color:${SLOT_COL[s]}">${esc(Net.nickOf(s))}</b> · ${Ic('clipboard')} AI spolujezdec`);
@@ -353,7 +359,7 @@ const Game = {
     else if (a.startsWith('car:')) Net.setCarMode(a.slice(4));
   },
   renderRadioW() {
-    const w = $('radioW'), show = !this.playing && !(Drag.active && Drag.mode === 'race') && !(Rally.active && Rally.mode === 'stage') && !(Air.active && Air.mode === 'fly') && !(Drift.active && Drift.mode === 'drive');
+    const w = $('radioW'), show = !this.playing && !(Drag.active && Drag.mode === 'race') && !(Rally.active && Rally.mode === 'stage') && !(Air.active && Air.mode === 'fly') && !(Drift.active && Drift.mode === 'drive') && !(Derby.active && Derby.mode === 'drive');
     w.style.display = show ? 'flex' : 'none';
     if (!show) return;
     const i = Radio.info();
@@ -772,6 +778,7 @@ const Game = {
     if (Rally.active) { Weather.silence(); Rally.frame(dt); return; }
     if (Air.active) { Weather.silence(); Air.frame(dt); return; }
     if (Drift.active) { Weather.silence(); Drift.frame(dt); return; }
+    if (Derby.active) { Weather.silence(); Derby.frame(dt); return; }
     if (Dealer.active) { Weather.silence(); Dealer.frame(dt); return; }
     if (OdyHub.active) { Weather.silence(); OdyHub.frame(dt); return; }
     Radio.setMuffle(this.playing && !this.inCar ? 1 : 0);
@@ -788,7 +795,7 @@ const Game = {
   // Když se opozdí víc než ~4 % snímků, sníží se rozlišení (nejvýš na 50 %); s rezervou se pomalu vrací.
   autoRes(raw) {
     if (!Settings.s.autoRes) { if (this._arK && this._arK !== 1) { this._arK = 1; Settings.apply && Settings.apply(); } return; }
-    if (document.hidden || raw <= 0.002 || raw > 0.25 || !(Rally.active || Drag.active || Air.active || Drift.active || (this.playing && !this.paused))) { this._arS = this._arN = this._arL = 0; return; }   // menu/pauza/zásek při načítání se nepočítá
+    if (document.hidden || raw <= 0.002 || raw > 0.25 || !(Rally.active || Drag.active || Air.active || Drift.active || Derby.active || (this.playing && !this.paused))) { this._arS = this._arN = this._arL = 0; return; }   // menu/pauza/zásek při načítání se nepočítá
     this._arMin = Math.min(this._arMin || 1, raw);
     const target = Math.max(this._arRef || 1 / 60, 1 / 61);
     this._arS = (this._arS || 0) + raw; this._arN = (this._arN || 0) + 1;
