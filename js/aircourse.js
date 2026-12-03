@@ -445,7 +445,7 @@ void main() {
       const park = [['sokol', 0xd02a2a, -hl + 205], ['cmelak', 0x2a6ad8, -hl + 250], ['cmelak', 0x18a878, -hl + 330]];
       for (const [id, paint, zl] of park) {
         const m = PlaneModel.build(id, paint), gp = m.gearPts, mw = gp[0].p, tw = gp[2].p;
-        const th = Math.atan2(tw[1] - mw[1], tw[2] - mw[2]);
+        const th = Math.atan((tw[1] - mw[1]) / (tw[2] - mw[2] || 1));
         m.root.rotation.set(th, Math.PI / 2, 0, 'YXZ');
         m.root.position.set(hw + 62, -(mw[1] * Math.cos(th) - mw[2] * Math.sin(th)) - 0.06, zl);
         m.blades.rotation.z = Math.random() * 3; m.disc.visible = false; rwg.add(m.root);

@@ -236,7 +236,7 @@ const Air = {
       const x = rw.x - rw.cx * back + (k ? (k % 2 ? 1 : -1) * 8 : 0), z = rw.z - rw.cz * back;
       if (r.phys) {
         const g = r.phys.gearPts, mainY = g[0].p[1], tailY = g[2].p[1], dz = g[2].p[2] - g[0].p[2];
-        const pitch = Math.atan2(tailY - mainY, dz);
+        const pitch = Math.abs(dz) > 0.01 ? Math.atan((tailY - mainY) / dz) : 0;   // příďový podvozek (stíhačka) má kolo vpředu – atan2 by dal 180° a letadlo by stálo na zádech
         r.phys.place(x, c.height(x, z) - mainY + 0.05, z, rw.yaw, 0, pitch);
         r.phys.flaps = r.phys.P.flapCL.length > 1 ? 1 : 0;
         this.sync(r);
