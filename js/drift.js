@@ -325,7 +325,7 @@ const Drift = {
     this.limit = DRIFT_TIME[kind] || Infinity;
     this.sc = { tot: 0, combo: 0, mul: 1, grace: 0, on: false, side: 0, sideT: 0, offT: 0, flipT: 9, best: 0, prox: false, tandem: false, earned: 0, xp: 0, clips: 0, flips: 0, ang: 0 };
     this.pops = []; $('dhPop').innerHTML = ''; this.msgT = 0; this.sendT = 0; this.kickT = 0;
-    this.goAt = null; this.readySet = new Set(); this.readyDL = performance.now() / 1000 + 15;
+    this.goAt = null; this.readySet = new Set(); this.readyDL = performance.now() / 1000 + 15; this._waitMsg = false;
     this.lookYaw = this.lookPitch = 0;
     this.setCam(this.sv.cam || 'chase');
     $('dhMap').textContent = tr.def.name + (kind === 'chal' ? ' · VÝZVA' : kind === 'net' ? ' · DRIFT BATTLE' : ' · VOLNÁ JÍZDA');
@@ -702,7 +702,8 @@ const Drift = {
       const vh = c && c.speed > 3 ? Math.atan2(c.vx, c.vz) : ps.h;
       const want = ps.h + U.wrapAngle(vh - ps.h) * 0.62;
       this._cy = this._cy === undefined ? want : this._cy + U.wrapAngle(want - this._cy) * Math.min(1, dt * 4.5);
-      const yaw = this._cy + (this.lookYaw || 0), far = this.camMode === 'far', dist = far ? 8.6 : 5.9, up = far ? 3.4 : 2.2;
+      const lb = Settings.lookBack(Game.keys); if (lb !== this._lb) { this._lb = lb; this._cp = null; }   // drž C = pohled dozadu
+      const yaw = this._cy + (this.lookYaw || 0) + (lb ? Math.PI : 0), far = this.camMode === 'far', dist = far ? 8.6 : 5.9, up = far ? 3.4 : 2.2;
       const f = [Math.sin(yaw), Math.cos(yaw)];
       const want3 = new THREE.Vector3(ps.x - f[0] * dist, ps.y + up + Math.max(0, -(this.lookPitch || 0)) * 4, ps.z - f[1] * dist);
       if (!this._cp) this._cp = want3.clone(); else this._cp.lerp(want3, Math.min(1, dt * 9));
@@ -713,7 +714,8 @@ const Drift = {
       cam.fov = Settings.s.fov - 4 + Math.min(16, v * 0.28);
     } else {
       cam.fov = Settings.s.fov + Math.min(10, v * 0.15);
-      cam.rotation.set((this.camMode === 'cockpit' ? -0.07 : -0.06) + (this.lookPitch || 0), Math.PI + (this.lookYaw || 0), 0);
+      const lb = Settings.lookBack(Game.keys);
+      cam.rotation.set((this.camMode === 'cockpit' ? -0.07 : -0.06) + (lb ? 0 : this.lookPitch || 0), Math.PI + (this.lookYaw || 0) + (lb ? Math.PI : 0), 0);
       if (this.camMode === 'cockpit' && this.me.hands) Hands.updateCar(this.me.hands, { parts: this.me.parts, shiftAnim: 0, handbrake: c && c.hb, speed: v, radioAnim: 0 }, true, dt);
     }
     cam.updateProjectionMatrix();

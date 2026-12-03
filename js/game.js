@@ -192,7 +192,7 @@ const Game = {
       if (has('ping')) Explore.ping();
       if (has('radioNext')) { Radio.next(); if (inCar) car.radioAnim = 0.5; }
       if (has('help')) { Settings.s.help = this.showHelp = !this.showHelp; Settings.save(); }
-      if (inCar && has('engine')) car.toggleEngine();
+      if (inCar && has('engine')) { if (has('lookBack') && car.running) this._engT = performance.now(); else car.toggleEngine(); }   // běžící motor: vypne se až při krátkém ťuknutí (podržení = pohled dozadu)
       if (inCar && has('gearmode')) car.toggleAuto();
       if (inCar && !car.auto && has('shiftUp')) car.shiftUp();
       else if (has('reload')) Weapons.reload();
@@ -205,7 +205,11 @@ const Game = {
       }
       if (/^Digit[1-8]$/.test(e.code) && !acts.length) Weapons.select(+e.code.slice(5) - 1);
     });
-    addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+    addEventListener('resize', () => this.fitMenu());
+    addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+      if (this._engT && Settings.actionsFor(e.code).includes('engine')) { if (performance.now() - this._engT < 300 && this.inCar && this.playing) this.car.toggleEngine(); this._engT = 0; }
+    });
     addEventListener('blur', () => { this.keys = {}; this.mouseDown = false; this.aim = false; });
     this.showHelp = Settings.s.help;
   },
@@ -732,6 +736,15 @@ const Game = {
   },
   bigText(t) { const b = $('biome'); b.textContent = t; b.style.opacity = 1; clearTimeout(this._bt); this._bt = setTimeout(() => { b.style.opacity = 0; }, 3000); },
 
+  // hlavní menu se vždy vejde na obrazovku: obsah se podle potřeby zmenší (zoom), rolovat se nedá na žádném rozlišení
+  fitMenu() {
+    const m = $('menu'), w = $('mmWrap');
+    if (!w || m.style.display === 'none' || getComputedStyle(m).display === 'none') return;
+    const cs = getComputedStyle(m), avail = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    w.style.zoom = 1;
+    const need = w.getBoundingClientRect().height, k = Math.round(U.clamp(avail / Math.max(1, need), 0.45, 1) * 1000) / 1000;
+    w.style.zoom = k === 1 ? '' : k;
+  },
   // ---------------- smyčka ----------------
   loop() {
     requestAnimationFrame(() => this.loop());
@@ -739,6 +752,7 @@ const Game = {
     this.autoRes(rawDt);
     const dt = this.smoothDt(rawDt);
     if (Sfx.ctx && !Radio.ready) Radio.init();
+    this._mfT = (this._mfT || 0) - rawDt; if (this._mfT <= 0) { this._mfT = 0.4; this.fitMenu(); }
     this._rwT = (this._rwT || 0) - dt; if (this._rwT <= 0) { this._rwT = 1; this.renderRadioW(); }
     if (Drag.active) { Weather.silence(); Drag.frame(dt); return; }
     if (Rally.active) { Weather.silence(); Rally.frame(dt); return; }
@@ -855,7 +869,8 @@ const Game = {
         this._sh = (this._sh || 0) + dt * 37;
         const sh = car.shake * 0.02;
         this.camera.position.set(0.38 + Math.sin(this._sh) * sh, 1.25 + Math.sin(this._sh * 1.3) * sh, -0.3);
-        this.camera.rotation.set(Player.lookPitch, Math.PI + Player.lookYaw, 0);
+        const lb = Settings.lookBack(this.keys) && (!this._engT || performance.now() - this._engT > 300);   // drž C = ohlédnutí dozadu
+        this.camera.rotation.set(lb ? -0.05 : Player.lookPitch, Math.PI + (lb ? Math.PI : Player.lookYaw), 0);
       }
     } else if (Odysea.riding()) Odysea.rideUpdate(dt);
     else Player.update(dt, k, car);

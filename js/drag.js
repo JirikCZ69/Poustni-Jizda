@@ -795,9 +795,11 @@ const Drag = {
       const shake = (me.car && (me.car.nitroOn || me.car.rocketOn || me.car.spin) ? 0.06 : 0) + Math.min(0.04, v * 0.0004);
       cam.position.copy(this._cp).add(new THREE.Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0));
       cam.lookAt(tx, 1.0, tz + 6);
+      if (Settings.lookBack(Game.keys) && tc > 2.2) { cam.position.set(tx, 2.2, tz + 8); cam.lookAt(tx, 1.0, tz - 6); }   // drž C = pohled dozadu (na soupeře)
       cam.fov = Settings.s.fov - 5 + Math.min(28, v * 0.12);
     } else {
       cam.fov = Settings.s.fov + Math.min(18, v * 0.08);
+      cam.rotation.set(-0.06, Math.PI + (Settings.lookBack(Game.keys) ? Math.PI : 0), 0);
       Hands.updateCar(me.hands, { parts: me.parts, shiftAnim: this._sa || 0, handbrake: false, speed: v, radioAnim: 0 }, true, dt);
     }
     if (this.camMode !== 'cockpit') me.hands.rig.visible = false;

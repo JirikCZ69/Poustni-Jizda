@@ -151,6 +151,12 @@ const Rally = {
     let rim = null;
     for (const [slot, kind] of Object.entries(lk.cosm || {})) { if (!kind || !COSM[kind]) continue; CarModel.applyCosm(p, slot, kind, { col: 0xf0f0f0 }); if (COSM[kind].rim) rim = COSM[kind].rim; }
     p.wheels.forEach(w => w.rimMat.color.setHex(rim || 0xd8d8d0));
+    // motorový prostor: kompletní motor a díly (když odletí kapota, je vidět motor, ne prázdná díra)
+    if (typeof Items !== 'undefined' && typeof BAY_SLOTS !== 'undefined') for (const k of BAY_SLOTS) {
+      const sg = p.slots[k]; if (!sg) continue;
+      const m = Items.makeMesh(k, Items.defaults(k, { tier: 2, lay: lk.lay || 'i4', ind: lk.ind || 0, charge: 100 }), true);
+      m.traverse(o => { o.castShadow = false; }); sg.add(m);
+    }
     const ex = lk.ex || {}, g = new THREE.Group(); p.root.add(g);
     if (ex.num) {
       const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const c = cv.getContext('2d');
@@ -382,7 +388,7 @@ const Rally = {
     this.clock = -5.5; this.started = false; this.finished = false; this.over = false; this.overT = 0; this._shown = false;
     this.finishS = null;
     // MP: odpočet se rozběhne až když mají etapu načtenou všichni (pomalejší PC jinak startovalo o pár sekund později)
-    this.goAt = null; this.readySet = new Set(); this.readyDL = performance.now() / 1000 + 15;
+    this.goAt = null; this.readySet = new Set(); this.readyDL = performance.now() / 1000 + 15; this._waitMsg = false;
     if (opt.net && this.teams.length > 1) this.teams.forEach((t, i) => {
       const row = Math.floor(i / 2), g = this.aiGridPos(tr, 72 - row * 10, (i % 2 ? 1 : -1) * 1.75);
       Object.assign(t.pose, { x: g.x, z: g.z, y: g.y, h: g.h, s: g.s });
@@ -817,7 +823,7 @@ const Rally = {
       } else if (!this._waitMsg) { this._waitMsg = true; this.msg('Čekám, až se etapa načte všem hráčům…', 15); }
       return;
     }
-    if (this._waitMsg) { this._waitMsg = false; this.msgT = 0; }
+    if (this._waitMsg) { this._waitMsg = false; this.msgT = 0; $('rhMsg').style.opacity = 0; }   // všichni mají načteno → hláška hned zmizí (msgT = 0 ji samo neschovalo)
     this.clock = now - this.goAt;
   },
   stateMsg() {
@@ -1114,7 +1120,8 @@ const Rally = {
     cam.aspect = innerWidth / innerHeight;
     // rozhlížení myší: pohled zůstane, kam ho otočíš (žádné samovolné vracení dopředu); reset = přepnutí kamery
     this.lookIdle = (this.lookIdle || 0) + dt;
-    const ly = this.lookYaw || 0, lp = this.lookPitch || 0;
+    const lb = Settings.lookBack(Game.keys), ly = (this.lookYaw || 0) + (lb ? Math.PI : 0), lp = lb ? 0 : this.lookPitch || 0;   // drž C = pohled dozadu
+    if (lb !== this._lb) { this._lb = lb; this._cp = null; }
     if (this.camMode === 'chase') {
       const f = [Math.sin(ps.h + ly), Math.cos(ps.h + ly)], up = Math.sin(U.clamp(-lp, -0.3, 0.9));
       const dist = 6.4 * Math.cos(U.clamp(-lp, -0.3, 0.9) * 0.8);
