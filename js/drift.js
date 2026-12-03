@@ -111,7 +111,7 @@ const Drift = {
     Sfx.engine({ rpm: 0, throttle: 0, running: false, speed: 0, slip: 0, wspin: 0, lock: 0, onRoad: true, inCar: false, dist: 99, lay: 'i4', cyl: 4 });
     if (document.pointerLockElement) document.exitPointerLock();
   },
-  toMenu() { this.exit(); if (Net.active && Net.inRace) Net.leave(); $('menu').style.display = 'flex'; },
+  toMenu() { this.exit(); if (Net.active && Net.inRace) { Net.endRace(); this.net = false; } $('menu').style.display = 'flex'; },
   buildGarage() {
     const sc = this.gScene = new THREE.Scene();
     sc.background = new THREE.Color(0x0c0a14); sc.fog = new THREE.Fog(0x0c0a14, 14, 40);
@@ -232,7 +232,7 @@ const Drift = {
       const a = b.dataset.dp;
       if (a === 'go') this.setPause(false);
       else if (a === 'restart') { this.setPause(false); this.start(this.kind, this.mi); }
-      else if (a === 'garage') { if (this.net) Net.leave(); this.net = false; this.enter(); }
+      else if (a === 'garage') { if (this.net) Net.endRace(); this.net = false; this.enter(); }
     });
     const cv = Game.renderer.domElement, driving = () => this.active && this.mode === 'drive';
     cv.addEventListener('mousedown', () => { if (driving() && !this.paused && document.pointerLockElement !== cv) Game.lock(); });
@@ -619,7 +619,7 @@ const Drift = {
       this._resCols = ['Jezdec', 'Body', 'Nejlepší kombo'];
       Game.showResults({ win, title: win ? 'VYHRÁL JSI DRIFT BATTLE!' : `${pos}. MÍSTO`, text: `${d.name} · 3 minuty`,
         cols: this._resCols, rows: this.resRows(rows), reward: `💰 +${this.fmtN(S.paidKc || 0)} Kč${win ? ' (vítězný bonus)' : ''} · ⭐ +${this.fmtN(S.paidXp || 0)} XP`,
-        buttons: [{ label: '🔧 Do garáže', fn: () => { Net.leave(); this.net = false; this.enter(); } }] });
+        buttons: [{ label: '🔧 Do garáže', fn: () => { Net.endRace(); this.net = false; this.enter(); } }] });
     }
   },
   standings() { return this.racers.slice().sort((a, b) => this.totOf(b) - this.totOf(a)); },

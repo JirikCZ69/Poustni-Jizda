@@ -62,7 +62,11 @@ const Net = {
       } else if (m.t === 'm') { const c = map[m.c]; if (c && c.open) c.emit('data', m.d); }
       else if (m.t === 'l') { const c = map[m.c]; delete map[m.c]; if (c) c.down(); }
     };
-    ws.onclose = () => { for (const k in map) map[k].down(); if (this.hws === ws) this.hws = null; };
+    ws.onclose = () => {
+      for (const k in map) map[k].down(); if (this.hws === ws) this.hws = null;
+      // server se restartoval / spojení spadlo → místnost se stejným kódem znovu (hráči se přes ni vrátí)
+      const code = this.code; setTimeout(() => { if (this.isHost && this.code === code && !this.hws) this.hostRelay(); }, 2500);
+    };
   },
   // hráč: spojení přes server (když přímé nejde)
   joinRelay(code) {
@@ -98,21 +102,34 @@ const Net = {
     c.on('close', () => {
       if (this.conn !== c) return;
       this.conn = null;
-      // koop: spojení jen spadlo (síť, restart serveru…) → hra jede dál a zkusí se znovu připojit
-      if (this.inRace && !this.raceOver && this.mode === 'coop' && Game.playing) { for (const k of Object.keys(this.players)) this.removeRemote(+k); this.players = {}; this.reconnect(); return; }
-      if (this.inRace && !this.raceOver) { Game.msg('Hostitel se odpojil – hra skončila', 'bad'); this.hostGone(); }
-      else this.ui('Hostitel lobby zavřel.', 'bad');
-      this.players = {}; this.onLobby();
+      // spojení jen spadlo (síť, restart serveru…) → zůstáváš v roomce a hra se sama připojí zpátky
+      // (z roomky tě dostane jen F5 nebo tlačítko Odejít)
+      if (this.code && this._inRoom) {
+        if (this.inRace && !this.raceOver && this.mode === 'coop' && Game.playing) { for (const k of Object.keys(this.players)) this.removeRemote(+k); this.players = {}; }
+        this.reconnect(); return;
+      }
+      this.lost();
     });
   },
   // koop: opakované pokusy o obnovení spojení s hostitelem (svět, auto i postup zůstávají)
   reconnect() {
     const code = this.code; if (!code) return;
+    this._rcCode = code;
     this._rcN = (this._rcN || 0) + 1;
-    if (this._rcN > 8) { this._rcOn = false; this._rcN = 0; Game.msg('Spojení s hostitelem se nepodařilo obnovit – hraješ dál sám', 'bad'); return; }
-    if (!this._rcOn || this._rcN === 1) Game.msg('📡 Spojení s hostitelem spadlo – připojuju znovu…', 'warn');
+    // hostitel opravdu zmizel (zavřel hru) → po ~3 minutách pokusů to vzdát
+    if (this._rcN > 45) { this._rcOn = false; this._rcN = 0; this.code = code; this.lost(); return; }
+    if (!this._rcOn) { const t = '📡 Spojení s hostitelem spadlo – připojuju znovu…'; if (Game.playing || this.inRace) Game.msg(t, 'warn'); }
     this._rcOn = true;
     clearTimeout(this._rcT); this._rcT = setTimeout(() => { if (this._rcOn) this.join(code); }, Math.min(1000 * this._rcN, 4000));
+  },
+  // spojení se nepodařilo obnovit ani po dlouhé době
+  lost() {
+    this._inRoom = false;
+    if (this.inRace && !this.raceOver) {
+      if (this.mode === 'coop' && Game.playing) Game.msg('Spojení s hostitelem se nepodařilo obnovit – hraješ dál sám', 'bad');
+      else { Game.msg('Hostitel se odpojil – hra skončila', 'bad'); this.hostGone(); }
+    } else this.ui('Hostitel lobby zavřel.', 'bad');
+    this.players = {}; this.onLobby();
   },
   // kolik dat jde přes záložní TURN server → server hlídá měsíční limit zdarma
   turnWatch() {
@@ -140,7 +157,7 @@ const Net = {
   },
   // zprávy od ostatních hráčů jsou nedůvěryhodné: texty bez HTML znaků a s limitem délky, žádné prototypové klíče,
   // omezená hloubka/velikost → nikdo nemůže přes nick či jinou zprávu podstrčit kód do stránky ostatních
-  HOST_ONLY: new Set(['welcome', 'full', 'lobby', 'left', 'start', 'rgo', 'fgo', 'kst', 'kseats', 'bnd', 'bdie', 'wx', 'ynd', 'yspawn', 'ybite', 'ydie']),
+  HOST_ONLY: new Set(['welcome', 'full', 'lobby', 'left', 'start', 'rgo', 'fgo', 'kst', 'kseats', 'bnd', 'bdie', 'wx', 'ynd', 'yspawn', 'ybite', 'ydie', 'bye']),
   clean(v, dep = 0) {
     if (typeof v === 'string') return v.replace(/[<>&"'`\\]/g, '').slice(0, 120);
     if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -171,6 +188,7 @@ const Net = {
       const peer = this.peer = new Peer('pouste-jizda-' + this.code, this.peerOpt(ice)); this.turnWatch();
       peer.on('open', () => { if (!this.peerOk && !this.relayOk) this.showCode(); this.peerOk = true; });
       peer.on('connection', (c) => this.accept(c));
+      peer.on('disconnected', () => { setTimeout(() => { if (this.peer === peer && !peer.destroyed) try { peer.reconnect(); } catch (e) { /* nic */ } }, 1500); });   // párovací server spadl → znovu, ať se jde připojit
       // bez párovacího serveru PeerJS to pořád jede přes náš server – chybu ukázat jen když nefunguje ani to
       peer.on('error', (e) => { if (this.peer === peer && !this.relayOk) this.ui(this.errText(e), 'bad'); });
     }
@@ -178,7 +196,7 @@ const Net = {
   },
   accept(c) {
     const used = new Set(Object.keys(this.players).map(Number));
-    if (used.size >= MAX_PLAYERS || (this.inRace && !this.lateOk())) {
+    if (used.size >= MAX_PLAYERS) {   // roomka pustí kohokoli zpátky – i když zrovna běží závod (počká v lobby na další)
       c.on('open', () => { c.send({ t: 'full', inRace: this.inRace }); setTimeout(() => c.close(), 400); });
       return;
     }
@@ -187,7 +205,7 @@ const Net = {
     const dead = setTimeout(() => { if (!c.open) { this.conns = this.conns.filter(x => x !== c); try { c.close(); } catch (e) { /* nic */ } } }, 20000);
     c.on('open', () => {
       clearTimeout(dead);
-      if ((this.inRace && !this.lateOk()) || Object.keys(this.players).length >= MAX_PLAYERS) { c.send({ t: 'full', inRace: this.inRace }); setTimeout(() => c.close(), 400); return; }
+      if (Object.keys(this.players).length >= MAX_PLAYERS) { c.send({ t: 'full', inRace: this.inRace }); setTimeout(() => c.close(), 400); return; }
       slot = 1; while (this.players[slot]) slot++;   // slot až po otevření – nepovedené pokusy nic neblokují
       c.slot = slot; this.players[slot] = { slot, nick: 'Hráč ' + (slot + 1) };
       c.send({ t: 'welcome', slot, code: this.code }); this.lobbyBroadcast();
@@ -196,7 +214,7 @@ const Net = {
     });
     c.on('data', (d) => { d = this.clean(d); if (!d || !d.t || this.HOST_ONLY.has(d.t) || !this.players[slot]) return; d.from = slot; this.relay(d, c); this.onData(d); });
     c.on('close', () => this.dropPeer(slot, c));
-    c.on('error', () => this.dropPeer(slot, c));
+    c.on('error', () => { if (!c.open) this.dropPeer(slot, c); });   // jednorázová chyba (třeba poslání zprávy) hráče nevyhazuje
   },
   async join(code) {
     code = String(code || '').trim();
@@ -204,7 +222,7 @@ const Net = {
     let lib = true; try { await this.loadLib(); } catch (e) { lib = false; if (!this.canRelay()) return this.ui(e.message, 'bad'); }
     const ice = lib ? await this.ice() : null;
     this.reset(); this.isHost = false; this.code = code;
-    this.ui('Připojuju se…');
+    this.ui(this._rcOn ? '📡 Spojení spadlo – připojuju znovu…' : 'Připojuju se…', this._rcOn ? 'warn' : '');
     clearTimeout(this._joinT); clearTimeout(this._relayT);
     const sess = this._sess = {};
     // přímé spojení nejde do 6 s (nebo PeerJS hlásí chybu) → přes náš server
@@ -227,7 +245,9 @@ const Net = {
     });
     peer.on('error', () => { if (this.peer === peer) toRelay(); });
   },
-  leave() { this._rcOn = false; clearTimeout(this._rcT); this.reset(); this.players = {}; this.code = ''; this.ui(''); this.onLobby(); },
+  // konec závodu / odchod do garáže: hra končí, ale v roomce zůstáváš (lobby je dál přes tlačítko MP)
+  endRace() { this.inRace = false; this.raceOver = true; },
+  leave() { if (this.isHost) this.send({ t: 'bye' }); this._inRoom = false; this._rcOn = false; this._rcN = 0; clearTimeout(this._rcT); this.reset(); this.players = {}; this.code = ''; this.ui(''); this.onLobby(); },
   reset() {
     for (const c of this.conns) try { c.close(); } catch (e) { /* nic */ }
     const cn = this.conn; this.conn = null; if (cn) try { cn.close(); } catch (e) { /* nic */ }
@@ -289,8 +309,10 @@ const Net = {
     const p = this.players[d.from];
     switch (d.t) {
       case 'hi': if (this.isHost && p) { p.nick = String(d.nick || p.nick).replace(/[<>&"]/g, '').slice(0, 16) || p.nick; this.lobbyBroadcast(); } break;
-      case 'welcome': this.slot = d.slot; this.code = d.code; break;
-      case 'full': this.ui(d.inRace ? 'Lobby právě hraje, zkus to po závodě' : `Lobby je plné (max ${MAX_PLAYERS} hráči)`, 'bad'); break;
+      case 'welcome': this.slot = d.slot; this.code = d.code; this._inRoom = true; break;
+      case 'bye': this._inRoom = false; break;   // hostitel roomku zavřel schválně → nečekat na návrat
+      case 'full': if (this._rcOn) { this._rcN = Math.max(0, (this._rcN || 0) - 1); this.ui('📡 Hostitel zrovna hraje – připojím tě hned, jak to půjde…', 'warn'); break; }
+        this.ui(d.inRace ? 'Lobby právě hraje, zkus to po závodě' : `Lobby je plné (max ${MAX_PLAYERS} hráči)`, 'bad'); break;
       case 'lobby': {
         const keep = this.players; this.players = {};
         for (const q of d.players) this.players[q.slot] = Object.assign(keep[q.slot] || {}, q);

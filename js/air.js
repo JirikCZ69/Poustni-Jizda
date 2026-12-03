@@ -75,7 +75,7 @@ const Air = {
     this.sndOff();
     if (document.pointerLockElement) document.exitPointerLock();
   },
-  toMenu() { this.exit(); if (Net.active && Net.inRace) { Net.leave(); } $('menu').style.display = 'flex'; },
+  toMenu() { this.exit(); if (Net.active && Net.inRace) { Net.endRace(); this.net = false; } $('menu').style.display = 'flex'; },
   // ukázkové letadlo za menu: letí po trati, kamera kolem
   demo() {
     this.clearRacers();
@@ -130,7 +130,7 @@ const Air = {
       const a = b.dataset.apause;
       if (a === 'go') this.setPause(false);
       else if (a === 'restart') { this.setPause(false); this.start(this.kind); }
-      else if (a === 'hangar') { if (this.net) { Net.leave(); } this.setPause(false); this.enter(); }
+      else if (a === 'hangar') { if (this.net) { Net.endRace(); this.net = false; } this.setPause(false); this.enter(); }
     });
     const cv = Game.renderer.domElement, flying = () => this.active && this.mode === 'fly';
     cv.addEventListener('mousedown', () => { if (flying() && !this.paused && document.pointerLockElement !== cv) Game.lock(); });
@@ -688,7 +688,7 @@ const Air = {
     Game.showResults({ win, title: this.kind === 'solo' ? (pb ? 'NOVÝ REKORD!' : 'CÍL') : pos === 1 ? 'VYHRÁL JSI!' : `${pos}. MÍSTO`,
       text: `${this.course.T.name} · ${PLANES[sv.plane].name} · ${this.laps} kola${pb && old ? ` · zlepšení o ${(old - me.total).toFixed(2)} s` : ''}${!pb && old ? ` · rekord ${this.fmt(old)}` : ''}${this.crashes ? ` · havárie: ${this.crashes}` : ''}`,
       cols: ['Pilot', 'Čas', 'Penalizace', 'Letadlo'], rows,
-      buttons: this.net ? [{ label: '✈ Zpět do hangáru', fn: () => { Net.leave(); this.net = false; this.enter(); } }]
+      buttons: this.net ? [{ label: '✈ Zpět do hangáru', fn: () => { Net.endRace(); this.net = false; this.enter(); } }]
         : [{ label: '🔁 Letět znovu', fn: () => { this.crashes = 0; this.start(this.kind); } }, { label: '✈ Hangár', alt: true, fn: () => { this.crashes = 0; this.enter(); } }] });
   },
 
