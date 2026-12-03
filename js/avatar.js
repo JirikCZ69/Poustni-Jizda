@@ -178,7 +178,7 @@ const Avatar = {
       top(0.035); back(-0.05, 0.16); sides(-0.04, 0.16, 0.2); if (!covered) hb(0.012, 0.01, 0.26, 0, 0.171, 0, M(shade(SK, 0.85)));
       for (const sd of [-1, 1]) { for (let i = 0; i < 6; i++) hb(0.055 - i * 0.003, 0.055, 0.055, sd * (0.15 + i * 0.008), -0.02 - i * 0.05, 0.03 + i * 0.012, i % 2 ? hD : hair, 0, 0, sd * 0.3); hb(0.04, 0.03, 0.04, sd * 0.2, -0.33, 0.1, hcD); }
     }
-    if (HS === 'dredy') { top(0.04); for (let i = 0; i < 9; i++) { const a = i / 8; hb(0.035, 0.3 + (i % 3) * 0.04, 0.035, -0.12 + a * 0.24, -0.06 - (i % 3) * 0.02, -0.15, i % 2 ? hair : hD); } for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) hb(0.035, 0.26, 0.035, sd * 0.15, -0.04 - (i % 2) * 0.03, -0.09 + i * 0.06, i % 2 ? hD : hair); }
+    if (HS === 'dredy') { top(0.04); for (let i = 0; i < 9; i++) { const a = i / 8; hb(0.035, 0.3 + (i % 3) * 0.04, 0.035, -0.12 + a * 0.24, -0.06 - (i % 3) * 0.02 + (i % 2) * 0.007, -0.15 - (i % 2) * 0.008, i % 2 ? hair : hD); } for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) hb(0.035, 0.26, 0.035, sd * (0.15 + (i % 2) * 0.008), -0.04 - (i % 2) * 0.03, -0.09 + i * 0.06, i % 2 ? hD : hair); }
     if (HS === 'ciro') { if (!covered) { hb(0.06, 0.13, 0.28, 0, 0.2, -0.005); hb(0.05, 0.05, 0.05, 0, 0.27, 0.11, hL); } back(0.06, 0.12); }
     if (HS === 'afro') { if (!covered) { hb(0.36, 0.22, 0.34, 0, 0.17, -0.025); hb(0.32, 0.05, 0.3, 0, 0.295, -0.025, hL); } for (const sd of [-1, 1]) hb(0.05, 0.2, 0.26, sd * 0.16, 0.05, -0.04); back(-0.04, 0.12); }
     if (HS === 'holy' || HS === 'none') { }
@@ -325,7 +325,40 @@ const Avatar = {
       const fl = []; for (const sx of [-0.1, 0.1]) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 8), new THREE.MeshBasicMaterial({ color: 0xff9a2a, transparent: true, opacity: 0.85 })); f.rotation.x = Math.PI; f.position.set(sx, 0.8, -0.22); body.add(f); fl.push(f); } g.userData.flames = fl;
     }
     Object.assign(g.userData, { legs, arms, hands, body, head, ph: 0 });
+    for (let i = 0; i < 4 && this.unFight(g); i++);   // nafouknutí může vytvořit novou shodu → znovu
     return g;
+  },
+  // dva různobarevné díly se stěnou přesně ve stejné rovině (koleno na stehně, vlasy u uší, čepice…) se perou
+  // o to, který je vidět → problikávají. Pozdější díl (detail) se o pár mm nafoukne ven, aby byl vždy navrchu.
+  unFight(g) {
+    g.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), M = new THREE.Matrix4(), F = [], list = [];
+    g.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type === 'BoxGeometry' && !o.material.transparent) list.push(o); });
+    const bbOf = (o) => { M.multiplyMatrices(inv, o.matrixWorld); if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); return o.geometry.boundingBox.clone().applyMatrix4(M); };
+    list.forEach((o, i) => {
+      M.multiplyMatrices(inv, o.matrixWorld); const e = M.elements;
+      if (![0, 4, 8].every(c => [e[c], e[c + 1], e[c + 2]].filter(v => Math.abs(v) > 1e-4).length === 1)) return;   // jen díly natočené po 90°
+      const bb = bbOf(o), c = o.material.color ? o.material.color.getHex() : 0;
+      for (const k of ['x', 'y', 'z']) { F.push({ i, o, k, s: -1, v: bb.min[k], bb, c }); F.push({ i, o, k, s: 1, v: bb.max[k], bb, c }); }
+    });
+    const grow = new Map();
+    for (let a = 0; a < F.length; a++) for (let b = a + 1; b < F.length; b++) {
+      const A = F[a], B = F[b];
+      if (A.o === B.o || A.k !== B.k || A.s !== B.s || A.c === B.c || Math.abs(A.v - B.v) > 0.0015) continue;
+      let ov = true; for (const q of ['x', 'y', 'z']) if (q !== A.k && Math.min(A.bb.max[q], B.bb.max[q]) - Math.max(A.bb.min[q], B.bb.min[q]) < 0.002) ov = false;
+      if (!ov) continue;
+      const D = A.i > B.i ? A : B, g2 = grow.get(D.o) || {}; g2[D.k] = 1; grow.set(D.o, g2);
+    }
+    const ax = ['x', 'y', 'z'];
+    for (const [o, ks] of grow) {
+      M.multiplyMatrices(inv, o.matrixWorld); const e = M.elements, bb = bbOf(o);
+      for (const k of Object.keys(ks)) {
+        const ki = ax.indexOf(k), li = [0, 1, 2].find(c => Math.abs(e[c * 4 + ki]) > 1e-4), sz = bb.max[k] - bb.min[k];
+        if (li === undefined || sz <= 0) continue;
+        o.scale[ax[li]] *= (sz + 0.007) / sz;
+      }
+    }
+    return grow.size;
   },
   // drobná animace doplňků (plášť vlaje, křídla mávají, raketový batoh plápolá)
   tick(g, t, speed) {
