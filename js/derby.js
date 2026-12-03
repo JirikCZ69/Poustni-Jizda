@@ -53,6 +53,11 @@ const DERBY_CATS = [
     { n: 'Plné gumy z vysokozdvižky', d: 'Nedají se prorazit ani skoro utrhnout.', tier: 1.05, wr: 0.25, price: 30000, lvl: 11 },
     { n: 'Traktorové hřeby', d: 'Zakousnou se do čehokoli. Nejlepší úchyt.', tier: 1.18, wr: 0.45, price: 45000, lvl: 14 },
   ] },
+  { id: 'layout', name: 'Uložení motoru', items: [
+    { n: 'Motor vpředu', d: 'Sériově. Čumák je motor – rány zepředu ho ničí, proto se couvá.', ef: 0.75, er: 0.12, es: 0.3, ez: 1.5, price: 0, lvl: 1 },
+    { n: 'Motor přestěhovaný dozadu', d: 'Motor v kufru: do soupeřů můžeš rvát čumákem a nemusíš couvat. Teď ale hlídej záď.', ef: 0.12, er: 0.75, es: 0.3, ez: -1.6, price: 6500, lvl: 3 },
+    { n: 'Motor uprostřed v kleci', d: 'Za sedadly a obalený klecí: čumák i záď ho chrání stejně, boky trochu míň.', ef: 0.3, er: 0.3, es: 0.38, ez: -0.2, price: 32000, lvl: 9 },
+  ] },
   { id: 'gear', name: 'Převodovka', items: [
     { n: 'Sériový automat', d: 'Líně řadí, dlouhé převody.', final: 4.1, shift: 0.3, price: 0, lvl: 1 },
     { n: 'Zkrácené převody', d: 'Rychlejší rozjezd z místa – v aréně to rozhoduje.', final: 4.7, shift: 0.24, price: 2500, lvl: 2 },
@@ -80,7 +85,7 @@ const DERBY_CATS = [
     { n: 'Mechanik na zadním sedadle', d: '3 opravy po +38.', rc: 3, ra: 38, price: 45000, lvl: 14 },
   ] },
 ];
-const DERBY_GROUPS = [['motor', Ic('flame') + ' Motor', ['engine', 'cool', 'gear']], ['armor', Ic('shield') + ' Pancíř', ['ram', 'cage', 'plates']], ['chassis', Ic('wheel') + ' Podvozek', ['tires', 'susp']], ['tools', Ic('wrench') + ' Výbava', ['nitro', 'repair']]];
+const DERBY_GROUPS = [['motor', Ic('flame') + ' Motor', ['engine', 'cool', 'layout', 'gear']], ['armor', Ic('shield') + ' Pancíř', ['ram', 'cage', 'plates']], ['chassis', Ic('wheel') + ' Podvozek', ['tires', 'susp']], ['tools', Ic('wrench') + ' Výbava', ['nitro', 'repair']]];
 // ozdoby: jen vzhled (a chlouba), kupují se jednou, zapínají zvlášť
 const DERBY_DECO = [
   { id: 'flag', n: 'Vlajka na anténě', price: 800, lvl: 1 },
@@ -158,8 +163,8 @@ const Derby = {
   },
   // obrana a útok podle dílů
   armor(eq) {
-    const P = (c) => this.part(c, eq), n = P('nitro'), rp = P('repair');
-    return { atk: P('ram').atk, fp: P('ram').fp, sp: P('plates').sp, hp: P('cage').hp, em: P('cool').em, wr: P('tires').wr * P('susp').wr, nc: n.nc, nd: n.nd, na: n.na, rc: rp.rc, ra: rp.ra };
+    const P = (c) => this.part(c, eq), n = P('nitro'), rp = P('repair'), ly = P('layout');
+    return { ef: ly.ef, er: ly.er, es: ly.es, ez: ly.ez, atk: P('ram').atk, fp: P('ram').fp, sp: P('plates').sp, hp: P('cage').hp, em: P('cool').em, wr: P('tires').wr * P('susp').wr, nc: n.nc, nd: n.nd, na: n.na, rc: rp.rc, ra: rp.ra };
   },
   look(sv) { sv = sv || this.sv; return { body: Dealer.sel(), skin: Dealer.skinSel(), paint: sv.paint, cosm: {}, ex: {}, num: sv.num, eq: Object.assign({}, sv.eq), deco: sv.decoOn.slice() }; },
   stat(k, n) { if (!this.sv) return; const st = this.sv.st; st[k] = (st[k] || 0) + (n || 1); },
@@ -201,6 +206,15 @@ const Derby = {
     if (plv >= 2) { const rp = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 0.06), steel); rp.position.set(0, 0.48, -2.36); g.add(rp); }
     // klec přes okna
     if (lvl('cage') >= 2) for (const s of [1, -1]) { const x = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1.3), steel); x.position.set(s * 0.8, 1.05, 0); x.rotation.x = 0.45; g.add(x); }
+    // motor vzadu / uprostřed: sání a vzduchový filtr trčí z kufru (je vidět, že tam něco je)
+    const lyi = (lk.eq || {}).layout | 0;
+    if (lyi > 0) {
+      p.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(p.root), hy = new THREE.Vector3(); p.hood.getWorldPosition(hy);
+      const z = lyi === 1 ? bb.min.z + 0.75 : -0.9, y = lyi === 1 ? hy.y + 0.1 : bb.max.y - 0.05, chrome = new THREE.MeshLambertMaterial({ color: 0xb0b0b4, emissive: 0x202022 });
+      const blk = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.5), U.mat(0x2a2a2e)); blk.position.set(0, y + 0.08, z); g.add(blk);
+      const fil = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 16), chrome); fil.position.set(0, y + 0.25, z); g.add(fil);
+      for (const sx of [-0.2, 0.2]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 8), chrome); st.position.set(sx, y + 0.3, z + (lyi === 1 ? -0.32 : 0.32)); st.rotation.x = lyi === 1 ? -0.6 : 0.6; g.add(st); }
+    }
     this.decorate(p, g, lk);
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     p.det = p.det || {};
@@ -425,7 +439,7 @@ const Derby = {
     }
     const K = (x) => Settings.keyName(Settings.key(x));
     R += `<details class="keysWrap"><summary>${Ic('keyboard')} Ovládání a jak vyhrát</summary><div class="keys"><span><b>${K('forward')} / ${K('back')}</b> plyn / brzda a couvání</span><span><b>${K('left')} / ${K('right')}</b> zatáčení</span><span><b>${K('handbrake')}</b> ručka – otočka na místě</span><span><b>${K('nitro')}</b> nitro (když ho máš)</span><span><b>${K('reload')}</b> oprava – zastav a svařuj</span><span><b>${K('camera')}</b> kamera / další auto, když jsi venku</span><span><b>X</b> postavit auto na kola</span><span><b>Esc</b> pauza</span></div>` +
-      '<div class="amHint">Vyhrává poslední pojízdné auto (nebo po 4 minutách nejvíc bodů). <b>Čumák je motor</b> – rány zepředu ho ničí, proto profíci <b>couvají zádí do soupeřů</b> (×1,3). Nejvíc bolí rána do boku (<b>T-BONE ×1,5</b>). Nitro přidá ráně 30 %. Body jsou za poškození soupeřů a +500 za každé vyřazení.</div></details>';
+      '<div class="amHint">Vyhrává poslední pojízdné auto (nebo po 4 minutách nejvíc bodů). <b>Čumák je motor</b> – rány zepředu ho ničí, proto profíci <b>couvají zádí do soupeřů</b> (×1,3), nebo si v garáži (Motor → Uložení motoru) <b>přesunou motor dozadu</b> a rvou to čumákem. Nejvíc bolí rána do boku (<b>T-BONE ×1,5</b>). Nitro přidá ráně 30 %. Body jsou za poškození soupeřů a +500 za každé vyřazení.</div></details>';
     $('dmBox').innerHTML = `<div class="dmHead mHead"><h2>${Ic('burst')} DEMOLIČNÍ DERBY</h2><span>Poslední pojízdné auto vyhrává</span></div><div class="dmL">${L}</div><div class="dmR">${R}</div>` +
       `<div class="dmBot">${sv.cup && (sv.rtab || 'free') === 'cup' ? `<button class="btn" data-xg="cupgo">▶ ${DERBY_CUPS[sv.cup.i].n.toUpperCase()} · KOLO ${sv.cup.rd + 1}/3</button>` : '<button class="btn" data-xg="go:solo">▶ SÓLO DERBY</button>'}` + '<button class="btn alt" data-xg="mp">' + Ic('users') + ' MULTIPLAYER</button><button class="btn alt" data-xg="back">← MENU</button></div>';
     for (const cv of $('dmBox').querySelectorAll('canvas[data-xm]')) this.drawMini(cv, +cv.dataset.xm, 0.95);
@@ -603,7 +617,8 @@ const Derby = {
     this.setCam(this.sv.cam || 'chase');
     $('dhMap').textContent = tr.def.name + (this.net ? ' · DERBY MULTIPLAYER' : ' · DEMOLIČNÍ DERBY');
     if (cup) $('dhMap').textContent = `${cup.n} · kolo ${this.sv.cup.rd + 1}/3 · ${tr.def.name}`;
-    this.msg(cup ? `${cup.n} – kolo ${this.sv.cup.rd + 1} ze 3. Body za umístění se sčítají!` : `${n} aut v aréně – vyhrává poslední pojízdné. Couvej zádí do soupeřů, čumák je motor!`, 4.5);
+    const tip = this.me.arm.ez < -1 ? 'Motor máš vzadu – rvi to do nich čumákem, záď chraň!' : this.me.arm.ez < 1 ? 'Motor máš uprostřed – můžeš čumákem i zádí.' : 'Couvej zádí do soupeřů, čumák je motor!';
+    this.msg(cup ? `${cup.n} – kolo ${this.sv.cup.rd + 1} ze 3. ${tip}` : `${n} aut v aréně – vyhrává poslední pojízdné. ${tip}`, 4.5);
   },
   makeTag(nick, col) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const g = cv.getContext('2d');
@@ -800,7 +815,7 @@ const Derby = {
     A.pushT = dist < 5.2 && c.speed < 4 ? A.pushT + dt : 0;
     if (A.mode === 'atk' && (A.hitT < 0.12 || A.pushT > 0.55)) {
       A.mode = 'back'; A.t = 1.2 + Math.random() * 0.8; A.want = 10 + Math.random() * 8; A.hitT = 9; A.pushT = 0;
-      A.useRev = Math.random() < P.rev && r.hp > r.max * 0.2;   // příště couváním zádí (chrání motor)
+      A.useRev = Math.random() < (r.arm.er > r.arm.ef ? 0 : P.rev) && r.hp > r.max * 0.2;   // příště couváním zádí (chrání motor)
       A.bs = (Math.random() - 0.5) * 0.8;
       if (Math.random() < 0.35) this.pickTarget(r);
     }
@@ -939,7 +954,7 @@ const Derby = {
     const d = c.dmg, k = 100 / r.max;
     r.hp = Math.max(0, r.hp - dmg);
     d[zone] = Math.min(100, d[zone] + dmg * 1.3 * k);
-    d.engine = Math.min(100, d.engine + dmg * { front: 0.75, rear: 0.12, left: 0.3, right: 0.3 }[zone] * r.arm.em * k);
+    const A = r.arm; d.engine = Math.min(100, d.engine + dmg * (zone === 'front' ? A.ef : zone === 'rear' ? A.er : A.es) * A.em * k);
     // kolo v rohu nárazu
     if (Math.abs(lz) > 0.5 && Math.abs(lx) > 0.2 || zone === 'left' || zone === 'right') {
       const wi = (lz >= 0 ? 0 : 2) + (lx >= 0 ? 0 : 1);
@@ -951,7 +966,7 @@ const Derby = {
     const lose = (name, cond) => { if (cond && !r.lostVis.includes(name)) { this.partOff(r, name); if (this.net) Net.send({ t: 'xpart', id: r.id, name }); } };
     lose('fbump', d.front > 22); lose('hood', d.front > 55 && dmg > 4); lose('rbump', d.rear > 22);
     lose('mirL', zone === 'left' && dmg > 3); lose('mirR', zone === 'right' && dmg > 3);
-    if (r.mine && !quiet) { if (r.hp < r.max * 0.3 && r.hp + dmg >= r.max * 0.3) this.msg('Auto je na kaši! Ještě pár ran…', 2, 'bad'); if (d.engine > 70 && d.engine - dmg * k * 0.75 <= 70) this.msg('Motor kouří a ztrácí výkon!', 2, 'bad'); }
+    if (r.mine && !quiet) { if (r.hp < r.max * 0.3 && r.hp + dmg >= r.max * 0.3) this.msg('Auto je na kaši! Ještě pár ran…', 2, 'bad'); if (d.engine > 70 && d.engine - dmg * k * 0.75 * A.em <= 70) this.msg('Motor kouří a ztrácí výkon!', 2, 'bad'); }
     if (r.hp <= 0 || d.engine >= 100) this.wreck(r, by, d.engine >= 100 ? 'motor' : 'kaše');
   },
   wreck(r, by, why) {
@@ -1119,7 +1134,7 @@ const Derby = {
       r.smT -= dt;
       if ((eng > 50 || dead || r.hp < r.max * 0.3) && r.smT <= 0) {
         r.smT = dead ? 0.06 : eng > 80 ? 0.07 : 0.14;
-        const [wx, wz] = this.l2w(ps, 0, 1.5);
+        const [wx, wz] = this.l2w(ps, 0, r.arm.ez);
         this.puff(wx, ps.y + 1.0, wz, dead || eng > 80 ? 0x262220 : 0x8a8680, 1.2, (Math.random() - 0.5) * 0.6, 1.2 + Math.random(), (Math.random() - 0.5) * 0.6, dead ? 2.6 : 1.8);
         if (dead && (r.fire || 0) > 0) { this.puff(wx + (Math.random() - 0.5) * 0.6, ps.y + 0.9, wz + (Math.random() - 0.5) * 0.6, Math.random() < 0.5 ? 0xff7a20 : 0xffc040, 0.7, 0, 1.6 + Math.random(), 0, 0.5, true); }
       }
@@ -1249,7 +1264,8 @@ const Derby = {
     g.fillStyle = col(d.right); g.fillRect(x0 + w - 10, y0 + 36, 12, h - 68);
     g.fillStyle = 'rgba(30,24,20,.9)'; g.fillRect(x0 + 12, y0 + 36, w - 24, h - 68);
     // motor
-    g.fillStyle = col(d.engine); g.beginPath(); g.arc(x0 + w / 2, y0 + 17, 10, 0, 7); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2; g.stroke();
+    const ez = r.arm.ez, ey = ez > 1 ? y0 + 17 : ez < -1 ? y0 + h - 15 : y0 + h / 2;
+    g.fillStyle = col(d.engine); g.beginPath(); g.arc(x0 + w / 2, ey, 10, 0, 7); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2; g.stroke();
     // kola
     [[x0 - 12, y0 + 10], [x0 + w + 2, y0 + 10], [x0 - 12, y0 + h - 40], [x0 + w + 2, y0 + h - 40]].forEach(([x, y], i) => { g.fillStyle = d.off[i] ? 'rgba(255,255,255,.12)' : col(d.wheel[i]); g.fillRect(x, y, 10, 28); });
     g.fillStyle = '#fff'; g.font = 'bold 13px Arial'; g.textAlign = 'center'; g.fillText('VÝDRŽ', W / 2, 12);
