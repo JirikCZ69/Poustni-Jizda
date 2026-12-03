@@ -280,7 +280,7 @@ const Air = {
       '<span><b>Mezerník</b> brzdy kol</span><span><b>V</b> kamera</span><span><b>X</b> kouř</span><span><b>R</b> zpět na poslední bránu</span><span><b>Myš</b> rozhlížení (nebo knipl)</span><span><b>Gamepad</b> páčky + spouště</span><span><b>Esc</b> pauza</span>' +
       '</div></details>';
     h += `</div><div class="amCenter"><div class="amSel"><b>${P.name}</b><span>${P.cls} · ${AIR_TRACKS[sv.track].name}</span></div></div>`;
-    h += '<div class="amBot"><div class="amBtns"><button class="btn" data-ap="go:ai">' + Ic('flag') + ' ZÁVOD S AI (3)</button><button class="btn" data-ap="go:solo">' + Ic('stopwatch') + ' ČASOVKA</button><button class="btn alt" data-ap="go:free">' + Ic('plane') + ' VOLNÝ LET Z LETIŠTĚ</button><button class="btn alt" data-ap="mp">' + Ic('users') + ' MP</button><button class="btn alt" data-ap="back">← MENU</button></div></div>';
+    h += '<div class="amBot"><div class="amBtns"><button class="btn" data-ap="go:ai">' + Ic('flag') + ' ZÁVOD S AI (3)</button><button class="btn" data-ap="go:solo">' + Ic('stopwatch') + ' ČASOVKA</button><button class="btn alt" data-ap="go:free">' + Ic('plane') + ' VOLNÝ LET Z LETIŠTĚ</button><button class="btn alt" data-ap="mp">' + Ic('users') + ' MULTIPLAYER</button><button class="btn alt" data-ap="back">← MENU</button></div></div>';
     $('airMenuBox').innerHTML = h;
   },
   menuClick(e) {

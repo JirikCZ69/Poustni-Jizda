@@ -89,7 +89,7 @@ const Account = {
     const w = $('nickWrap'); if (!w) return;
     if (this.name) {
       const m = this.me;
-      w.innerHTML = `<div class="acBar">${Ic('user')} <b>${this.esc(this.name)}</b>${m ? `<span>rekord ${m.bestKm.toFixed(2)} km · MP výhry ${m.mpWins}/${m.mpGames}</span>` : ''}<span title="Postup hry se ukládá k tvému účtu">${this.savedAt ? Ic('cloud') + ' uloženo' : Ic('cloud')}</span><button data-ac="rename" class="ghost" title="Změnit jméno (jednou za týden)">${Ic('pencil')} Jméno</button><button data-ac="logout" class="ghost">Odhlásit</button></div>`;
+      w.innerHTML = `<div class="acBar">${Ic('user')} <b>${this.esc(this.name)}</b>${m ? `<span>rekord ${m.bestKm.toFixed(2)} km · Multiplayer výhry ${m.mpWins}/${m.mpGames}</span>` : ''}<span title="Postup hry se ukládá k tvému účtu">${this.savedAt ? Ic('cloud') + ' uloženo' : Ic('cloud')}</span><button data-ac="rename" class="ghost" title="Změnit jméno (jednou za týden)">${Ic('pencil')} Jméno</button><button data-ac="logout" class="ghost">Odhlásit</button></div>`;
     } else {
       w.innerHTML = `Hraješ jako host: <input id="nick" maxlength="16" placeholder="Řidič" autocomplete="off"> <button data-ac="open">${Ic('key')} Přihlásit / registrovat</button>
         <div class="acHint">Jako host se tvoje výsledky do žebříčku nezapisují.</div>`;
@@ -201,7 +201,7 @@ const Account = {
   // ---------- žebříček: záložky pro všechny módy ----------
   BD_MODES: [
     { id: 'ody', ic: Ic('desert'), n: 'Odysea', ac: '#ffb347', d: 'Kdo dojel pouští nejdál' },
-    { id: 'mp', ic: Ic('users'), n: 'MP', ac: '#8ac8ff', d: 'Nejvíc výher v multiplayeru' },
+    { id: 'mp', ic: Ic('users'), n: 'Multiplayer', ac: '#8ac8ff', d: 'Nejvíc výher v multiplayeru' },
     { id: 'rally', ic: Ic('mountain'), n: 'Rally', ac: '#6fd36b', d: 'Nejlepší časy etap' },
     { id: 'drag', ic: Ic('flag'), n: 'Drag', ac: '#ff6a50', d: 'Nejrychlejší čtvrt míle (čas bez reakce)' },
     { id: 'drift', ic: Ic('wind'), n: 'Drift', ac: '#c08aff', d: 'Nejvíc bodů ve výzvě na trati' },

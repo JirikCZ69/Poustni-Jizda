@@ -303,7 +303,7 @@ const Game = {
     if ($('lobby').style.display !== 'flex') return;
     const esc = (t) => String(t).replace(/[<>&"]/g, '');
     const inLobby = Net.connected() || Object.keys(Net.players).length > 0;
-    let h = '<h2>' + Ic('users') + ' MP – až 4 hráči</h2>';
+    let h = '<h2>' + Ic('users') + ' Multiplayer – až 4 hráči</h2>';
     if (!inLobby) h += `<div class="lbJoin"><button class="btn" data-lb="host">Založit lobby</button><span>nebo</span><input id="lbCode" maxlength="4" placeholder="kód" inputmode="numeric" value="${esc(this._lbCode || '')}"><button class="btn alt" data-lb="join">Připojit se</button></div>`;
     h += `<div id="lbStatus">${this._lbStatus || ''}</div>`;
     if (inLobby) {
