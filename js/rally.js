@@ -66,29 +66,29 @@ const RALLY_TEAM_COL = ['#ffb347', '#5ab0ff'];
 const RALLY_HIT = { tree: 4.6, joshua: 3.6, rock: 5.6, cactus: 1.2, pole: 0.25, pine: 4.8, oak: 5.2, bush: 0.3, rail: 1.3, cone: 0, wall: 6, fence: 1.4, lamp: 3.2 };
 
 const RALLY_CUPS = [
-  { n: 'Okresní přebor', d: 'Tři krátké etapy proti místním jezdcům. Hlavně dojet.', lvl: 1, tier: 0.15, cnt: 5, prize: 2500, rounds: [0, 1, 2] },
-  { n: 'Pohár pouště', d: 'Šotolina, písek a první skoky. Soupeři už nebrzdí před každou zatáčkou.', lvl: 3, tier: 0.35, cnt: 5, prize: 6000, rounds: [3, 5, 7] },
-  { n: 'Lesní rallye', d: 'Rychlé lesní etapy, kde se rozhoduje o desetiny.', lvl: 6, tier: 0.55, cnt: 5, prize: 12000, rounds: [6, 8, 10] },
-  { n: 'Kaňonový šampionát', d: 'Dlouhé etapy, ostré zatáčky a velké skoky. Oprava auta se vyplatí.', lvl: 9, tier: 0.75, cnt: 5, prize: 22000, rounds: [10, 12, 14] },
-  { n: 'Mistrovství pouště', d: 'Nejtěžší etapy a nejrychlejší posádky. Kdo vyhraje tady, je legenda.', lvl: 12, tier: 0.95, cnt: 5, prize: 40000, rounds: [15, 17, 19] },
+  { n: 'Okresní přebor', d: 'Tři krátké etapy proti místním jezdcům. Hlavně dojet.', lvl: 1, tier: 0.15, cnt: 5, prize: 800, rounds: [0, 1, 2] },
+  { n: 'Pohár pouště', d: 'Šotolina, písek a první skoky. Soupeři už nebrzdí před každou zatáčkou.', lvl: 2, tier: 0.35, cnt: 5, prize: 1600, rounds: [3, 5, 7] },
+  { n: 'Lesní rallye', d: 'Rychlé lesní etapy, kde se rozhoduje o desetiny.', lvl: 4, tier: 0.55, cnt: 5, prize: 2800, rounds: [6, 8, 10] },
+  { n: 'Kaňonový šampionát', d: 'Dlouhé etapy, ostré zatáčky a velké skoky. Oprava auta se vyplatí.', lvl: 6, tier: 0.75, cnt: 5, prize: 4400, rounds: [10, 12, 14] },
+  { n: 'Mistrovství pouště', d: 'Nejtěžší etapy a nejrychlejší posádky. Kdo vyhraje tady, je legenda.', lvl: 8, tier: 0.95, cnt: 5, prize: 6500, rounds: [15, 17, 19] },
 ];
 const RALLY_CHALL = [
-  { id: 'km', n: 'Najeď kilometry v etapách', g: [20000, 120000, 500000], r: [500, 2000, 6000], f: (v) => Math.floor(v / 1000) + ' km' },
-  { id: 'wins', n: 'Vyhraj závod s AI soupeři', g: [1, 8, 25], r: [600, 2500, 7000] },
-  { id: 'gold', n: 'Zlaté medaile na etapách', g: [1, 6, 15], r: [800, 3000, 8000] },
-  { id: 'cones', n: 'Smeť kužely v zatáčkách', g: [40, 250, 1000], r: [400, 1500, 5000] },
-  { id: 'clean', n: 'Dojeď etapu bez škrábnutí (oprava pod 40 Kč)', g: [3, 15, 40], r: [500, 2000, 6000] },
-  { id: 'jumps', n: 'Skoky s dlouhým letem', g: [10, 60, 200], r: [400, 1500, 5000] },
-  { id: 'stages', n: 'Odemkni etapy', g: [5, 15, 30], r: [800, 3000, 9000] },
-  { id: 'top', n: 'Nejvyšší rychlost na etapě', g: [120, 160, 200], r: [500, 2000, 6000], f: (v) => Math.floor(v) + ' km/h' },
-  { id: 'cups', n: 'Vyhraj šampionát', g: [1, 3, 5], r: [2000, 6000, 15000] },
+  { id: 'km', n: 'Najeď kilometry v etapách', g: [20000, 120000, 500000], r: [150, 500, 1550], f: (v) => Math.floor(v / 1000) + ' km' },
+  { id: 'wins', n: 'Vyhraj závod s AI soupeři', g: [1, 8, 25], r: [150, 650, 1800] },
+  { id: 'gold', n: 'Zlaté medaile na etapách', g: [1, 6, 15], r: [200, 800, 2100] },
+  { id: 'cones', n: 'Smeť kužely v zatáčkách', g: [40, 250, 1000], r: [100, 400, 1300] },
+  { id: 'clean', n: 'Dojeď etapu bez škrábnutí (oprava pod 40 Kč)', g: [3, 15, 40], r: [150, 500, 1550] },
+  { id: 'jumps', n: 'Skoky s dlouhým letem', g: [10, 60, 200], r: [100, 400, 1300] },
+  { id: 'stages', n: 'Odemkni etapy', g: [5, 15, 30], r: [200, 800, 2300] },
+  { id: 'top', n: 'Nejvyšší rychlost na etapě', g: [120, 160, 200], r: [150, 500, 1550], f: (v) => Math.floor(v) + ' km/h' },
+  { id: 'cups', n: 'Vyhraj šampionát', g: [1, 3, 5], r: [500, 1550, 3900] },
 ];
 const RALLY_PROG = { id: 'rally', cur: 'Kč', chall: RALLY_CHALL, cups: RALLY_CUPS, scName: 'Čas',
   roundName: (i) => rallyStage(i).name, roundShort: (i) => 'Etapa ' + (i + 1), fmtSc: (t) => t < 0 ? 'DNF' : Rally.fmt(t),
   cupHint: 'Hromadný start se 5 soupeři, každý v jiném autě. Body za umístění v etapě (10 · 7 · 5 · 4 · 3 · 2) se sčítají, nedojetí = nula. Opravu mezi etapami platíš sám.' };
 
 const Rally = {
-  active: false, mode: null, tab: 'stage', sel: 0, stages: {},
+  active: false, mode: null, tab: 'tires', rt: 'stage', sel: 0, stages: {},
   // ---------- profil ----------
   load() {
     const d = { money: 1500, xp: 0, lvl: 1, own: {}, eq: {}, paint: 0x2a5ab0, cosm: {}, ex: {}, lookOwn: [], best: {}, stage: 0, num: 1 + Math.floor(Math.random() * 98), auto: true, tts: true, cam: 'chase' };
@@ -231,11 +231,17 @@ const Rally = {
     h += `<label class="gAuto"><input type="checkbox" id="rgTts" ${sv.tts ? 'checked' : ''}> Spolujezdec mluví (hlas prohlížeče)</label>`;
     $('rgStats').innerHTML = h;
     const rdy = ModeProg.ready(sv, RALLY_PROG), CC = ModeProg.cur(sv, RALLY_PROG);
-    const tabs = [['stage', Ic('map') + ' Etapa'], ['cup', Ic('trophy') + ' Šampionát' + (CC ? ' <b class="dmNew">●</b>' : '')], ['ch', Ic('star') + ' Výzvy' + (rdy ? ` <b class="dmNew">${rdy}</b>` : '')], ...RALLY_CATS.map(c => [c.id, c.name]), ['look', 'Vzhled']];
+    if (!['stage', 'cup', 'ch'].includes(this.rt)) this.rt = 'stage';
+    if (this.tab !== 'look' && !RALLY_CATS.some(c => c.id === this.tab)) this.tab = RALLY_CATS[0].id;
+    const rtabs = [['stage', Ic('map') + ' Etapa'], ['cup', Ic('trophy') + ' Šampionát' + (CC ? ' <b class="dmNew">●</b>' : '')], ['ch', Ic('star') + ' Výzvy' + (rdy ? ` <b class="dmNew">${rdy}</b>` : '')]];
+    const tabs = [...RALLY_CATS.map(c => [c.id, c.name]), ['look', 'Vzhled']];
     $('rgTabs').innerHTML = tabs.map(([id, n]) => `<button class="gTab${this.tab === id ? ' on' : ''}" data-rtab="${id}">${n}</button>`).join('');
-    let l = '';
-    if (this.tab === 'cup' || this.tab === 'ch') l += ModeProg.panel(sv, RALLY_PROG, this.tab, 'rmp');
-    else if (this.tab === 'stage') {
+    $('rgTabs2').innerHTML = rtabs.map(([id, n]) => `<button class="gTab${this.rt === id ? ' on' : ''}" data-rrt="${id}">${n}</button>`).join('');
+    const out = {};
+    for (const tab of [this.rt, this.tab]) {
+    let l = tab === this.tab ? '<h3>' + Ic('wrench') + ' Upgrady</h3>' : '';
+    if (tab === 'cup' || tab === 'ch') l += ModeProg.panel(sv, RALLY_PROG, tab, 'rmp');
+    else if (tab === 'stage') {
       const B = RALLY_BIOMES[stage.biome], pb = sv.best[stage.id], wr = this.wr && this.wr[stage.id] && this.wr[stage.id][0];
       const mix = Object.entries(stage.mix).map(([k, w]) => `${RALLY_SURF[k].name} ${Math.round(w * 100)} %`).join(' · ');
       const stars = '★'.repeat(Math.round(stage.diff / 2)) + '☆'.repeat(5 - Math.round(stage.diff / 2));
@@ -251,7 +257,7 @@ const Rally = {
           l += `<div class="gItem${on ? ' eq' : ''}"><div><b>${i + 1}. ${q.name}</b> ${b ? ['', Ic('medal', '#d48a4e'), Ic('medal', '#c9d2dc'), Ic('medal', '#f5c542')][b.medal || 0] : ''}<span>${RALLY_BIOMES[q.biome].name} · ${(q.len / 1000).toFixed(1)} km · ${b ? 'tvůj čas ' + this.fmt(b.t) : 'bez času'}</span></div>${on ? '<span class="gOk">' + Ic('check') + ' vybráno</span>' : `<button data-rpick="${i}">Jet znovu</button>`}</div>`;
         }
       }
-    } else if (this.tab === 'look') {
+    } else if (tab === 'look') {
       l += '<h3>Barva (zdarma)</h3><div class="gPaint">' + SPRAYS.map(([n, c]) => `<button title="${n}" data-rpaint="${c}" style="background:#${c.toString(16).padStart(6, '0')}" class="${sv.paint === c ? 'on' : ''}"></button>`).join('') + '</div>';
       l += `<div class="gRow" style="margin:8px 0">Startovní číslo <input id="rgNum" type="number" min="1" max="99" value="${sv.num}" style="width:60px"></div><h3>Doplňky</h3>`;
       for (const [k, price, name, type] of RALLY_LOOK) {
@@ -259,7 +265,7 @@ const Rally = {
         l += `<div class="gItem${on ? ' eq' : ''}"><div><b>${name}</b></div>${own ? `<button data-rlook="${k}">${on ? 'Sundat' : 'Nasadit'}</button>` : `<button data-rlbuy="${k}" ${sv.money < price ? 'disabled' : ''}>Koupit ${price} Kč</button>`}</div>`;
       }
     } else {
-      const cat = RALLY_CATS.find(c => c.id === this.tab), own = sv.own[cat.id];
+      const cat = RALLY_CATS.find(c => c.id === tab), own = sv.own[cat.id];
       if (cat.id === 'tires') l += `<div style="font-size:13px;opacity:.85;margin-bottom:6px">Každá směs drží nejlíp na svém povrchu. Další etapa: <b>${Object.entries(stage.mix).map(([k, w]) => `${RALLY_SURF[k].name} ${Math.round(w * 100)} %`).join(', ')}</b></div>`;
       cat.items.forEach((it, i) => {
         const has = own.includes(i), eq = sv.eq[cat.id] === i, coneLock = it.cones && (sv.coneWins || 0) < it.cones, locked = sv.lvl < it.lvl || coneLock;
@@ -270,6 +276,9 @@ const Rally = {
         l += `<div class="gItem${eq ? ' eq' : ''}${locked && !has ? ' lock' : ''}"><div><b>${it.n}</b><span>${it.d}</span>${extra}</div>${btn}</div>`;
       });
     }
+    out[tab] = l;
+    }
+    $('rgList2').innerHTML = out[this.rt]; const l = out[this.tab];
     $('rgList').innerHTML = l;
     $('rgStart').innerHTML = CC ? `${Ic('trophy')} ${esc(CC.cup.n)}: ETAPA ${CC.C.rd + 1}/${CC.cup.rounds.length}` : `${Ic('flag')} START: ${stage.name}`;
     $('rgMoney').innerHTML += ModeProg.readyNote(sv, RALLY_PROG).replace(' · ', '<br>');
@@ -282,7 +291,8 @@ const Rally = {
       const [a, v] = d.rmp.split(':'), m = ModeProg.click(sv, RALLY_PROG, a, v);
       if (m === 'start') { this.store(); return this.startCup(); }
     } else if (d.rtab) this.tab = d.rtab;
-    else if (d.rpick !== undefined) { this.pick = +d.rpick < 0 ? null : +d.rpick; if (this.tab === 'stage') $('rgList').scrollTop = 0; }
+    else if (d.rrt) this.rt = d.rrt;
+    else if (d.rpick !== undefined) { this.pick = +d.rpick < 0 ? null : +d.rpick; $('rgList2').scrollTop = 0; }
     else if (d.rbuy !== undefined) {
       const it = RALLY_CATS.find(c => c.id === this.tab).items[+d.rbuy];
       if (sv.money < it.price || sv.lvl < it.lvl || (it.cones && (sv.coneWins || 0) < it.cones)) return;

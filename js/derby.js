@@ -101,27 +101,27 @@ const DERBY_DECO = [
 ];
 // šampionáty: 3 kola, body podle umístění, poháry
 const DERBY_CUPS = [
-  { n: 'Okresní přebor', d: 'Sousedi, rezavé kombíky a jedna babička.', lvl: 1, bots: 4, tier: 0.08, dm: 0.85, arenas: [0, 1, 0], prize: 3000 },
-  { n: 'Krajská liga', d: 'Už mají klece a vyztužené nárazníky.', lvl: 3, bots: 5, tier: 0.25, dm: 0.92, arenas: [1, 2, 0], prize: 8000 },
-  { n: 'Pohár vrakovišť', d: 'Profíci, co couvají zádí a míří do boků.', lvl: 6, bots: 6, tier: 0.45, dm: 1, arenas: [2, 0, 1], prize: 18000 },
-  { n: 'Národní šampionát', d: 'Sedm aut, pancíře, nitra a svářečky.', lvl: 10, bots: 7, tier: 0.68, dm: 1.05, arenas: [0, 2, 1], prize: 40000 },
-  { n: 'Mistrovství Evropy', d: 'Nejlepší demoliční řidiči. Jen pro tanky.', lvl: 14, bots: 7, tier: 0.9, dm: 1.1, arenas: [1, 0, 2], prize: 90000 },
+  { n: 'Okresní přebor', d: 'Sousedi, rezavé kombíky a jedna babička.', lvl: 1, bots: 4, tier: 0.08, dm: 0.85, arenas: [0, 1, 0], prize: 2000 },
+  { n: 'Krajská liga', d: 'Už mají klece a vyztužené nárazníky.', lvl: 3, bots: 5, tier: 0.25, dm: 0.92, arenas: [1, 2, 0], prize: 5500 },
+  { n: 'Pohár vrakovišť', d: 'Profíci, co couvají zádí a míří do boků.', lvl: 6, bots: 6, tier: 0.45, dm: 1, arenas: [2, 0, 1], prize: 12500 },
+  { n: 'Národní šampionát', d: 'Sedm aut, pancíře, nitra a svářečky.', lvl: 10, bots: 7, tier: 0.68, dm: 1.05, arenas: [0, 2, 1], prize: 28000 },
+  { n: 'Mistrovství Evropy', d: 'Nejlepší demoliční řidiči. Jen pro tanky.', lvl: 14, bots: 7, tier: 0.9, dm: 1.1, arenas: [1, 0, 2], prize: 63000 },
 ];
 const DERBY_CUP_PTS = [10, 7, 5, 4, 3, 2, 1, 0];
 const DERBY_CHALL = [
-  { id: 'games', n: 'Odehraj zápasy', g: [5, 30, 100], r: [800, 4000, 12000] },
-  { id: 'kills', n: 'Vyřaď soupeře', g: [5, 30, 120], r: [1500, 6000, 20000] },
-  { id: 'wins', n: 'Vyhraj zápas', g: [1, 10, 40], r: [2000, 8000, 25000] },
-  { id: 'tbone', n: 'Napal někoho do boku (T-BONE)', g: [10, 60, 250], r: [1000, 5000, 15000] },
-  { id: 'rear', n: 'Trefa zádí', g: [10, 60, 250], r: [1000, 5000, 15000] },
-  { id: 'head', n: 'Čelovka', g: [5, 30, 120], r: [1000, 4000, 12000] },
-  { id: 'wall', n: 'Natlač soupeře do zdi', g: [5, 40, 150], r: [1000, 5000, 14000] },
-  { id: 'wheels', n: 'Urazit soupeřům kola', g: [3, 25, 100], r: [1200, 6000, 16000] },
-  { id: 'nitro', n: 'Rána s nitrem', g: [5, 30, 120], r: [1500, 6000, 16000] },
-  { id: 'repair', n: 'Oprav auto během zápasu', g: [3, 20, 60], r: [800, 4000, 10000] },
-  { id: 'survive', n: 'Dožij se konce zápasu', g: [3, 20, 60], r: [1500, 6000, 18000] },
-  { id: 'pts', n: 'Nasbírej body ze zápasů', g: [10000, 100000, 600000], r: [1500, 8000, 30000] },
-  { id: 'cups', n: 'Vyhraj šampionát', g: [1, 3, 5], r: [5000, 20000, 60000] },
+  { id: 'games', n: 'Odehraj zápasy', g: [5, 30, 100], r: [400, 2000, 6000] },
+  { id: 'kills', n: 'Vyřaď soupeře', g: [5, 30, 120], r: [750, 3000, 10000] },
+  { id: 'wins', n: 'Vyhraj zápas', g: [1, 10, 40], r: [1000, 4000, 12500] },
+  { id: 'tbone', n: 'Napal někoho do boku (T-BONE)', g: [10, 60, 250], r: [500, 2500, 7500] },
+  { id: 'rear', n: 'Trefa zádí', g: [10, 60, 250], r: [500, 2500, 7500] },
+  { id: 'head', n: 'Čelovka', g: [5, 30, 120], r: [500, 2000, 6000] },
+  { id: 'wall', n: 'Natlač soupeře do zdi', g: [5, 40, 150], r: [500, 2500, 7000] },
+  { id: 'wheels', n: 'Urazit soupeřům kola', g: [3, 25, 100], r: [600, 3000, 8000] },
+  { id: 'nitro', n: 'Rána s nitrem', g: [5, 30, 120], r: [750, 3000, 8000] },
+  { id: 'repair', n: 'Oprav auto během zápasu', g: [3, 20, 60], r: [400, 2000, 5000] },
+  { id: 'survive', n: 'Dožij se konce zápasu', g: [3, 20, 60], r: [750, 3000, 9000] },
+  { id: 'pts', n: 'Nasbírej body ze zápasů', g: [10000, 100000, 600000], r: [750, 4000, 15000] },
+  { id: 'cups', n: 'Vyhraj šampionát', g: [1, 3, 5], r: [2500, 10000, 30000] },
 ];
 const DERBY_TIME = 240;
 const DERBY_BOTS = ['Rezavý Franta', 'Kamikaze Kája', 'Plechovka', 'Drtič', 'Babička Zdena', 'Bourák Béďa', 'Šrot Šimon', 'Zlomená Náprava', 'Turbo Tonda', 'Pepa Pancíř', 'Mlátička', 'Kapota Karel', 'Divoká Dáša', 'Míra Mačkadlo'];

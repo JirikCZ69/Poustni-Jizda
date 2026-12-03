@@ -282,6 +282,9 @@
   #gTabs { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px; }
   .gTab { background:#2a1e14; color:#f4e9d2; border:1px solid #4a3a2a; border-radius:5px; padding:5px 8px; cursor:pointer; font-size:13px; } .gTab.on { background:#e98b2d; color:#1d1006; font-weight:700; }
   #gList { overflow:auto; flex:1; }
+  .gLeft.gUp { top:96px; bottom:138px; width:min(430px,40vw); max-height:none; display:flex; flex-direction:column; box-sizing:border-box; padding:10px; overflow:hidden; }
+  .gRight.gSide { width:min(380px,34vw); box-sizing:border-box; overflow:auto; display:block; padding:10px 14px; }
+  .gSide .gEst { margin-bottom:6px; } #gList2 .gItem, #rgList2 .gItem { font-size:13px; }
   .gItem { display:flex; align-items:center; gap:10px; padding:8px; border-bottom:1px solid #3a2a1a; font-size:14px; text-align:left; }
   .gItem > div { flex:1; } .gItem span { display:block; font-size:12px; opacity:.8; } .gItem i { display:block; font-size:12px; color:#e9c48a; }
   .gItem.eq { background:rgba(143,211,107,.1); } .gItem.lock { opacity:.5; }
@@ -337,7 +340,7 @@
   #rgProfile { display:flex; gap:12px; align-items:center; font-size:15px; } #rgProfile span { font-size:12px; opacity:.8; }
   #rgMoney { font-size:22px; color:#ffd59a; } #rgTabs { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px; } #rgList { overflow:auto; flex:1; }
   #rGarage .gTab.on, #rGarage .gItem button { background:#4fbf6a; } #rGarage .gXp i { background:#8fe3a0; }
-  #rGarage .gLeft { max-height:calc(100vh - 200px); overflow:auto; }
+  #rGarage .gLeft:not(.gUp) { max-height:calc(100vh - 200px); overflow:auto; }
   .gItem.lock { opacity:.55; }
   #rallyHud { display:none; position:fixed; inset:0; z-index:10; pointer-events:none; }
   #rhTop { position:absolute; left:50%; top:12px; transform:translateX(-50%); background:var(--panel); padding:6px 18px 8px; border-radius:10px; text-align:center; min-width:260px; }
@@ -366,9 +369,9 @@
   #rhTabBtns button b { color:#ffcf3a; margin-right:4px; } #rhTabBtns button.next { background:#3a5a2a; grid-column:span 3; } #rhTabBtns button:active { transform:scale(.96); }
   #rallyHud.codriver #rhTab { display:flex; } #rallyHud.codriver #rhDash { right:auto; left:150px; } #rallyHud.codriver #rhKeys { left:40%; }
   .bdTabs { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px; } .bdTabs button { background:#2a1e14; color:#f4e9d2; border:1px solid #4a3a2a; border-radius:5px; padding:4px 8px; cursor:pointer; font-size:13px; } .bdTabs button.on { background:#4fbf6a; color:#0c1a10; font-weight:700; }
-  #rGarage[style*="block"] ~ #radioW,
   #dealer[style*="block"] ~ #radioW,
   #odyHub[style*="block"] ~ #radioW,
+  #rGarage[style*="block"] ~ #radioW,
   #garage[style*="block"] ~ #radioW { right:auto; left:14px; bottom:84px; }
   #radioW { position:fixed; right:14px; bottom:14px; z-index:45; background:rgba(12,10,8,.85); border:1px solid #4a3a2a; border-radius:10px; padding:8px 10px; font-size:13px; display:none; align-items:center; gap:8px; max-width:420px; }
   #radioW .rinfo { flex:1; min-width:0; text-align:left; } #radioW .rinfo b { color:#7fe8ff; } #radioW .rinfo div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.85; }
@@ -549,7 +552,7 @@
   #xMap .xmBtns button:hover { background:#3a2a18; } #xMap .xmBtns .ic { margin:0; width:20px; height:20px; }
   #xMap .xmHelp { position:absolute; left:12px; bottom:12px; font-size:13px; color:#e8dcc4; text-shadow:0 1px 3px #000; pointer-events:none; background:rgba(20,14,8,.82); padding:6px 12px; border-radius:10px; }
 </style>
-<script src="js/nopc.js?v=1799500016"></script>
+<script src="js/nopc.js?v=1799500017"></script>
 </head>
 <body>
 <div id="needPc"><div class="pcIc"><i class="icw" data-ic="monitor"></i></div><h1>POUŠTNÍ JÍZDA</h1><p>Hra potřebuje <b>počítač</b> s klávesnicí a myší (případně s ovladačem).</p><p>Otevři ji prosím na PC nebo notebooku.</p></div>
@@ -684,8 +687,8 @@
 
 <div id="garage">
   <div class="gTop"><div id="gProfile"></div><div class="mHead"><h2><i class="icw" data-ic="flag"></i> DRAG RACE</h2><span>Čtvrt míle, světla a šílené díly</span></div><div id="gMoney"></div></div>
-  <div class="gLeft" id="gStats"></div>
-  <div class="gRight"><div id="gTabs"></div><div id="gList"></div></div>
+  <div class="gLeft gUp"><div id="gTabs"></div><div id="gList"></div></div>
+  <div class="gRight gSide"><div id="gStats"></div><div id="gTabs2" class="mpTabs"></div><div id="gList2"></div></div>
   <div class="gBottom"><button id="gRace" class="btn"><i class="icw" data-ic="flag"></i> ZÁVOD PROTI AI</button><button id="gMp" class="btn alt"><i class="icw" data-ic="users"></i> MULTIPLAYER</button><button id="gSb" class="btn alt"><i class="icw" data-ic="flask"></i> SANDBOX</button><button id="gBack" class="btn alt">← MENU</button></div>
   <div class="gHint">Táhni myší = otáčení auta · kolečko = přiblížení</div>
 </div>
@@ -708,8 +711,8 @@
 
 <div id="rGarage">
   <div class="gTop"><div id="rgProfile"></div><div class="mHead"><h2><i class="icw" data-ic="mountain"></i> RALLY</h2><span>Etapy, šotolina a navigátor</span></div><div id="rgMoney"></div></div>
-  <div class="gLeft" id="rgStats"></div>
-  <div class="gRight"><div id="rgTabs"></div><div id="rgList"></div></div>
+  <div class="gLeft gUp"><div id="rgTabs"></div><div id="rgList"></div></div>
+  <div class="gRight gSide"><div id="rgStats"></div><div id="rgTabs2" class="mpTabs"></div><div id="rgList2"></div></div>
   <div class="gBottom"><button id="rgStart" class="btn"><i class="icw" data-ic="flag"></i> START</button><button id="rgAi" class="btn"><i class="icw" data-ic="gauge"></i> ZÁVOD S AI (4)</button><button id="rgMp" class="btn alt"><i class="icw" data-ic="users"></i> MULTIPLAYER KOOP</button><button id="rgBoard" class="btn alt"><i class="icw" data-ic="trophy"></i> ČASY</button><button id="rgBack" class="btn alt">← MENU</button></div>
   <div class="gHint">Táhni myší = otáčení auta · kolečko = přiblížení</div>
 </div>
@@ -808,53 +811,53 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
-<script src="js/icons.js?v=1799500016"></script>
-<script src="js/util.js?v=1799500016"></script>
-<script src="js/textures.js?v=1799500016"></script>
-<script src="js/world.js?v=1799500016"></script>
-<script src="js/props.js?v=1799500016"></script>
-<script src="js/buildings.js?v=1799500016"></script>
-<script src="js/items.js?v=1799500016"></script>
-<script src="js/dealer.js?v=1799500016"></script>
-<script src="js/skins.js?v=1799500016"></script>
-<script src="js/carmodel.js?v=1799500016"></script>
-<script src="js/car.js?v=1799500016"></script>
-<script src="js/hands.js?v=1799500016"></script>
-<script src="js/player.js?v=1799500016"></script>
-<script src="js/hazards.js?v=1799500016"></script>
-<script src="js/audio.js?v=1799500016"></script>
-<script src="js/weapons.js?v=1799500016"></script>
-<script src="js/odysea.js?v=1799500016"></script>
-<script src="js/odyhub.js?v=1799500016"></script>
-<script src="js/career.js?v=1799500016"></script>
-<script src="js/avatar.js?v=1799500016"></script>
-<script src="js/explore.js?v=1799500016"></script>
-<script src="js/coop.js?v=1799500016"></script>
-<script src="js/ambient.js?v=1799500016"></script>
-<script src="js/weather.js?v=1799500016"></script>
-<script src="js/radio.js?v=1799500016"></script>
-<script src="js/garagedecor.js?v=1799500016"></script>
-<script src="js/rallytrack.js?v=1799500016"></script>
-<script src="js/rallycar.js?v=1799500016"></script>
-<script src="js/voiceworker.js?v=1799500016"></script>
-<script src="js/modeprog.js?v=1799500016"></script>
-<script src="js/rally.js?v=1799500016"></script>
-<script src="js/rallyai.js?v=1799500016"></script>
-<script src="js/airplane.js?v=1799500016"></script>
-<script src="js/planemodel.js?v=1799500016"></script>
-<script src="js/aircockpit.js?v=1799500016"></script>
-<script src="js/aircourse.js?v=1799500016"></script>
-<script src="js/air.js?v=1799500016"></script>
-<script src="js/drag.js?v=1799500016"></script>
-<script src="js/driftmap.js?v=1799500016"></script>
-<script src="js/driftdecor.js?v=1799500016"></script>
-<script src="js/drift.js?v=1799500016"></script>
-<script src="js/derbyarena.js?v=1799500016"></script>
-<script src="js/derby.js?v=1799500016"></script>
-<script src="js/net.js?v=1799500016"></script>
-<script src="js/settings.js?v=1799500016"></script>
-<script src="js/pad.js?v=1799500016"></script>
-<script src="js/account.js?v=1799500016"></script>
-<script src="js/game.js?v=1799500016"></script>
+<script src="js/icons.js?v=1799500017"></script>
+<script src="js/util.js?v=1799500017"></script>
+<script src="js/textures.js?v=1799500017"></script>
+<script src="js/world.js?v=1799500017"></script>
+<script src="js/props.js?v=1799500017"></script>
+<script src="js/buildings.js?v=1799500017"></script>
+<script src="js/items.js?v=1799500017"></script>
+<script src="js/dealer.js?v=1799500017"></script>
+<script src="js/skins.js?v=1799500017"></script>
+<script src="js/carmodel.js?v=1799500017"></script>
+<script src="js/car.js?v=1799500017"></script>
+<script src="js/hands.js?v=1799500017"></script>
+<script src="js/player.js?v=1799500017"></script>
+<script src="js/hazards.js?v=1799500017"></script>
+<script src="js/audio.js?v=1799500017"></script>
+<script src="js/weapons.js?v=1799500017"></script>
+<script src="js/odysea.js?v=1799500017"></script>
+<script src="js/odyhub.js?v=1799500017"></script>
+<script src="js/career.js?v=1799500017"></script>
+<script src="js/avatar.js?v=1799500017"></script>
+<script src="js/explore.js?v=1799500017"></script>
+<script src="js/coop.js?v=1799500017"></script>
+<script src="js/ambient.js?v=1799500017"></script>
+<script src="js/weather.js?v=1799500017"></script>
+<script src="js/radio.js?v=1799500017"></script>
+<script src="js/garagedecor.js?v=1799500017"></script>
+<script src="js/rallytrack.js?v=1799500017"></script>
+<script src="js/rallycar.js?v=1799500017"></script>
+<script src="js/voiceworker.js?v=1799500017"></script>
+<script src="js/modeprog.js?v=1799500017"></script>
+<script src="js/rally.js?v=1799500017"></script>
+<script src="js/rallyai.js?v=1799500017"></script>
+<script src="js/airplane.js?v=1799500017"></script>
+<script src="js/planemodel.js?v=1799500017"></script>
+<script src="js/aircockpit.js?v=1799500017"></script>
+<script src="js/aircourse.js?v=1799500017"></script>
+<script src="js/air.js?v=1799500017"></script>
+<script src="js/drag.js?v=1799500017"></script>
+<script src="js/driftmap.js?v=1799500017"></script>
+<script src="js/driftdecor.js?v=1799500017"></script>
+<script src="js/drift.js?v=1799500017"></script>
+<script src="js/derbyarena.js?v=1799500017"></script>
+<script src="js/derby.js?v=1799500017"></script>
+<script src="js/net.js?v=1799500017"></script>
+<script src="js/settings.js?v=1799500017"></script>
+<script src="js/pad.js?v=1799500017"></script>
+<script src="js/account.js?v=1799500017"></script>
+<script src="js/game.js?v=1799500017"></script>
 </body>
 </html>

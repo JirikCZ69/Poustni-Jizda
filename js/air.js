@@ -10,21 +10,21 @@ const AIR_ASSIST = ['Realismus', 'Částečná', 'Plná'];
 const AIR_SMOKE = [['Bílý', 0xffffff, 0], ['Červený', 0xff4a3a, 800], ['Modrý', 0x3a8aff, 800], ['Zelený', 0x3aff7a, 800], ['Žlutý', 0xffe03a, 800], ['Oranžový', 0xff8a1a, 1200], ['Fialový', 0xb04aff, 1500], ['Růžový', 0xff6ad0, 1500], ['Černý', 0x303034, 2500], ['Duhový', -1, 6000]];
 // šampionáty: každý pohár je pro jednu třídu letadel (plane), poslední je otevřený (letíš tím, co máš vybrané); rounds = indexy tratí
 const AIR_CUPS = [
-  { n: 'Pohár Čmeláků', d: 'Cvičné hornoplošníky nízko nad vodou a mezi skalami. Všichni na stejném stroji.', lvl: 1, plane: 'cmelak', tier: 0.15, cnt: 5, prize: 2500, rounds: [0, 1, 0] },
-  { n: 'Akrobatický pohár', d: 'Lehké Sokoly, ostré obraty a pylony. Vyhraje ten, kdo nepřetáhne.', lvl: 3, plane: 'sokol', tier: 0.35, cnt: 5, prize: 6000, rounds: [1, 0, 2] },
-  { n: 'Stíhací liga', d: 'Závodní stíhačky s V12 v kaňonu. Šest set za hodinu mezi skalami.', lvl: 6, plane: 'strela', tier: 0.55, cnt: 5, prize: 12000, rounds: [0, 2, 1] },
-  { n: 'Nadzvukový pohár', d: 'Proudové Blesky s forsáží. Brány se blíží rychleji, než stihneš mrknout.', lvl: 9, plane: 'blesk', tier: 0.75, cnt: 5, prize: 22000, rounds: [2, 1, 0] },
-  { n: 'Velká cena pouště', d: 'Otevřená třída – letíš svým vybraným letadlem proti nejlepším pilotům.', lvl: 12, plane: null, tier: 0.95, cnt: 5, prize: 40000, rounds: [1, 2, 0] },
+  { n: 'Pohár Čmeláků', d: 'Cvičné hornoplošníky nízko nad vodou a mezi skalami. Všichni na stejném stroji.', lvl: 1, plane: 'cmelak', tier: 0.15, cnt: 5, prize: 500, rounds: [0, 1, 0] },
+  { n: 'Akrobatický pohár', d: 'Lehké Sokoly, ostré obraty a pylony. Vyhraje ten, kdo nepřetáhne.', lvl: 3, plane: 'sokol', tier: 0.35, cnt: 5, prize: 1000, rounds: [1, 0, 2] },
+  { n: 'Stíhací liga', d: 'Závodní stíhačky s V12 v kaňonu. Šest set za hodinu mezi skalami.', lvl: 6, plane: 'strela', tier: 0.55, cnt: 5, prize: 1600, rounds: [0, 2, 1] },
+  { n: 'Nadzvukový pohár', d: 'Proudové Blesky s forsáží. Brány se blíží rychleji, než stihneš mrknout.', lvl: 9, plane: 'blesk', tier: 0.75, cnt: 5, prize: 2400, rounds: [2, 1, 0] },
+  { n: 'Velká cena pouště', d: 'Otevřená třída – letíš svým vybraným letadlem proti nejlepším pilotům.', lvl: 12, plane: null, tier: 0.95, cnt: 5, prize: 3500, rounds: [1, 2, 0] },
 ];
 const AIR_CHALL = [
-  { id: 'gates', n: 'Proleť brány', g: [100, 800, 3000], r: [400, 1800, 6000] },
-  { id: 'wins', n: 'Vyhraj závod proti AI', g: [1, 10, 40], r: [600, 2500, 8000] },
-  { id: 'clean', n: 'Dolet bez penalizace', g: [1, 10, 30], r: [500, 2000, 6000] },
-  { id: 'km', n: 'Nalétej kilometry v závodech', g: [50000, 500000, 2000000], r: [400, 2000, 7000], f: (v) => Math.floor(v / 1000) + ' km' },
-  { id: 'speed', n: 'Nejvyšší rychlost', g: [300, 650, 1200], r: [500, 2500, 8000], f: (v) => Math.floor(v) + ' km/h' },
-  { id: 'gmax', n: 'Přetížení v zatáčce', g: [5, 8, 11], r: [400, 1500, 5000], f: (v) => v.toFixed(1).replace('.', ',') + ' G' },
-  { id: 'pbs', n: 'Rekordy (trať × letadlo)', g: [1, 4, 12], r: [600, 2500, 8000] },
-  { id: 'cups', n: 'Vyhraj šampionát', g: [1, 3, 5], r: [2000, 6000, 15000] },
+  { id: 'gates', n: 'Proleť brány', g: [100, 800, 3000], r: [50, 250, 900] },
+  { id: 'wins', n: 'Vyhraj závod proti AI', g: [1, 10, 40], r: [100, 400, 1200] },
+  { id: 'clean', n: 'Dolet bez penalizace', g: [1, 10, 30], r: [100, 300, 900] },
+  { id: 'km', n: 'Nalétej kilometry v závodech', g: [50000, 500000, 2000000], r: [50, 300, 1050], f: (v) => Math.floor(v / 1000) + ' km' },
+  { id: 'speed', n: 'Nejvyšší rychlost', g: [300, 650, 1200], r: [100, 400, 1200], f: (v) => Math.floor(v) + ' km/h' },
+  { id: 'gmax', n: 'Přetížení v zatáčce', g: [5, 8, 11], r: [50, 200, 750], f: (v) => v.toFixed(1).replace('.', ',') + ' G' },
+  { id: 'pbs', n: 'Rekordy (trať × letadlo)', g: [1, 4, 12], r: [100, 400, 1200] },
+  { id: 'cups', n: 'Vyhraj šampionát', g: [1, 3, 5], r: [300, 900, 2200] },
 ];
 const AIR_PROG = { id: 'air', cur: 'Kč', chall: AIR_CHALL, cups: AIR_CUPS, scName: 'Čas',
   roundName: (ti) => AIR_TRACKS[ti].name, roundShort: (ti) => AIR_TRACKS[ti].name.split(' ').pop(), fmtSc: (t) => t < 0 || !isFinite(t) ? 'nedoletěl' : Air.fmt(t),
@@ -38,7 +38,7 @@ const Air = {
   },
   store() { U.store.set('pj_air', this.sv); },
   xpNeed(l) { return Math.round(200 * Math.pow(l, 1.35)); },
-  addXp(n) { const sv = this.sv, ups = []; sv.xp += n; while (sv.xp >= this.xpNeed(sv.lvl)) { sv.xp -= this.xpNeed(sv.lvl); sv.lvl++; const b = 250 * sv.lvl; sv.money += b; ups.push([sv.lvl, b]); } return ups; },
+  addXp(n) { const sv = this.sv, ups = []; sv.xp += n; while (sv.xp >= this.xpNeed(sv.lvl)) { sv.xp -= this.xpNeed(sv.lvl); sv.lvl++; const b = 100 * sv.lvl; sv.money += b; ups.push([sv.lvl, b]); } return ups; },
   smokeHex(i, t) { const s = AIR_SMOKE[i] || AIR_SMOKE[0]; return s[1] >= 0 ? s[1] : new THREE.Color().setHSL(((t || 0) * 0.12) % 1, 0.9, 0.6).getHex(); },
   fmt(t) { if (!isFinite(t)) return '—'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; },
   esc(t) { return String(t).replace(/[<>&"]/g, ''); },
@@ -926,6 +926,7 @@ const Air = {
     else if (this.kind === 'solo') money = fin ? Math.round((250 + (pb ? 400 : 0)) * tk) : 0;
     else if (this.net) money = fin ? Math.round((pos === 1 ? 1200 : 400) * tk) : 0;
     const xp = Math.round(money / 3 + (fin ? 40 : 10));
+    money = Math.round(money * 0.4 / 10) * 10;   // kouřový obchod je malý – peníze tečou pomaleji než XP
     let ups = [];
     if (this.kind !== 'free') {
       sv.money = (sv.money || 0) + money; ups = this.addXp(xp);

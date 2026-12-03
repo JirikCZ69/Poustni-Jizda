@@ -109,14 +109,14 @@ const DRAG_CUPS = [
   { n: 'Pouštní finále', d: 'Proudové motory a rakety. Čtvrt míle za pár sekund.', lvl: 16, kind: 'ko', cnt: 3, tier: 1, prize: 60000, rounds: [8, 9, 10] },
 ];
 const DRAG_CHALL = [
-  { id: 'wins', n: 'Vyhraj závody', g: [5, 30, 120], r: [500, 2500, 8000] },
-  { id: 'react', n: 'Reakce pod 0,100 s', g: [3, 20, 60], r: [500, 2000, 6000] },
-  { id: 'shift', n: 'Perfektní ruční řazení', g: [15, 100, 400], r: [400, 1800, 6000] },
-  { id: 'trap', n: 'Rychlost v cíli', g: [200, 320, 450], r: [600, 3000, 10000], f: (v) => Math.floor(v) + ' km/h' },
-  { id: 'sub10', n: 'Jízdy pod 10 sekund', g: [1, 10, 40], r: [800, 3000, 9000] },
-  { id: 'beaten', n: 'Poraž soupeře z žebříčku', g: [3, 7, 11], r: [800, 3000, 10000] },
-  { id: 'races', n: 'Odjeď závody', g: [10, 60, 250], r: [300, 1500, 5000] },
-  { id: 'cups', n: 'Vyhraj turnaj', g: [1, 3, 5], r: [2000, 6000, 15000] },
+  { id: 'wins', n: 'Vyhraj závody', g: [5, 30, 120], r: [750, 3800, 12000] },
+  { id: 'react', n: 'Reakce pod 0,100 s', g: [3, 20, 60], r: [750, 3000, 9000] },
+  { id: 'shift', n: 'Perfektní ruční řazení', g: [15, 100, 400], r: [600, 2700, 9000] },
+  { id: 'trap', n: 'Rychlost v cíli', g: [200, 320, 450], r: [900, 4500, 15000], f: (v) => Math.floor(v) + ' km/h' },
+  { id: 'sub10', n: 'Jízdy pod 10 sekund', g: [1, 10, 40], r: [1200, 4500, 13500] },
+  { id: 'beaten', n: 'Poraž soupeře z žebříčku', g: [3, 7, 11], r: [1200, 4500, 15000] },
+  { id: 'races', n: 'Odjeď závody', g: [10, 60, 250], r: [450, 2200, 7500] },
+  { id: 'cups', n: 'Vyhraj turnaj', g: [1, 3, 5], r: [3000, 9000, 22500] },
 ];
 const DRAG_PROG = { id: 'drag', cur: 'Kč', chall: DRAG_CHALL, cups: DRAG_CUPS,
   roundName: (q, i, cup) => ['Čtvrtfinále', 'Semifinále', 'Finále'][i], roundShort: (q, i) => ['Čtvrtfinále', 'Semifinále', 'Finále'][i],
@@ -410,7 +410,8 @@ const Drag = {
     $('garage').classList.toggle('sb', !!sb);
     $('gSb').innerHTML = sb ? Ic('wrench') + ' KARIÉRA' : Ic('flask') + ' SANDBOX';
     if (sb && this.tab !== 'crazy' && this.tab !== 'look' && !DRAG_CATS.some(c => c.id === this.tab)) this.tab = 'crazy';
-    if (sb && (this.tab === 'cup' || this.tab === 'ch')) this.tab = 'crazy';
+    if (this.tab === 'cup' || this.tab === 'ch') this.tab = sb ? 'crazy' : 'engine';
+    if (!this.rt || (sb && this.rt !== 'rivals')) this.rt = 'rivals';
     if (!sb && this.tab === 'crazy') this.tab = 'engine';
     if (sb) $('gProfile').innerHTML = `<div class="gLvl">${Ic('flask')}</div><div><b>SANDBOX</b> · všechno odemčené a zadarmo<div style="font-size:13px;opacity:.85;margin-top:3px">Závody tu nedávají peníze ani XP – jen sranda. Hraj s kámošema přes ${Ic('users')}.</div></div>`;
     else $('gProfile').innerHTML = `<div class="gLvl">${sv.lvl}</div><div><b>${esc(Game.nick())}</b> · level ${sv.lvl}<div class="gXp"><i style="width:${Math.min(100, sv.xp / need * 100)}%"></i></div><span>${sv.xp} / ${need} XP · výher ${sv.wins} z ${sv.races}</span></div>`;
@@ -430,10 +431,14 @@ const Drag = {
     h += `<div class="gEst">Odhad na čtvrt míle: <b>${est.et.toFixed(2)} s</b> · ${Math.round(est.trap)} km/h<br><span>ideální start při ${Math.round(est.lr * 100)} % otáček</span></div>`;
     h += `<label class="gAuto"><input type="checkbox" id="gAutoCb" ${P.auto ? 'checked' : ''}> Automatické řazení (pomalejší řazení, jednodušší)</label>`;
     $('gStats').innerHTML = h;
-    $('gTabs').innerHTML = (sb ? `<button class="gTab crazy${this.tab === 'crazy' ? ' on' : ''}" data-gtab="crazy">${Ic('flask')} Šílenosti</button>` : '') + (sb ? '' : `<button class="gTab${this.tab === 'cup' ? ' on' : ''}" data-gtab="cup">${Ic('trophy')} Turnaje${ModeProg.P(sv).cup ? ' <b class="dmNew">●</b>' : ''}</button><button class="gTab${this.tab === 'ch' ? ' on' : ''}" data-gtab="ch">${Ic('star')} Výzvy${ModeProg.ready(sv, DRAG_PROG) ? ` <b class="dmNew">${ModeProg.ready(sv, DRAG_PROG)}</b>` : ''}</button>`) + DRAG_CATS.map(c => `<button class="gTab${this.tab === c.id ? ' on' : ''}" data-gtab="${c.id}">${c.name}</button>`).join('') + `<button class="gTab${this.tab === 'look' ? ' on' : ''}" data-gtab="look">Vzhled</button>`;
-    let l = '';
-    if (this.tab === 'cup' || this.tab === 'ch') l += ModeProg.panel(sv, DRAG_PROG, this.tab, 'gmp');
-    else if (this.tab === 'crazy') {
+    $('gTabs').innerHTML = (sb ? `<button class="gTab crazy${this.tab === 'crazy' ? ' on' : ''}" data-gtab="crazy">${Ic('flask')} Šílenosti</button>` : '') + DRAG_CATS.map(c => `<button class="gTab${this.tab === c.id ? ' on' : ''}" data-gtab="${c.id}">${c.name}</button>`).join('') + `<button class="gTab${this.tab === 'look' ? ' on' : ''}" data-gtab="look">Vzhled</button>`;
+    // pravý panel: soupeři / turnaje / výzvy
+    const rdy = ModeProg.ready(sv, DRAG_PROG);
+    $('gTabs2').innerHTML = [['rivals', Ic('flag') + ' Soupeři']].concat(sb ? [] : [['cup', Ic('trophy') + ' Turnaje' + (ModeProg.P(sv).cup ? ' <b class="dmNew">●</b>' : '')], ['ch', Ic('star') + ' Výzvy' + (rdy ? ` <b class="dmNew">${rdy}</b>` : '')]])
+      .map(([id, n]) => `<button class="gTab${this.rt === id ? ' on' : ''}" data-grt="${id}">${n}</button>`).join('');
+    $('gList2').innerHTML = this.rt === 'rivals' ? this.rivalsHtml(false) : ModeProg.panel(sv, DRAG_PROG, this.rt, 'gmp');
+    let l = '<h3>' + Ic('wrench') + ' Upgrady</h3>';
+    if (this.tab === 'crazy') {
       const m = P.mul;
       l += '<h3>Rychlé předvolby</h3><div class="sbPre">' + SB_PRESETS.map(([n], i) => `<button data-sbpre="${i}">${n}</button>`).join('') + '</div><h3>Posuvníky</h3>';
       for (const [k, n, u, mn, mx, stp] of SB_SLIDERS) {
@@ -479,7 +484,9 @@ const Drag = {
       const [a, v] = d.gmp.split(':'), m = ModeProg.click(sv, DRAG_PROG, a, v);
       if (m === 'start') { this.store(); return this.startCup(); }
       this.store();
-    } else if (d.gtab) this.tab = d.gtab;
+    } else if (d.grt) this.rt = d.grt;
+    else if (d.rival !== undefined && d.rival !== 'close') { this.store(); return this.startAI(+d.rival); }
+    else if (d.gtab) this.tab = d.gtab;
     else if (d.sbpre !== undefined) { this.sbv.mul = Object.assign({}, SB_DEF, SB_PRESETS[+d.sbpre][1]); Sfx.install(); this.store(); this.refreshCar(); }
     else if (this.sb && d.geq !== undefined) { P.eq[this.tab] = +d.geq; Sfx.install(); this.store(); this.refreshCar(); }
     else if (this.sb && d.gcosm) { const k = d.gcosm, slot = COSM[k].slot; P.cosm[slot] = P.cosm[slot] === k ? null : k; Sfx.install(); this.store(); this.refreshCar(); }
@@ -496,15 +503,17 @@ const Drag = {
     this.renderGarage();
   },
   openRivals() {
+    $('rivalsBox').innerHTML = '<h2>Soupeři</h2>' + this.rivalsHtml(true) + '<button class="close" data-rival="close">Zavřít</button>'; $('rivals').style.display = 'flex';
+  },
+  rivalsHtml(full) {
     const sv = this.sv;
-    let h = '<h2>Soupeři</h2><div style="opacity:.8;font-size:14px;margin-bottom:8px">Poraž soupeře a odemkneš dalšího. Vítěz bere peníze a XP, poražený jen drobné.</div>';
+    let h = '<div style="opacity:.8;font-size:13px;margin-bottom:8px">Poraž soupeře a odemkneš dalšího. Vítěz bere peníze a XP, poražený jen drobné.</div>';
     h += RIVALS.map((r, i) => {
       const open = this.sb || i <= sv.beaten, beat = !this.sb && i < sv.beaten;
       if (!r._est) r._est = this.estimate(this.stats(this.rivalBuild(r)));
       return `<div class="gItem${open ? '' : ' lock'}"><div><b>${i + 1}. ${r.n}</b>${beat ? ' <span class="gOk">' + Ic('check') + ' poražen</span>' : ''}<span>${r.car}</span><i>odhad ${r._est.et.toFixed(2)} s${this.sb ? '' : ` · výhra ${Math.round(r.money * (beat ? 0.6 : 1)).toLocaleString('cs-CZ')} Kč + ${Math.round(r.xp * (beat ? 0.6 : 1))} XP`}</i></div>${open ? `<button data-rival="${i}">Vyzvat</button>` : '<span class="gLock">' + Ic('lock') + '</span>'}</div>`;
     }).join('');
-    h += `<div style="margin-top:8px;opacity:.85">Tvůj odhad: <b>${this.gEst.et.toFixed(2)} s</b></div><button class="close" data-rival="close">Zavřít</button>`;
-    $('rivalsBox').innerHTML = h; $('rivals').style.display = 'flex';
+    return h + `<div style="margin-top:8px;opacity:.85">Tvůj odhad: <b>${this.gEst.et.toFixed(2)} s</b></div>`;
   },
   bindUI() {
     $('garage').addEventListener('click', (e) => {
