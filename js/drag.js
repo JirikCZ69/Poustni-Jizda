@@ -418,7 +418,8 @@ const Drag = {
     $('gMoney').innerHTML = sb ? Ic('coins') + ' <b>∞ Kč</b>' : `${Ic('coins')} <b>${sv.money.toLocaleString('cs-CZ')} Kč</b>`;
     const pw = st.hp * st.indMul / st.mass * 1000;
     const bar = (v, max) => `<span class="gBar"><i style="width:${U.clamp(v / max, 0, 1) * 100}%"></i></span>`;
-    let h = '<h3>Tvoje drag auto</h3>';
+    const rt = sb ? null : ModeProg.rating(DRAG_CATS, sv.eq, { engine: 3, ind: 2, gb: 1, tires: 1.5, nitro: 1, weight: 1.5, jet: 0.5, rocket: 0.5, wbar: 0.3, lc: 0.5, chute: 0 }, null, sv.own);
+    let h = (rt ? ModeProg.rateHtml(rt, ModeProg.nextUnlock(DRAG_CATS, sv.lvl)) : '') + '<div class="gCarSt">';
     h += `<div class="gRow">Výkon ${bar(st.hp * st.indMul, 4000)} <b>${Math.round(st.hp * st.indMul)} k</b></div>`;
     if (sb && st.g !== 9.81) h += `<div class="gRow">Gravitace <b>${(st.g / 9.81).toFixed(2)} g</b></div>`;
     h += `<div class="gRow">Hmotnost ${bar(1700 - st.mass, 1100)} <b>${Math.round(st.mass)} kg</b></div>`;
@@ -428,7 +429,8 @@ const Drag = {
     if (st.nitroHP) h += `<div class="gRow">Nitro <b>+${st.nitroHP} k / ${st.nitroDur} s</b></div>`;
     if (st.jetN) h += `<div class="gRow">Proudový tah <b>${(st.jetN / 1000).toFixed(1)} kN</b></div>`;
     if (st.rocketN) h += `<div class="gRow">Raketa <b>${(st.rocketN / 1000).toFixed(0)} kN / ${st.rocketDur} s</b></div>`;
-    h += `<div class="gEst">Odhad na čtvrt míle: <b>${est.et.toFixed(2)} s</b> · ${Math.round(est.trap)} km/h<br><span>ideální start při ${Math.round(est.lr * 100)} % otáček</span></div>`;
+    $('gCar').innerHTML = h + '</div>';
+    h = `<div class="gEst">Odhad na čtvrt míle: <b>${est.et.toFixed(2)} s</b> · ${Math.round(est.trap)} km/h<br><span>ideální start při ${Math.round(est.lr * 100)} % otáček</span></div>`;
     h += `<label class="gAuto"><input type="checkbox" id="gAutoCb" ${P.auto ? 'checked' : ''}> Automatické řazení (pomalejší řazení, jednodušší)</label>`;
     $('gStats').innerHTML = h;
     $('gTabs').innerHTML = (sb ? `<button class="gTab crazy${this.tab === 'crazy' ? ' on' : ''}" data-gtab="crazy">${Ic('flask')} Šílenosti</button>` : '') + DRAG_CATS.map(c => `<button class="gTab${this.tab === c.id ? ' on' : ''}" data-gtab="${c.id}">${c.name}</button>`).join('') + `<button class="gTab${this.tab === 'look' ? ' on' : ''}" data-gtab="look">Vzhled</button>`;

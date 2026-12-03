@@ -15,6 +15,31 @@ const ModeProg = {
   chState(sv, ch) { const p = this.P(sv), v = p.st[ch.id] || 0, t = p.ch[ch.id] || 0; return { v, t, goal: ch.g[Math.min(t, ch.g.length - 1)], done: t >= ch.g.length, ready: t < ch.g.length && v >= ch.g[t] }; },
   ready(sv, D) { return D.chall.filter(ch => this.chState(sv, ch).ready).length; },
   fmt(n) { return Math.round(n).toLocaleString('cs-CZ'); },
+  // hodnocení auta 100–999 (jako v driftu a derby): pozice namontovaného dílu v kategorii podle levelu a ceny, váhy W, volitelně val(cat, item) → 0…1
+  rating(cats, eq, W, val, own) {
+    let a = 0, w = 0, nP = 0, nO = 0;
+    for (const c of cats) {
+      const k = W[c.id] === undefined ? 1 : W[c.id], it = c.items[eq[c.id]] || c.items[0];
+      nP += c.items.length; nO += own && own[c.id] ? own[c.id].length : 0;
+      if (!k) continue;
+      let f = val ? val(c, it) : undefined;
+      if (f === undefined) { const ord = c.items.slice().sort((x, y) => (x.lvl || 0) - (y.lvl || 0) || (x.price || 0) - (y.price || 0)), pos = Math.max(0, ord.indexOf(it)); f = ord.length > 1 ? pos / (ord.length - 1) : 1; }
+      a += k * U.clamp(f, 0, 1); w += k;
+    }
+    const v = Math.round(100 + 899 * a / Math.max(1e-6, w));
+    return { v, cls: v >= 900 ? 'S+' : v >= 750 ? 'S' : v >= 600 ? 'A' : v >= 450 ? 'B' : v >= 300 ? 'C' : 'D', nP, nO };
+  },
+  // dlaždice s hodnocením; nu = { lvl, n } nejbližší odemčený díl
+  rateHtml(rt, nu) {
+    const bar = `<span class="gBar"><i style="width:${(rt.v - 100) / 8.99}%"></i></span>`;
+    return `<div class="dmRate"><span class="dmCls c${rt.cls.replace('+', 'p')}">${rt.cls}</span><div><b>Hodnocení auta ${rt.v}</b> <span>/ 999</span>${bar}<span>díly ${rt.nO} / ${rt.nP}${nu ? ` · ${Ic('unlock')} lvl ${nu.lvl}: ${String(nu.n).replace(/[<>&]/g, '')}${nu.more ? ` a ${nu.more} další` : ''}` : ' · všechno odemčeno'}</span></div></div>`;
+  },
+  // nejbližší díly, které se odemknou dalším levelem
+  nextUnlock(cats, lvl) {
+    let lv = Infinity, list = [];
+    for (const c of cats) for (const it of c.items) if ((it.lvl || 0) > lvl) { if (it.lvl < lv) { lv = it.lvl; list = [it.n]; } else if (it.lvl === lv) list.push(it.n); }
+    return list.length ? { lvl: lv, n: list[0], more: list.length - 1 } : null;
+  },
   esc(t) { return String(t).replace(/[<>&"]/g, ''); },
   // stálí soupeři šampionátu: ze seedu (stejní ve všech kolech), k = síla 0–1
   rivals(seed, n, tier, opts) {
