@@ -124,12 +124,12 @@ Object.assign(Dealer, {
   renderSkins() {
     const s = this.sv(), w = this.wallets(), cur = this.skinSel();
     s.skins = s.skins || ['none'];
-    let l = '<h3>🎨 Polepy (na každé auto, ve všech módech)</h3>';
+    let l = '<h3>' + Ic('palette') + ' Polepy (na každé auto, ve všech módech)</h3>';
     for (const k of SKINS) {
       const own = s.skins.includes(k.id), on = cur === k.id, open = this.skinOpen(k), view = this.prevSkin === k.id;
-      const reqs = (k.req || []).map(([r, v]) => { const Q = DEALER_REQ[r], hv = Q.have(), ok = hv >= v; return `<i style="color:${ok ? '#8fd36b' : '#ffb08a'}">${ok ? '✔' : '✘'} ${Q.n(v)}${ok ? '' : ` (máš ${Q.fmt(hv)})`}</i>`; }).join('');
-      const btn = on ? '<span class="gOk">✔ nasazeno</span>' : own ? `<button data-ksel="${k.id}">Nasadit</button>`
-        : !open ? '<span class="gLock">🔒 zamčeno</span>' : `<button data-kbuy="${k.id}" ${w.rally + w.drag < k.price ? 'disabled' : ''}>Koupit ${k.price.toLocaleString('cs-CZ')} Kč</button>`;
+      const reqs = (k.req || []).map(([r, v]) => { const Q = DEALER_REQ[r], hv = Q.have(), ok = hv >= v; return `<i style="color:${ok ? '#8fd36b' : '#ffb08a'}">${ok ? Ic('check') : Ic('x')} ${Q.n(v)}${ok ? '' : ` (máš ${Q.fmt(hv)})`}</i>`; }).join('');
+      const btn = on ? '<span class="gOk">' + Ic('check') + ' nasazeno</span>' : own ? `<button data-ksel="${k.id}">Nasadit</button>`
+        : !open ? '<span class="gLock">' + Ic('lock') + ' zamčeno</span>' : `<button data-kbuy="${k.id}" ${w.rally + w.drag < k.price ? 'disabled' : ''}>Koupit ${k.price.toLocaleString('cs-CZ')} Kč</button>`;
       l += `<div class="gItem dlCar${on ? ' eq' : ''}${!open && !own ? ' lock' : ''}${view ? ' view' : ''}" data-kview="${k.id}"><div><b>${k.n}</b><span>${k.d}</span>${own ? '' : reqs}</div>${btn}</div>`;
     }
     return l;

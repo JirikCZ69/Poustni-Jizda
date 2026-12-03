@@ -95,7 +95,7 @@ const Net = {
     c.on('open', () => {
       if (this.conn !== c) { try { c.close(); } catch (e) { /* nic */ } return; }
       clearTimeout(this._joinT); clearTimeout(this._relayT);
-      if (this._rcOn) { this._rcOn = false; this._rcN = 0; Game.msg('✅ Spojení s hostitelem obnoveno', 'good'); }
+      if (this._rcOn) { this._rcOn = false; this._rcN = 0; Game.msg(Ic('checkCircle') + ' Spojení s hostitelem obnoveno', 'good'); }
       this.send({ t: 'hi', nick: Game.nick() }); this.ui('Připojeno' + (c.relay ? ' (přes server)' : '') + '! Čeká se, až hostitel spustí hru…', 'good');
     });
     c.on('data', (d) => { if (this.conn !== c) return; d = this.clean(d); if (d) this.onData(d); });
@@ -118,7 +118,7 @@ const Net = {
     this._rcN = (this._rcN || 0) + 1;
     // hostitel opravdu zmizel (zavřel hru) → po ~3 minutách pokusů to vzdát
     if (this._rcN > 45) { this._rcOn = false; this._rcN = 0; this.code = code; this.lost(); return; }
-    if (!this._rcOn) { const t = '📡 Spojení s hostitelem spadlo – připojuju znovu…'; if (Game.playing || this.inRace) Game.msg(t, 'warn'); }
+    if (!this._rcOn) { const t = Ic('antenna') + ' Spojení s hostitelem spadlo – připojuju znovu…'; if (Game.playing || this.inRace) Game.msg(t, 'warn'); }
     this._rcOn = true;
     clearTimeout(this._rcT); this._rcT = setTimeout(() => { if (this._rcOn) this.join(code); }, Math.min(1000 * this._rcN, 4000));
   },
@@ -222,7 +222,7 @@ const Net = {
     let lib = true; try { await this.loadLib(); } catch (e) { lib = false; if (!this.canRelay()) return this.ui(e.message, 'bad'); }
     const ice = lib ? await this.ice() : null;
     this.reset(); this.isHost = false; this.code = code;
-    this.ui(this._rcOn ? '📡 Spojení spadlo – připojuju znovu…' : 'Připojuju se…', this._rcOn ? 'warn' : '');
+    this.ui(this._rcOn ? Ic('antenna') + ' Spojení spadlo – připojuju znovu…' : 'Připojuju se…', this._rcOn ? 'warn' : '');
     clearTimeout(this._joinT); clearTimeout(this._relayT);
     const sess = this._sess = {};
     // přímé spojení nejde do 6 s (nebo PeerJS hlásí chybu) → přes náš server
@@ -311,7 +311,7 @@ const Net = {
       case 'hi': if (this.isHost && p) { p.nick = String(d.nick || p.nick).replace(/[<>&"]/g, '').slice(0, 16) || p.nick; this.lobbyBroadcast(); } break;
       case 'welcome': this.slot = d.slot; this.code = d.code; this._inRoom = true; break;
       case 'bye': this._inRoom = false; break;   // hostitel roomku zavřel schválně → nečekat na návrat
-      case 'full': if (this._rcOn) { this._rcN = Math.max(0, (this._rcN || 0) - 1); this.ui('📡 Hostitel zrovna hraje – připojím tě hned, jak to půjde…', 'warn'); break; }
+      case 'full': if (this._rcOn) { this._rcN = Math.max(0, (this._rcN || 0) - 1); this.ui(Ic('antenna') + ' Hostitel zrovna hraje – připojím tě hned, jak to půjde…', 'warn'); break; }
         this.ui(d.inRace ? 'Lobby právě hraje, zkus to po závodě' : `Lobby je plné (max ${MAX_PLAYERS} hráči)`, 'bad'); break;
       case 'lobby': {
         const keep = this.players; this.players = {};
@@ -342,7 +342,7 @@ const Net = {
       case 'cdown': case 'crevused': case 'crevive': case 'cheal': case 'cgive': case 'cfix': case 'cride': Odysea.onNet(d); break;
       case 'xdisc': case 'xlev': case 'xopen': case 'xping': case 'xradio': if (typeof Explore !== 'undefined' && Game.playing) Explore.onNet(d); break;
       case 'wx': if (d.from === 0 && Game.playing && typeof Weather !== 'undefined') Weather.onNet(d); break;
-      case 'cdead': if (p) Game.msg(`☠ ${p.nick} to nezvládl (${String(d.reason || '').slice(0, 60)})`, 'bad'); break;
+      case 'cdead': if (p) Game.msg(`${Ic('skull')} ${p.nick} to nezvládl (${String(d.reason || '').slice(0, 60)})`, 'bad'); break;
       case 'dead': if (p && !this.raceOver) { p.dead = true; Game.msg(`${p.nick} umřel (${d.reason}) – minuta penalizace, jeď!`, 'good'); } break;
       case 'win': if (!this.raceOver) Game.raceEnd(d.from, `${this.nickOf(d.from)} dojel do cíle (${RACE_KM} km) jako první.`); break;
       case 'ds': case 'dcar': case 'dfin': Drag.onNet(d); break;
@@ -392,7 +392,7 @@ const Net = {
     g.clearRect(0, 0, 256, 64);
     g.fillStyle = 'rgba(20,10,5,.75)'; g.fillRect(8, 8, 240, 48);
     g.fillStyle = SLOT_COL[pl.slot]; g.font = 'bold 24px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(`${pl.rk ? '🏅' + pl.rk + ' ' : ''}${pl.nick} · ${(pl.km || 0).toFixed(2)} km`, 128, 33);
+    g.fillText(`${pl.rk ? '#' + pl.rk + ' ' : ''}${pl.nick} · ${(pl.km || 0).toFixed(2)} km`, 128, 33);
     r.tagTex.needsUpdate = true;
   },
   update(dt) {

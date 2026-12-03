@@ -178,7 +178,7 @@ const GarageDecor = {
     cyl(0.4, 0.62, 0.55, dark, 0, 0.52, 0, rk, 18);
     for (let i = 0; i < 4; i++) box(0.05, 1.2, 0.7, red, Math.cos(i * 1.57) * 0.75, 1.3, Math.sin(i * 1.57) * 0.75, rk, 0, -i * 1.57);
     for (const s of [-1, 1]) box(0.1, 3.5, 0.1, steel, s * 0.75, 1.9, -0.55, rk);
-    const warn = canvasMat(256, 96, (g, w, h) => { g.fillStyle = '#e8b81a'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = 'bold 30px Arial'; g.textAlign = 'center'; g.fillText('⚠ NEZAPALOVAT', w / 2, 40); g.font = '20px Arial'; g.fillText('V GARÁŽI', w / 2, 72); });
+    const warn = canvasMat(256, 96, (g, w, h) => { g.fillStyle = '#e8b81a'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = 'bold 30px Arial'; g.textAlign = 'center'; g.fillText('NEZAPALOVAT', w / 2, 40); g.font = '20px Arial'; g.fillText('V GARÁŽI', w / 2, 72); });
     plane(1.3, 0.5, warn, 0, 1.0, 0.95, 0, rk);
     // stojan s nitro lahvemi
     const nitro = grp(0, 0, 0); nitro.position.set(-8.5, 0, 0.5); right.add(nitro);
@@ -234,7 +234,7 @@ const GarageDecor = {
     const tvm = (ctx || this.ctx || {}).tv; if (!tvm) return;
     const cv = tvm.userData.cv, g = cv.getContext('2d'), w = cv.width, h = cv.height;
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0e1a2a'); gr.addColorStop(1, '#04080e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ffb347'; g.font = 'bold 34px Arial'; g.fillText('📺 DRAG TV', 22, 48);
+    g.fillStyle = '#ffb347'; g.font = 'bold 34px Arial'; Ic.draw(g, 'tv', 22, 22, 34, '#ffb347', 2.4); g.fillText('DRAG TV', 66, 48);
     g.font = 'bold 30px Arial';
     lines.forEach((l, i) => { g.fillStyle = i === 0 ? '#7ad0ff' : '#e8f2ff'; g.fillText(l, 22, 100 + i * 46); });
     g.fillStyle = 'rgba(255,255,255,.04)'; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 2);

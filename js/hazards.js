@@ -368,7 +368,7 @@ const Hazards = {
     if (hit > 2) car.hitBy(nx, nz, hit); else car.shake = Math.min(1, car.shake + 0.4);
     Sfx.crash(Math.min(1, Math.max(rel, into) / 15));
     const ram = into > 6 ? (into - 6) * 1.1 * (plow && front ? 2 : 1) : 0;
-    if (ram > 0) Game.msg(`💥 Beranění! −${Math.round(ram)} zdraví banditům${plow && front ? ' (radlice)' : ''}`, 'good');
+    if (ram > 0) Game.msg(`${Ic('burst')} Beranění! −${Math.round(ram)} zdraví banditům${plow && front ? ' (radlice)' : ''}`, 'good');
     return ram;
   },
   clearCreatures() {

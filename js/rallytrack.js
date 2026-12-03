@@ -831,7 +831,7 @@ const RallyTrack = {
     };
     gate(8, 'START · ' + st.name.toUpperCase(), '#1a1410', '#ffb347');
     tr.splits.forEach((s, i) => gate(s, `MEZIČAS ${i + 1}`, '#20304a', '#9ad0ff'));
-    gate(tr.len - 12, '🏁 CÍL', '#f2f2f2', '#111111');
+    gate(tr.len - 12, 'CÍL', '#f2f2f2', '#111111');
     return { minY };
   },
 };

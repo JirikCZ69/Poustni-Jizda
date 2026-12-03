@@ -437,24 +437,24 @@ const Avatar = {
   render() {
     const l = this.clean(this.look()), r = typeof Career === 'undefined' ? 1 : Career.rank();
     const hex = (c) => '#' + c.toString(16).padStart(6, '0');
-    const sw = (key, arr) => arr.map(([n, c, need], i) => { const ok = r >= (need || 1); return `<button class="avSw${l[key] === i ? ' on' : ''}" data-av="${key}:${i}" title="${n}${ok ? '' : ' – od hodnosti ' + need}" style="background:${hex(c)}" ${ok ? '' : 'disabled'}>${ok ? '' : '🔒'}</button>`; }).join('');
-    const opts = (key, tbl) => Object.entries(tbl).map(([id, [n, need]]) => { const ok = r >= need; return `<button class="avOpt${l[key] === id ? ' on' : ''}" data-av="${key}:${id}" ${ok ? '' : 'disabled'} title="${ok ? n : 'Odemkneš na hodnosti ' + need}">${ok ? '' : '🔒 '}${n}${ok ? '' : ` <i>${need}</i>`}</button>`; }).join('');
+    const sw = (key, arr) => arr.map(([n, c, need], i) => { const ok = r >= (need || 1); return `<button class="avSw${l[key] === i ? ' on' : ''}" data-av="${key}:${i}" title="${n}${ok ? '' : ' – od hodnosti ' + need}" style="background:${hex(c)}" ${ok ? '' : 'disabled'}>${ok ? '' : Ic('lock')}</button>`; }).join('');
+    const opts = (key, tbl) => Object.entries(tbl).map(([id, [n, need]]) => { const ok = r >= need; return `<button class="avOpt${l[key] === id ? ' on' : ''}" data-av="${key}:${id}" ${ok ? '' : 'disabled'} title="${ok ? n : 'Odemkneš na hodnosti ' + need}">${ok ? '' : Ic('lock') + ' '}${n}${ok ? '' : ` <i>${need}</i>`}</button>`; }).join('');
     const sec = (ic, t, inner) => `<div class="avSec"><b>${ic} ${t}</b>${inner}</div>`;
-    $('avatarUi').innerHTML = `<h3>🧍 Postava <span style="font-weight:normal;font-size:13px;opacity:.7">– takhle tě vidí kámoši v koopu</span></h3>
+    $('avatarUi').innerHTML = `<h3>${Ic('body')} Postava <span style="font-weight:normal;font-size:13px;opacity:.7">– takhle tě vidí kámoši v koopu</span></h3>
       <div class="avWrap">
         <div class="avPrev"><canvas id="avCv" width="760" height="980"></canvas>
-          <div class="avTools"><button class="avOpt${this.zoomT ? '' : ' on'}" data-av="z:0">🧍 Celá</button><button class="avOpt${this.zoomT ? ' on' : ''}" data-av="z:1">👤 Hlava</button><button class="avOpt" data-av="rnd">🎲 Náhodně</button></div>
+          <div class="avTools"><button class="avOpt${this.zoomT ? '' : ' on'}" data-av="z:0">${Ic('body')} Celá</button><button class="avOpt${this.zoomT ? ' on' : ''}" data-av="z:1">${Ic('user')} Hlava</button><button class="avOpt" data-av="rnd">${Ic('dice')} Náhodně</button></div>
           <div style="font-size:12px;opacity:.6">táhni = otočit · kolečko = přiblížit</div></div>
         <div class="avOpts">
-          ${sec('🎨', 'Pleť', `<div class="avRow">${sw('skin', AV_SKIN)}</div>`)}
-          ${sec('💇', 'Vlasy', `<div class="avRow">${opts('hair', AV_HAIR)}</div><div class="avRow">${sw('hairCol', AV_HAIRC)}</div>`)}
-          ${sec('🧔', 'Vousy', `<div class="avRow">${opts('beard', AV_BEARD)}</div>`)}
-          ${sec('👕', 'Nahoře', `<div class="avRow">${opts('top', AV_TOP)}</div><div class="avRow">${sw('shirt', AV_COL)}</div>`)}
-          ${sec('👖', 'Kalhoty', `<div class="avRow">${sw('pants', AV_COL)}</div>`)}
-          ${sec('🤠', 'Na hlavu', `<div class="avRow">${opts('hat', AV_HAT)}</div><div class="avRow">${sw('hatCol', AV_COL)}</div><div class="avHint">barva platí i pro šátek, plášť a pásek brýlí</div>`)}
-          ${sec('🕶', 'Obličej', `<div class="avRow">${opts('face', AV_FACE)}</div>`)}
-          ${sec('🎒', 'Na záda', `<div class="avRow">${opts('back', AV_BACK)}</div>`)}
-          <div class="avHint" style="grid-column:1/-1">🔒 Zamčené kousky odemkneš vyšší hodností v 🏅 Kariéře (najdeš ji v Pouštní odysei) (teď máš ${r}).</div>
+          ${sec(Ic('palette'), 'Pleť', `<div class="avRow">${sw('skin', AV_SKIN)}</div>`)}
+          ${sec(Ic('scissors'), 'Vlasy', `<div class="avRow">${opts('hair', AV_HAIR)}</div><div class="avRow">${sw('hairCol', AV_HAIRC)}</div>`)}
+          ${sec(Ic('face'), 'Vousy', `<div class="avRow">${opts('beard', AV_BEARD)}</div>`)}
+          ${sec(Ic('shirt'), 'Nahoře', `<div class="avRow">${opts('top', AV_TOP)}</div><div class="avRow">${sw('shirt', AV_COL)}</div>`)}
+          ${sec(Ic('pants'), 'Kalhoty', `<div class="avRow">${sw('pants', AV_COL)}</div>`)}
+          ${sec(Ic('hat'), 'Na hlavu', `<div class="avRow">${opts('hat', AV_HAT)}</div><div class="avRow">${sw('hatCol', AV_COL)}</div><div class="avHint">barva platí i pro šátek, plášť a pásek brýlí</div>`)}
+          ${sec(Ic('glasses'), 'Obličej', `<div class="avRow">${opts('face', AV_FACE)}</div>`)}
+          ${sec(Ic('backpack'), 'Na záda', `<div class="avRow">${opts('back', AV_BACK)}</div>`)}
+          <div class="avHint" style="grid-column:1/-1">${Ic('lock')} Zamčené kousky odemkneš vyšší hodností v ${Ic('medal')} Kariéře (najdeš ji v Pouštní odysei) (teď máš ${r}).</div>
         </div></div>`;
     $('avatarUi').onclick = (e) => {
       const b = e.target.closest('[data-av]'); if (!b || b.disabled) return;

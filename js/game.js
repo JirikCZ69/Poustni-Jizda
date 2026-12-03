@@ -107,7 +107,7 @@ const Game = {
     Account.init(); Avatar.applyHands();
     $('boardBtn').onclick = () => Account.openBoard();
     $('fsBtn').onclick = () => this.toggleFs();
-    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { $('fsBtn').textContent = this.isFs() ? '🗗' : '⛶'; });
+    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { $('fsBtn').innerHTML = this.isFs() ? Ic('minimize') : Ic('maximize'); });
     // multiplayer menu
     Net.ui = (t, cls) => { this._lbStatus = t ? `<span class="${cls || ''}">${t}</span>` : ''; this.renderLobby(); };
     Net.onLobby = () => this.renderLobby();
@@ -121,7 +121,7 @@ const Game = {
     $('lobbyBox').addEventListener('input', (e) => { if (e.target.id === 'lbCode') this._lbCode = e.target.value; });
     $('lobbyBox').addEventListener('keydown', (e) => { if (e.target.id === 'lbCode' && e.key === 'Enter') Net.join(this._lbCode); });
     // rádio: ovládání v menu a v garáži
-    Radio.onChange = () => { this.renderRadioW(); if (this.playing && Radio.ready) { const i = Radio.info(); this.msg(i.on ? `📻 ${i.name} ${i.freq} – ${i.title} (${i.artist})` : '📻 Rádio vypnuto'); } };
+    Radio.onChange = () => { this.renderRadioW(); if (this.playing && Radio.ready) { const i = Radio.info(); this.msg(i.on ? `${Ic('radio')} ${i.name} ${i.freq} – ${i.title} (${i.artist})` : Ic('radio') + ' Rádio vypnuto'); } };
     $('radioW').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; Sfx.init(); if (!Radio.ready) Radio.init(); const a = b.dataset.r; if (a === 'pw') Radio.toggle(); else Radio.next(a === 'nx' ? 1 : -1); });
     $('radioW').addEventListener('input', (e) => { if (e.target.type === 'range') { Settings.s.radio = +e.target.value; Settings.save(); Radio.apply(); } });
     addEventListener('pointerdown', () => { Sfx.init(); if (Sfx.ctx && Sfx.ctx.state === 'suspended') Sfx.ctx.resume(); if (Sfx.ctx && !Radio.ready) Radio.init(); });
@@ -134,7 +134,7 @@ const Game = {
       e.stopPropagation(); const b = $('pauseMenu');
       if (b.dataset.sure) { if (Net.active) Net.leave(); location.reload(); return; }
       b.dataset.sure = 1; b.textContent = 'Opravdu? Jízda skončí'; b.style.background = '#c0392b';
-      setTimeout(() => { delete b.dataset.sure; b.textContent = '🏠 Hlavní menu'; b.style.background = ''; }, 3000);
+      setTimeout(() => { delete b.dataset.sure; b.innerHTML = Ic('home') + ' Hlavní menu'; b.style.background = ''; }, 3000);
     };
     $('pauseSet').onclick = (e) => { e.stopPropagation(); $('pause').style.display = 'none'; Settings.open('game'); };
     $('setBtn').onclick = () => Settings.open('menu');
@@ -145,7 +145,7 @@ const Game = {
     document.addEventListener('pointerlockchange', () => {
       const locked = document.pointerLockElement === cv;
       if (locked) { this.paused = false; this.lockT = performance.now(); $('pause').style.display = 'none'; }
-      else if (this.playing && Player.alive && !this.uiOpen) { this.paused = true; $('pause').style.display = 'flex'; }
+      else if (this.playing && Player.alive && !this.uiOpen && !Explore.mapOn) { this.paused = true; $('pause').style.display = 'flex'; }
     });
     addEventListener('mousemove', (e) => {
       if (document.pointerLockElement !== cv || !this.playing || (!Player.alive && !Player.downed) || this.uiOpen) return;
@@ -160,7 +160,7 @@ const Game = {
       Player.look(dx * k, dy * k);
     });
     addEventListener('mousedown', (e) => {
-      if (!this.playing || this.paused || this.uiOpen || !Player.alive) return;
+      if (!this.playing || this.paused || this.uiOpen || !Player.alive || Explore.mapOn) return;
       if (e.button === 0 && this.inCar && this.radioAim) { this.radioAct(this.radioAim); return; }
       if (e.button === 0) { this.mouseDown = true; this.clickQueued = true; }
       if (e.button === 2) this.aim = true;
@@ -168,7 +168,7 @@ const Game = {
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mouseDown = false; if (e.button === 2) this.aim = false; });
     addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('wheel', (e) => {
-      if (!this.playing || this.uiOpen || this.paused) return;
+      if (!this.playing || this.uiOpen || this.paused || Explore.mapOn) return;
       if (this.inCar && this.radioAim) { Radio.volume(e.deltaY > 0 ? -5 : 5); this.car.radioAnim = 0.4; return; }
       Weapons.cycle(e.deltaY > 0 ? 1 : -1);
     }, { passive: true });
@@ -180,6 +180,8 @@ const Game = {
       const acts = Settings.actionsFor(e.code), has = (a) => acts.includes(a);
       if (this.uiOpen) { if (!e.repeat && (has('interact') || e.code === 'Escape')) this.closePanel(); return; }
       if (e.repeat || !this.playing) return;
+      // otevřená mapa: K / Esc ji zavře, jinak se jen dál jede (WASD), žádné akce
+      if (Explore.mapOn) { if (has('map') || e.code === 'Escape') Explore.closeMap(); return; }
       if (has('settings')) { this.paused = true; Settings.open('game'); return; }
       if (this.paused || !Player.alive) return;
       const car = this.car, inCar = this.inCar;
@@ -268,7 +270,7 @@ const Game = {
     Account.mp(win); Account.run(this.maxS / 1000, false);
     const rows = [{ slot: Net.slot, nick: this.nick(), km: this.maxS / 1000 }].concat(Net.others().map(p => ({ slot: p.slot, nick: p.nick, km: p.km || 0 })));
     rows.sort((a, b) => (b.slot === winSlot) - (a.slot === winSlot) || b.km - a.km);
-    const r = rows.map(q => ({ me: q.slot === Net.slot, col: SLOT_COL[q.slot], cells: [String(q.nick).replace(/[<>&]/g, ''), (q.slot === winSlot ? '🏁 ' : '') + q.km.toFixed(2) + ' km'] }));
+    const r = rows.map(q => ({ me: q.slot === Net.slot, col: SLOT_COL[q.slot], cells: [String(q.nick).replace(/[<>&]/g, ''), (q.slot === winSlot ? Ic('flag') + ' ' : '') + q.km.toFixed(2) + ' km'] }));
     setTimeout(() => this.showResults({ win, title: win ? 'VYHRÁL JSI!' : 'PROHRÁL JSI', text, cols: ['Hráč', 'Dojeto'], rows: r,
       buttons: [{ label: 'Zpět do menu', fn: () => location.reload() }] }), win ? 300 : 1500);
   },
@@ -276,11 +278,11 @@ const Game = {
   showResults(o) {
     const R = $('race');
     R.className = 'overlay ' + (o.win ? 'win' : 'lose');
-    $('raceTitle').textContent = o.title; $('raceText').innerHTML = o.text || '';
+    Ic.set($('raceTitle'), o.title); $('raceText').innerHTML = o.text || '';
     this._resHtml = null; $('raceTable').classList.remove('still'); this.resTable(o);
     $('raceReward').innerHTML = o.reward || '';
     const bx = $('raceBtns'); bx.innerHTML = '';
-    for (const b of o.buttons) { const e = document.createElement('button'); e.className = 'btn' + (b.alt ? ' alt' : ''); e.textContent = b.label; e.onclick = () => { Confetti.stop(); R.style.display = 'none'; b.fn(); }; bx.appendChild(e); }
+    for (const b of o.buttons) { const e = document.createElement('button'); e.className = 'btn' + (b.alt ? ' alt' : ''); Ic.set(e, b.label); e.onclick = () => { Confetti.stop(); R.style.display = 'none'; b.fn(); }; bx.appendChild(e); }
     R.style.display = 'flex';
     if (document.exitPointerLock) document.exitPointerLock();
     Radio.duck(5);
@@ -288,7 +290,7 @@ const Game = {
   },
   // tabulka výsledků (jde překreslit, když dojede další hráč)
   resTable(o) {
-    const medal = ['🥇', '🥈', '🥉', '4.'], T = $('raceTable');
+    const medal = [Ic('medal', '#f5c542'), Ic('medal', '#c9d2dc'), Ic('medal', '#d48a4e'), '4.'], T = $('raceTable');
     const h = `<tr><th></th>${o.cols.map(c => `<th>${c}</th>`).join('')}</tr>` +
       o.rows.map((row, i) => `<tr class="${row.me ? 'me' : ''}" style="animation-delay:${0.25 + i * 0.12}s"><td class="pl">${medal[i] || i + 1 + '.'}</td>${row.cells.map((c, k) => `<td${k === 0 && row.col ? ` style="color:${row.col}"` : ''}>${c}</td>`).join('')}</tr>`).join('');
     if (h === this._resHtml) return; // beze změny – nepřekreslovat (jinak řádky pořád znovu naskakují)
@@ -301,37 +303,37 @@ const Game = {
     if ($('lobby').style.display !== 'flex') return;
     const esc = (t) => String(t).replace(/[<>&"]/g, '');
     const inLobby = Net.connected() || Object.keys(Net.players).length > 0;
-    let h = '<h2>👥 MP – až 4 hráči</h2>';
+    let h = '<h2>' + Ic('users') + ' MP – až 4 hráči</h2>';
     if (!inLobby) h += `<div class="lbJoin"><button class="btn" data-lb="host">Založit lobby</button><span>nebo</span><input id="lbCode" maxlength="4" placeholder="kód" inputmode="numeric" value="${esc(this._lbCode || '')}"><button class="btn alt" data-lb="join">Připojit se</button></div>`;
     h += `<div id="lbStatus">${this._lbStatus || ''}</div>`;
     if (inLobby) {
       const pl = Object.values(Net.players).sort((a, b) => a.slot - b.slot);
-      h += '<div class="lbSlots">' + [0, 1, 2, 3].map(i => { const p = pl[i]; return p ? `<div class="lbSlot" style="border-color:${SLOT_COL[p.slot]}"><b style="color:${SLOT_COL[p.slot]}">${esc(p.nick)}</b>${p.slot === 0 ? ' 👑' : ''}${p.slot === Net.slot ? ' (ty)' : ''}</div>` : '<div class="lbSlot empty">volné místo…</div>'; }).join('') + '</div>';
-      const modes = [['coop', '🤝 Odysea – koop', 'Společná výprava pouští. Třídy se doplňují, kámoše jde oživit, konvoj = víc XP.'], ['desert', '🏜 Pouštní závod', `${RACE_KM} km pouští, každý si poskládá svoje auto. Smrt = minuta penalizace.`], ['drag', '🏁 Drag race', 'Čtvrt míle rovně, každý se svým autem z drag garáže. Vítěz bere nejvíc peněz a XP.'], ['dragsb', '🧪 Drag sandbox', 'Každý si navolí cokoliv – 25× výkon, Měsíc, rakety. Bez odměn, jen kraviny.']];
+      h += '<div class="lbSlots">' + [0, 1, 2, 3].map(i => { const p = pl[i]; return p ? `<div class="lbSlot" style="border-color:${SLOT_COL[p.slot]}"><b style="color:${SLOT_COL[p.slot]}">${esc(p.nick)}</b>${p.slot === 0 ? ' ' + Ic('crown') : ''}${p.slot === Net.slot ? ' (ty)' : ''}</div>` : '<div class="lbSlot empty">volné místo…</div>'; }).join('') + '</div>';
+      const modes = [['coop', Ic('handshake') + ' Odysea – koop', 'Společná výprava pouští. Třídy se doplňují, kámoše jde oživit, konvoj = víc XP.'], ['desert', Ic('desert') + ' Pouštní závod', `${RACE_KM} km pouští, každý si poskládá svoje auto. Smrt = minuta penalizace.`], ['drag', Ic('flag') + ' Drag race', 'Čtvrt míle rovně, každý se svým autem z drag garáže. Vítěz bere nejvíc peněz a XP.'], ['dragsb', Ic('flask') + ' Drag sandbox', 'Každý si navolí cokoliv – 25× výkon, Měsíc, rakety. Bez odměn, jen kraviny.']];
       const rm = String(Net.mode).startsWith('rally'), rf = String(Net.mode).startsWith('rallyf'), rp = String(Net.mode).split(':'), rs = rp[2] === 's', myRs = ((Rally.sv || U.store.get('pj_rally', {})).stage) || 0, ri = rm ? +rp[1] || 0 : myRs;
-      modes.push(['rally:' + ri + (rs ? ':s' : ''), '🗺 Rally (koop)', 'Dvojice = řidič + spolujezdec s tabletem. Spolujezdec hlásí zatáčky, řidič jede podle něj.']);
-      modes.push(['rallyf:' + ri, '🏆 Rally – každý sám', 'Každý řídí svoje auto z rally servisu, hlásí mu AI spolujezdec. Nejrychlejší čas vyhrává.']);
+      modes.push(['rally:' + ri + (rs ? ':s' : ''), Ic('map') + ' Rally (koop)', 'Dvojice = řidič + spolujezdec s tabletem. Spolujezdec hlásí zatáčky, řidič jede podle něj.']);
+      modes.push(['rallyf:' + ri, Ic('trophy') + ' Rally – každý sám', 'Každý řídí svoje auto z rally servisu, hlásí mu AI spolujezdec. Nejrychlejší čas vyhrává.']);
       const am = String(Net.mode).startsWith('air'), ati = am ? U.clamp(+String(Net.mode).split(':')[1] || 0, 0, AIR_TRACKS.length - 1) : ((Air.sv || U.store.get('pj_air', {})).track || 0);
-      modes.push(['air:' + ati, '✈ Letecký závod', 'Každý si vybere letadlo v hangáru. Letmý start, brány a pylony, 2 kola.']);
+      modes.push(['air:' + ati, Ic('plane') + ' Letecký závod', 'Každý si vybere letadlo v hangáru. Letmý start, brány a pylony, 2 kola.']);
       const dm = String(Net.mode).startsWith('drift'), dmi = dm ? U.clamp(+String(Net.mode).split(':')[1] || 0, 0, DRIFT_MAPS.length - 1) : ((Drift.sv || U.store.get('pj_drift', {})).map || 0);
-      modes.push(['drift:' + dmi, '💨 Drift battle', 'Všichni na jedné trati 3 minuty, každý se svým autem z drift garáže. Nejvíc bodů vyhrává, tandem = ×1,5.']);
+      modes.push(['drift:' + dmi, Ic('wind') + ' Drift battle', 'Všichni na jedné trati 3 minuty, každý se svým autem z drift garáže. Nejvíc bodů vyhrává, tandem = ×1,5.']);
       const dis = Net.isHost ? '' : 'disabled';
       h += '<h3>Režim</h3><div class="lbModes">' + modes.map(([id, n, d]) => `<button class="lbMode${Net.mode === id || (rm && id.startsWith(rf ? 'rallyf' : 'rally:')) || (am && id.startsWith('air')) || (dm && id.startsWith('drift')) ? ' on' : ''}" data-lb="mode:${id}" ${dis}><b>${n}</b><br><span>${d}</span></button>`).join('') + '</div>';
       if (Net.mode === 'coop') {
         const one = Net.carMode !== 'own';
-        h += `<h3>Auta</h3><div class="lbModes lbCars"><button class="lbMode${one ? ' on' : ''}" data-lb="car:one" ${dis}><b>🚗 Jedno auto pro všechny</b><br><span>Jedno společné auto ve stodole. Jeden řídí, ostatní jsou spolujezdci (zadní dva na korbě). Montovat, tankovat a kufr můžou všichni.</span></button>` +
-          `<button class="lbMode${one ? '' : ' on'}" data-lb="car:own" ${dis}><b>🚗🚗 Každý své auto</b><br><span>Každý si skládá vlastní auto, ke kámošovi jde přisednout jako spolujezdec.</span></button></div>${Net.isHost ? '' : '<div style="font-size:12px;opacity:.7">Auta volí hostitel.</div>'}`;
+        h += `<h3>Auta</h3><div class="lbModes lbCars"><button class="lbMode${one ? ' on' : ''}" data-lb="car:one" ${dis}><b>${Ic('car')} Jedno auto pro všechny</b><br><span>Jedno společné auto ve stodole. Jeden řídí, ostatní jsou spolujezdci (zadní dva na korbě). Montovat, tankovat a kufr můžou všichni.</span></button>` +
+          `<button class="lbMode${one ? '' : ' on'}" data-lb="car:own" ${dis}><b>${Ic('car')}${Ic('car')} Každý své auto</b><br><span>Každý si skládá vlastní auto, ke kámošovi jde přisednout jako spolujezdec.</span></button></div>${Net.isHost ? '' : '<div style="font-size:12px;opacity:.7">Auta volí hostitel.</div>'}`;
         h += `<h3>Tvoje třída</h3>${Odysea.pickHtml()}`;
       }
-      if (am) h += '<h3>Trať</h3><div class="lbModes">' + AIR_TRACKS.map((t, i) => `<button class="lbMode${i === ati ? ' on' : ''}" data-lb="mode:air:${i}" ${dis}><b>${t.name}</b><br><span>${t.gates} bran · ${t.laps} kola</span></button>`).join('') + '</div><div style="margin-top:6px;opacity:.8;font-size:13px">Letadlo si každý vybírá v ✈ hangáru (hlavní menu → Letecké závody).</div>';
-      if (dm) h += '<h3>Trať</h3><div class="lbModes">' + DRIFT_MAPS.map((t, i) => `<button class="lbMode${i === dmi ? ' on' : ''}" data-lb="mode:drift:${i}" ${dis}><b>${t.name}</b>${t.night ? ' 🌙' : ''}<br><span>${t.desc}</span></button>`).join('') + '</div><div style="margin-top:6px;opacity:.8;font-size:13px">Auto a díly si každý ladí v 💨 drift garáži (hlavní menu → Drift).</div>';
+      if (am) h += '<h3>Trať</h3><div class="lbModes">' + AIR_TRACKS.map((t, i) => `<button class="lbMode${i === ati ? ' on' : ''}" data-lb="mode:air:${i}" ${dis}><b>${t.name}</b><br><span>${t.gates} bran · ${t.laps} kola</span></button>`).join('') + '</div><div style="margin-top:6px;opacity:.8;font-size:13px">Letadlo si každý vybírá v ' + Ic('plane') + ' hangáru (hlavní menu → Letecké závody).</div>';
+      if (dm) h += '<h3>Trať</h3><div class="lbModes">' + DRIFT_MAPS.map((t, i) => `<button class="lbMode${i === dmi ? ' on' : ''}" data-lb="mode:drift:${i}" ${dis}><b>${t.name}</b>${t.night ? ' ' + Ic('moon') : ''}<br><span>${t.desc}</span></button>`).join('') + '</div><div style="margin-top:6px;opacity:.8;font-size:13px">Auto a díly si každý ladí v ' + Ic('wind') + ' drift garáži (hlavní menu → Drift).</div>';
       if (rm) {
         const sl = Object.values(Net.players).map(p => p.slot).sort((a, b) => a - b), pairs = [];
-        if (rf) for (const s of sl) pairs.push(`🚗 <b style="color:${SLOT_COL[s]}">${esc(Net.nickOf(s))}</b> · 📋 AI spolujezdec`);
-        else for (let i = 0; i < sl.length; i += 2) { const pr = sl.slice(i, i + 2), dr = rs && pr.length === 2 ? pr[1] : pr[0]; pairs.push(`🚗 <b>${esc(Net.nickOf(dr))}</b> řídí${pr.length === 2 ? ` · 📋 <b>${esc(Net.nickOf(pr.find(x => x !== dr)))}</b> spolujezdec` : ' · 📋 AI spolujezdec'}`); }
+        if (rf) for (const s of sl) pairs.push(`${Ic('car')} <b style="color:${SLOT_COL[s]}">${esc(Net.nickOf(s))}</b> · ${Ic('clipboard')} AI spolujezdec`);
+        else for (let i = 0; i < sl.length; i += 2) { const pr = sl.slice(i, i + 2), dr = rs && pr.length === 2 ? pr[1] : pr[0]; pairs.push(`${Ic('car')} <b>${esc(Net.nickOf(dr))}</b> řídí${pr.length === 2 ? ` · ${Ic('clipboard')} <b>${esc(Net.nickOf(pr.find(x => x !== dr)))}</b> spolujezdec` : ' · ' + Ic('clipboard') + ' AI spolujezdec'}`); }
         const rst = rallyStage(ri);
         h += `<h3>Etapa ${ri + 1}</h3><div class="lbModes"><div class="lbMode on"><b>${esc(rst.name)}</b> · ${RALLY_BIOMES[rst.biome].name}<br><span>${(rst.len / 1000).toFixed(1)} km · ${Object.keys(rst.mix).map(k => RALLY_SURF[k].name).join(', ')} · etapa podle postupu hostitele, po dojetí jede další</span></div></div>`;
-        h += `<div style="margin-top:8px;text-align:left">${pairs.join('<br>')}</div>${rf ? '' : `<button class="btn alt" style="margin-top:6px" data-lb="mode:rally:${ri}${rs ? '' : ':s'}" ${dis}>🔄 Prohodit řidiče a spolujezdce</button>`}`;
+        h += `<div style="margin-top:8px;text-align:left">${pairs.join('<br>')}</div>${rf ? '' : `<button class="btn alt" style="margin-top:6px" data-lb="mode:rally:${ri}${rs ? '' : ':s'}" ${dis}>${Ic('swap')} Prohodit řidiče a spolujezdce</button>`}`;
       }
       h += '<div style="margin-top:12px">' + (Net.isHost ? `<button class="btn" data-lb="start" ${Net.others().length ? '' : 'disabled'}>SPUSTIT${Net.others().length ? '' : ' (čeká se na hráče)'}</button>` : '<span style="opacity:.8">Čeká se, až hostitel spustí hru…</span>') + ' <button class="btn alt" data-lb="leave">Odejít z lobby</button></div>';
     }
@@ -355,7 +357,7 @@ const Game = {
     w.style.display = show ? 'flex' : 'none';
     if (!show) return;
     const i = Radio.info();
-    w.innerHTML = `<span style="font-size:20px">📻</span><div class="rinfo">${Radio.ready ? (i.on ? `<b>${i.name} ${i.freq}</b><div>${i.title} – ${i.artist}</div>` : '<b>Rádio vypnuto</b>') : '<b>Rádio</b><div>klikni kamkoli pro zvuk</div>'}</div>` +
+    w.innerHTML = `<span style="font-size:20px">${Ic('radio')}</span><div class="rinfo">${Radio.ready ? (i.on ? `<b>${i.name} ${i.freq}</b><div>${i.title} – ${i.artist}</div>` : '<b>Rádio vypnuto</b>') : '<b>Rádio</b><div>klikni kamkoli pro zvuk</div>'}</div>` +
       `<button data-r="pv" title="předchozí stanice">◀</button><button data-r="pw" title="zapnout/vypnout">⏻</button><button data-r="nx" title="další stanice">▶</button><input type="range" min="0" max="100" value="${i.vol}" title="hlasitost">`;
   },
   radioAct(a) {
@@ -416,7 +418,7 @@ const Game = {
     if (t && (t.kind === 'mate' || t.kind === 'mateCar')) return Odysea.mateAction(t);
     if (t && (t.kind === 'lever' || t.kind === 'radio')) return Explore.action(t);
     if (held && held.type === 'dalekohled' && (!t || t.kind !== 'item')) return { text: `<b>E</b> ${Explore.binoc ? 'schovat' : 'koukat'} dalekohledem · <b>${Settings.keyName(Settings.key('ping'))}</b> označit místo pro kámoše · <b>G</b> zahodit`, run: () => Explore.toggleBinoc() };
-    if (t && t.kind === 'drop') return Odysea.heavy(t.o) && !Odysea.mateNear(t.o.x, t.o.z, 6) ? { text: '📦 <b>Těžká bedna</b> – sám ji nezvedneš. Zavolej kámoše k bedně (do 6 m)!' } : { text: '<b>Drž E</b> – otevřít zásobovací bednu 📦', hold: true, time: 1.5 };
+    if (t && t.kind === 'drop') return Odysea.heavy(t.o) && !Odysea.mateNear(t.o.x, t.o.z, 6) ? { text: Ic('box') + ' <b>Těžká bedna</b> – sám ji nezvedneš. Zavolej kámoše k bedně (do 6 m)!' } : { text: '<b>Drž E</b> – otevřít zásobovací bednu ' + Ic('box'), hold: true, time: 1.5 };
     if (held && t && t.kind === 'car' && t.zone === 'trunk') return { text: `<b>E</b> uložit do kufru: ${lab} (${this.trunk.length}/${this.trunkCap()})`, run: () => this.stash() };
     if (held && held.type === 'food' && (!t || t.kind !== 'item')) return { text: '<b>E</b> sníst fazole (+20 zdraví) · <b>G</b> zahodit', run: () => { if (Player.health >= Player.maxHealth) return this.msg('Nemáš hlad', 'warn'); Odysea.eatFood(); Player.consumeHeld(); } };
     if (held && held.type === 'headlamp' && (!t || t.kind !== 'item')) return { text: '<b>E</b> nasadit čelovku · <b>G</b> zahodit', run: () => { if (Odysea.lamp) return this.msg('Čelovku už máš – můžeš ji dát kámošovi', 'warn'); Odysea.equipLamp(); Player.consumeHeld(); } };
@@ -440,7 +442,7 @@ const Game = {
     if (z.startsWith('tire:')) {
       const i = +z.slice(5), tr = car.tires[i];
       const info = `Kolo ${TIRE_NAMES[i]}: <span style="color:${TIERS[tr.tier].color}">${TIERS[tr.tier].name}</span> ${Math.round(tr.cond)} %${tr.cond <= 0 ? ' – PÍCHLÉ' : ''}`;
-      if (!held && Odysea.has('mechanik') && tr.cond < 70) return { text: `<b>Drž E</b> – 🔧 opravit kolo na místě · ${info}`, hold: true, time: 3 };
+      if (!held && Odysea.has('mechanik') && tr.cond < 70) return { text: `<b>Drž E</b> – ${Ic('wrench')} opravit kolo na místě · ${info}`, hold: true, time: 3 };
       return held ? { text: `<b>E</b> ${held.type === 'tire' ? 'nasadit' : 'použít'}: ${lab} · ${info}`, run: () => this.useHeld(z) } : { text: info };
     }
     const bayItem = held && ((PARTS[held.type] && PARTS[held.type].bay) || held.type === 'oil' || held.type === 'coolant');
@@ -642,8 +644,8 @@ const Game = {
     const xp = Perks.xp();
     if ($('perksBtnSub')) $('perksBtnSub').textContent = xp + ' XP';
     if ($('careerBtnSub')) { const r = Career.rank(); $('careerBtnSub').textContent = `${r}. ${Career.title(r)}`; }
-    $('perks').innerHTML = `<h3>Dílna – trvalá vylepšení · ${xp} XP</h3><div style="font-size:13px;opacity:.8;margin-bottom:6px">XP sbíráš v Pouštní odysei (kilometry, etapy, bandité, bedny, zakázky – viz 🏅 Kariéra). Vylepšení platí ve všech dalších hrách.</div>` +
-      PERKS.map(p => `<div class="row"><span class="nm"><b>${p.name}</b> – ${p.desc}</span>${Perks.has(p.id) ? '<span style="color:#8fd36b">✔ máš</span>' : `<button data-perk="${p.id}" ${xp < p.cost ? 'disabled' : ''}>${p.cost} XP</button>`}</div>`).join('');
+    $('perks').innerHTML = `<h3>Dílna – trvalá vylepšení · ${xp} XP</h3><div style="font-size:13px;opacity:.8;margin-bottom:6px">XP sbíráš v Pouštní odysei (kilometry, etapy, bandité, bedny, zakázky – viz ${Ic('medal')} Kariéra). Vylepšení platí ve všech dalších hrách.</div>` +
+      PERKS.map(p => `<div class="row"><span class="nm"><b>${p.name}</b> – ${p.desc}</span>${Perks.has(p.id) ? '<span style="color:#8fd36b">' + Ic('check') + ' máš</span>' : `<button data-perk="${p.id}" ${xp < p.cost ? 'disabled' : ''}>${p.cost} XP</button>`}</div>`).join('');
     $('perks').onclick = (e) => {
       const b = e.target.closest('button[data-perk]');
       if (b && Perks.buy(b.dataset.perk)) { if (b.dataset.perk === 'lepsistart') return location.reload(); this.renderPerks(); }
@@ -666,7 +668,7 @@ const Game = {
     // talent Druhý dech: jednou za výpravu tě vrátí místo smrti
     if (Career.run && !Career.run.wind && Career.tal('wind') && !(this.inCar && this.car.exploded)) {
       Career.run.wind = true; Player.health = Math.round(Player.maxHealth * 0.3); Player.hurtT = 0; this.flash(0.8);
-      this.bigText('😤 DRUHÝ DECH!'); this.msg('😤 Druhý dech – ještě nekončíš! (' + reason + ')', 'good'); Sfx.tone && Sfx.tone(520, 0.5, 0.25, 'triangle');
+      this.bigText(Ic('pulse') + ' DRUHÝ DECH!'); this.msg(Ic('pulse') + ' Druhý dech – ještě nekončíš! (' + reason + ')', 'good'); Sfx.tone && Sfx.tone(520, 0.5, 0.25, 'triangle');
       return;
     }
     if (Odysea.coop) {   // koop: nejdřív jen „dolů“ (kámoš oživí), jinak definitivně
@@ -679,7 +681,7 @@ const Game = {
       if (hi || (ti >= 0 && !this.car.exploded && Math.hypot(this.car.x - Player.x, this.car.z - Player.z) < 40)) {
         if (hi) Player.consumeHeld(); else this.trunk.splice(ti, 1);
         Player.health = Math.round(Player.maxHealth * 0.5); Player.hurtT = 0; this.flash(0.8);
-        this.msg('⚡ Defibrilátor tě vrátil do života! (' + reason + ')', 'good'); Sfx.tone(880, 0.4, 0.25, 'sine');
+        this.msg(Ic('bolt') + ' Defibrilátor tě vrátil do života! (' + reason + ')', 'good'); Sfx.tone(880, 0.4, 0.25, 'sine');
         return;
       }
     }
@@ -687,7 +689,7 @@ const Game = {
     if (Net.active) {
       Net.send({ t: 'dead', reason });
       this.penaltyT = 60;
-      $('deathReason').textContent = reason;
+      Ic.set($('deathReason'), reason);
       $('deathXp').textContent = 'Závod pokračuje – ostatní ti mezitím ujíždějí.';
       $('btnRestart').style.display = 'none'; $('btnRespawn').style.display = ''; $('btnRespawn').disabled = true;
       if (this.uiOpen) { this.uiOpen = false; $('panel').style.display = 'none'; }
@@ -701,7 +703,7 @@ const Game = {
     const sum = Career.endRun(km, this.stage);
     // sólo: smrt je konečná – žádný respawn, jen nová hra
     $('btnRespawn').style.display = 'none'; $('btnRestart').style.display = '';
-    $('deathReason').textContent = reason;
+    Ic.set($('deathReason'), reason);
     $('deathDist').textContent = `Dojel jsi ${km.toFixed(2)} km (rekord ${this.best.toFixed(2)} km)`;
     $('deathXp').innerHTML = sum;
     if (this.uiOpen) { this.uiOpen = false; $('panel').style.display = 'none'; }
@@ -733,11 +735,11 @@ const Game = {
   },
   msg(text, cls) {
     const box = $('msgs'), d = document.createElement('div');
-    d.className = 'msg ' + (cls || ''); d.textContent = text; box.appendChild(d);
+    d.className = 'msg ' + (cls || ''); Ic.set(d, text); box.appendChild(d);
     while (box.children.length > 4) box.removeChild(box.firstChild);
     setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 700); }, 4200);
   },
-  bigText(t) { const b = $('biome'); b.textContent = t; b.style.opacity = 1; clearTimeout(this._bt); this._bt = setTimeout(() => { b.style.opacity = 0; }, 3000); },
+  bigText(t) { const b = $('biome'); Ic.set(b, t); b.style.opacity = 1; clearTimeout(this._bt); this._bt = setTimeout(() => { b.style.opacity = 0; }, 3000); },
 
   // hlavní menu se vždy vejde na obrazovku: obsah se podle potřeby zmenší (zoom), rolovat se nedá na žádném rozlišení
   // celá obrazovka – standardní API, v Safari s předponou webkit
@@ -938,7 +940,7 @@ const Game = {
         else if (T.kind === 'drop') Odysea.openDrop(T.o);
         else if (T.kind === 'mate') Odysea.revive(T.p);
         else if (T.kind === 'lever' || T.kind === 'radio') Explore.holdDone(T);
-        else if (T.kind === 'car' && T.zone.startsWith('tire:')) Odysea.fixTire(car, +T.zone.slice(5), 80, '🔧 Mechanik');
+        else if (T.kind === 'car' && T.zone.startsWith('tire:')) Odysea.fixTire(car, +T.zone.slice(5), 80, Ic('wrench') + ' Mechanik');
       }
     } else this.holdT = 0;
     this._fpsN = (this._fpsN || 0) + 1; this._fpsT = (this._fpsT || 0) + dt;
@@ -952,26 +954,26 @@ const Game = {
   updateHud(km) {
     const car = this.car, bio = World.biome(Player.z);
     if (bio.name !== this.biomeName) { this.biomeName = bio.name; this.bigText(bio.name.toUpperCase()); }
-    let html = `<div style="opacity:.85">👤 <b>${this.nick()}</b></div>`;
-    html += Net.active ? (Odysea.coop ? `<div style="color:#ffcf86"><b>♾ BEZ CÍLE – JEĎTE CO NEJDÁL</b></div>` : `<div style="color:#ffcf86"><b>ZÁVOD DO ${RACE_KM} KM</b></div>`) + [{ slot: Net.slot, nick: this.nick(), km }].concat(Net.others().map(p => ({ slot: p.slot, nick: p.nick, km: p.km || 0, dead: p.dead })))
+    let html = `<div style="opacity:.85">${Ic('user')} <b>${this.nick()}</b></div>`;
+    html += Net.active ? (Odysea.coop ? `<div style="color:#ffcf86"><b>${Ic('infinity')} BEZ CÍLE – JEĎTE CO NEJDÁL</b></div>` : `<div style="color:#ffcf86"><b>ZÁVOD DO ${RACE_KM} KM</b></div>`) + [{ slot: Net.slot, nick: this.nick(), km }].concat(Net.others().map(p => ({ slot: p.slot, nick: p.nick, km: p.km || 0, dead: p.dead })))
       .sort((a, b) => b.km - a.km).map((p, i) => `<div style="color:${SLOT_COL[p.slot]}">${i + 1}. ${String(p.nick).replace(/[<>&]/g, '')}: ${p.km.toFixed(2)} km</div>`).join('') : '';
-    if (Odysea.coop) html += `<div style="color:#8fe38a"><b>🤝 KOOP${Odysea.convoy ? ' · KONVOJ ×1,5 XP' : ''}</b></div>` + Odysea.mates().map(p => { const t = p.target || {}; return `<div style="color:${SLOT_COL[p.slot]}">${String(p.nick).replace(/[<>&]/g, '')}: ${t.dd ? '☠' : t.dn ? '⛑ DOLE' : Math.round((t.hp || 0) * 100) + ' % ❤'} · ${(p.km || 0).toFixed(2)} km</div>`; }).join('');
-    html += `<div class="big">${km.toFixed(2)} km</div>Rekord: ${Math.max(this.best, km).toFixed(2)} km · Etapa ${this.stage + 1}<br>${bio.name} · ${Hazards.clock()}${Hazards.isNight() ? ' 🌙' : ''}<br>Šrot: <b>${this.scrap} kg</b> · Kufr ${this.trunk.length}/${this.trunkCap()}`;
+    if (Odysea.coop) html += `<div style="color:#8fe38a"><b>${Ic('handshake')} KOOP${Odysea.convoy ? ' · KONVOJ ×1,5 XP' : ''}</b></div>` + Odysea.mates().map(p => { const t = p.target || {}; return `<div style="color:${SLOT_COL[p.slot]}">${String(p.nick).replace(/[<>&]/g, '')}: ${t.dd ? Ic('skull') : t.dn ? Ic('medkit') + ' DOLE' : Math.round((t.hp || 0) * 100) + ' % ' + Ic('heart')} · ${(p.km || 0).toFixed(2)} km</div>`; }).join('');
+    html += `<div class="big">${km.toFixed(2)} km</div>Rekord: ${Math.max(this.best, km).toFixed(2)} km · Etapa ${this.stage + 1}<br>${bio.name} · ${Hazards.clock()}${Hazards.isNight() ? ' ' + Ic('moon') : ''}<br>Šrot: <b>${this.scrap} kg</b> · Kufr ${this.trunk.length}/${this.trunkCap()}`;
     if (this.maxS < 60) {
-      const ok = (b) => b ? '✔' : '✘';
+      const ok = (b) => b ? Ic('check') : Ic('x');
       const inst = BAY_SLOTS.filter(s => car.slots[s]).length, miss = car.missing();
       html += `<br><br><b>Úkol: zprovozni auto</b><br>${ok(car.hoodOpen || inst === BAY_SLOTS.length)} kapota otevřená (E na předek)<br>${ok(!miss.length)} díly motoru ${inst}/${BAY_SLOTS.length}`;
       if (miss.length) html += `<br><span style="opacity:.8;font-size:13px">chybí: ${miss.join(', ')}</span>`;
       html += `<br>${ok(car.fuel > 10)} benzín (${car.fuel.toFixed(0)} l)<br>${ok(car.oil > 2.5)} olej<br>${ok(car.coolant > 4)} chladicí kapalina<br>${ok(car.running)} nastartovat (C v autě)`;
     }
-    for (const dr of Odysea.drops) if (!dr.opened) { const d = Math.hypot(Player.x - dr.x, Player.z - dr.z); if (d < 700 || Odysea.has('zved')) html += `<br><span style="color:#ff8a5a">${Odysea.arrow(dr.x, dr.z)} ${dr.solo ? '🗺 Poklad' : '📦 Zásobovací bedna'}: ${Math.round(d)} m</span>`; }
-    if (Odysea.has('zved')) { const q = Odysea.dropPos(Odysea.nextDrop); if (q) html += `<br><span style="color:#8fe38a">${Odysea.arrow(q.x, q.z)} 🧭 Příští bedna spadne za ${(Math.hypot(Player.x - q.x, Player.z - q.z) / 1000).toFixed(2)} km</span>`; }
-    if (Coop.pax) html += `<br><span style="color:#8fe38a">🚗 Spolujezdec ve společném autě (${Coop.pax >= 2 ? 'na korbě' : 'vpředu'}) · E vystoupit · střílet můžeš z okna</span>`;
-    else if (Odysea.riding()) html += `<br><span style="color:#8fe38a">🚗 Spolujezdec u ${String((Net.players[Odysea.ride] || {}).nick || '').replace(/[<>&]/g, '')} · E vystoupit</span>`;
-    if (Odysea.lamp) html += `<br><span style="opacity:.8">🔦 Čelovka ${Odysea.lampOn ? 'svítí' : 'vypnutá'} (${Settings.keyName(Settings.key('lights'))})</span>`;
-    if (Odysea.energyT > 0) html += `<br><span style="color:#ffe14a">⚡ Energiťák ${Math.ceil(Odysea.energyT)} s</span>`;
+    for (const dr of Odysea.drops) if (!dr.opened) { const d = Math.hypot(Player.x - dr.x, Player.z - dr.z); if (d < 700 || Odysea.has('zved')) html += `<br><span style="color:#ff8a5a">${Odysea.arrow(dr.x, dr.z)} ${dr.solo ? Ic('map') + ' Poklad' : Ic('box') + ' Zásobovací bedna'}: ${Math.round(d)} m</span>`; }
+    if (Odysea.has('zved')) { const q = Odysea.dropPos(Odysea.nextDrop); if (q) html += `<br><span style="color:#8fe38a">${Odysea.arrow(q.x, q.z)} ${Ic('compass')} Příští bedna spadne za ${(Math.hypot(Player.x - q.x, Player.z - q.z) / 1000).toFixed(2)} km</span>`; }
+    if (Coop.pax) html += `<br><span style="color:#8fe38a">${Ic('car')} Spolujezdec ve společném autě (${Coop.pax >= 2 ? 'na korbě' : 'vpředu'}) · E vystoupit · střílet můžeš z okna</span>`;
+    else if (Odysea.riding()) html += `<br><span style="color:#8fe38a">${Ic('car')} Spolujezdec u ${String((Net.players[Odysea.ride] || {}).nick || '').replace(/[<>&]/g, '')} · E vystoupit</span>`;
+    if (Odysea.lamp) html += `<br><span style="opacity:.8">${Ic('flashlight')} Čelovka ${Odysea.lampOn ? 'svítí' : 'vypnutá'} (${Settings.keyName(Settings.key('lights'))})</span>`;
+    if (Odysea.energyT > 0) html += `<br><span style="color:#ffe14a">${Ic('bolt')} Energiťák ${Math.ceil(Odysea.energyT)} s</span>`;
     html += Career.hud();
-    if (Odysea.coop) html += `<br><span style="font-size:12px;opacity:.8">${Odysea.giveOn ? '🤝 předávání odemčeno' : '🔒 předávání zamčeno'} (${Settings.keyName(Settings.key('give'))})</span>`;
+    if (Odysea.coop) html += `<br><span style="font-size:12px;opacity:.8">${Odysea.giveOn ? Ic('handshake') + ' předávání odemčeno' : Ic('lock') + ' předávání zamčeno'} (${Settings.keyName(Settings.key('give'))})</span>`;
     if (!this.inCar && !car.exploded) {
       const d = Math.hypot(Player.x - car.x, Player.z - car.z);
       if (d > 25) html += `<br>${Odysea.arrow(car.x, car.z)} Tvoje auto: ${Math.round(d)} m`;

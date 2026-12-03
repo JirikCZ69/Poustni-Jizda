@@ -157,7 +157,7 @@ const Air = {
     H.tv = (a, b) => {
       const g = tvC.getContext('2d'); g.fillStyle = '#0a1420'; g.fillRect(0, 0, 512, 256); g.strokeStyle = '#3a88e0'; g.lineWidth = 8; g.strokeRect(4, 4, 504, 248);
       g.fillStyle = '#a8d0ff'; g.font = 'bold 26px Arial'; g.textAlign = 'center'; g.fillText('PŘIPRAVENO K LETU', 256, 60);
-      g.fillStyle = '#fff'; g.font = 'bold 54px Arial'; g.fillText(a, 256, 140); g.fillStyle = '#ffd060'; g.font = '30px Arial'; g.fillText('✈ ' + b, 256, 205); tvT.needsUpdate = true;
+      g.fillStyle = '#fff'; g.font = 'bold 54px Arial'; g.fillText(a, 256, 140); g.fillStyle = '#ffd060'; g.font = '30px Arial'; g.fillText(b, 256, 205); tvT.needsUpdate = true;
     };
     H.cam = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 300);
   },
@@ -173,27 +173,27 @@ const Air = {
   },
   renderMenu() {
     const sv = this.sv, P = PLANES[sv.plane];
-    let h = '<div class="amHead mHead"><h2>✈ LETECKÉ ZÁVODY</h2><span>Brány, pylony a kaňony · realistický letový model</span></div><div class="amSide amL">';
+    let h = '<div class="amHead mHead"><h2>' + Ic('plane') + ' LETECKÉ ZÁVODY</h2><span>Brány, pylony a kaňony · realistický letový model</span></div><div class="amSide amL">';
     h += '<h3>Letadlo</h3><div class="amCards">' + PLANE_IDS.map(id => {
       const q = PLANES[id], vm = this.vmax(id) * 3.6, vs = this.vstall(id) * 3.6;
-      return `<button class="amCard${sv.plane === id ? ' on' : ''}" data-ap="plane:${id}"><b>${q.name}</b> <span class="amCls">${q.cls}</span><br><span>${q.desc}</span><div class="amSt">${q.jet ? `🔥 ${Math.round(q.AB / 1000)} kN` : `⚡ ${Math.round(q.P / 1000 * 1.36)} k`} · ⚖ ${q.m} kg · ⇢ ${Math.round(vm)} km/h · pád ${Math.round(vs)} km/h · ${q.nMax} G</div></button>`;
+      return `<button class="amCard${sv.plane === id ? ' on' : ''}" data-ap="plane:${id}"><b>${q.name}</b> <span class="amCls">${q.cls}</span><br><span>${q.desc}</span><div class="amSt">${q.jet ? `${Ic('flame')} ${Math.round(q.AB / 1000)} kN` : `${Ic('bolt')} ${Math.round(q.P / 1000 * 1.36)} k`} · ${Ic('scale')} ${q.m} kg · ⇢ ${Math.round(vm)} km/h · pád ${Math.round(vs)} km/h · ${q.nMax} G</div></button>`;
     }).join('') + '</div>';
     h += '<h3>Barva</h3><div class="amPaints">' + AIR_PAINTS.map((c, i) => `<button class="amPaint${sv.paint === i ? ' on' : ''}" data-ap="paint:${i}" style="background:#${(c === null ? P.col : c).toString(16).padStart(6, '0')}"></button>`).join('') + '</div>';
     h += '</div><div class="amSide amR">';
     h += '<h3>Trať</h3><div class="amCards">' + AIR_TRACKS.map((t, i) => {
       const pb = sv.pb[t.id + '_' + sv.plane];
-      return `<button class="amCard${sv.track === i ? ' on' : ''}" data-ap="track:${i}"><b>${t.name}</b> <span class="amCls">${t.gates} bran · ${t.laps} kola</span><br><span>${t.desc}</span><div class="amSt">🏆 rekord (${P.name}): ${pb ? this.fmt(pb) : '—'}</div></button>`;
+      return `<button class="amCard${sv.track === i ? ' on' : ''}" data-ap="track:${i}"><b>${t.name}</b> <span class="amCls">${t.gates} bran · ${t.laps} kola</span><br><span>${t.desc}</span><div class="amSt">${Ic('trophy')} rekord (${P.name}): ${pb ? this.fmt(pb) : '—'}</div></button>`;
     }).join('') + '</div>';
     h += '<h3>Asistence</h3><div class="amRow">' + [2, 1, 0].map(a => `<button class="amOpt${sv.assist === a ? ' on' : ''}" data-ap="assist:${a}">${AIR_ASSIST[a]}</button>`).join('') + '</div>';
     h += `<div class="amHint">${['Žádná pomoc: kormidla přímo, kroutící moment vrtule táhne letadlo do strany, přetáhneš ho do pádu i do vývrtky, přetížení si hlídáš sám.', 'Knipl ovládá přetížení (do maxima letadla), zatáčky se samy koordinují. Pád a vývrtka jsou možné.', 'Knipl = přetížení s ochranou proti pádu, zatáčky koordinované, křídla se při puštění vyrovnají. Méně turbulence.'][sv.assist]}</div>`;
     h += `<div class="amRow"><label><input type="checkbox" data-apc="yoke" ${sv.yoke ? 'checked' : ''}> Myš jako knipl</label><label><input type="checkbox" data-apc="smoke" ${sv.smoke ? 'checked' : ''}> Kouřová stopa</label></div>`;
-    h += '<details class="keysWrap"><summary>⌨ Ovládání letadla</summary><div class="keys">' +
+    h += '<details class="keysWrap"><summary>' + Ic('keyboard') + ' Ovládání letadla</summary><div class="keys">' +
       `<span><b>${Settings.keyName(Settings.key('forward'))} / ${Settings.keyName(Settings.key('back'))}</b> potlačit / přitáhnout (nos dolů / nahoru)</span><span><b>${Settings.keyName(Settings.key('left'))} / ${Settings.keyName(Settings.key('right'))}</b> křidélka (náklon)</span>` +
       '<span><b>Q / E</b> směrovka (pedály)</span><span><b>Shift / Ctrl</b> plyn + / − (nebo kolečko)</span><span><b>F</b> klapky</span><span><b>G</b> podvozek (Střela)</span>' +
       '<span><b>Mezerník</b> brzdy kol</span><span><b>V</b> kamera</span><span><b>X</b> kouř</span><span><b>R</b> zpět na poslední bránu</span><span><b>Myš</b> rozhlížení (nebo knipl)</span><span><b>Gamepad</b> páčky + spouště</span><span><b>Esc</b> pauza</span>' +
       '</div></details>';
     h += `</div><div class="amCenter"><div class="amSel"><b>${P.name}</b><span>${P.cls} · ${AIR_TRACKS[sv.track].name}</span></div></div>`;
-    h += '<div class="amBot"><div class="amBtns"><button class="btn" data-ap="go:ai">🏁 ZÁVOD S AI (3)</button><button class="btn" data-ap="go:solo">⏱ ČASOVKA</button><button class="btn alt" data-ap="go:free">🛫 VOLNÝ LET Z LETIŠTĚ</button><button class="btn alt" data-ap="mp">👥 MP</button><button class="btn alt" data-ap="back">← MENU</button></div></div>';
+    h += '<div class="amBot"><div class="amBtns"><button class="btn" data-ap="go:ai">' + Ic('flag') + ' ZÁVOD S AI (3)</button><button class="btn" data-ap="go:solo">' + Ic('stopwatch') + ' ČASOVKA</button><button class="btn alt" data-ap="go:free">' + Ic('plane') + ' VOLNÝ LET Z LETIŠTĚ</button><button class="btn alt" data-ap="mp">' + Ic('users') + ' MP</button><button class="btn alt" data-ap="back">← MENU</button></div></div>';
     $('airMenuBox').innerHTML = h;
   },
   menuClick(e) {
@@ -222,17 +222,32 @@ const Air = {
       else if (a === 'hangar') { if (this.net) { Net.endRace(); this.net = false; } this.setPause(false); this.enter(); }
     });
     const cv = Game.renderer.domElement, flying = () => this.active && this.mode === 'fly';
-    cv.addEventListener('mousedown', () => { if (flying() && !this.paused && document.pointerLockElement !== cv) Game.lock(); });
+    // rozhlížení jako jinde: myš (s „myš jako knipl“ drž pravé tlačítko) nebo tažení myší; venkovní kamera obíhá letadlo dokola
+    cv.addEventListener('mousedown', (e) => {
+      if (!flying() || this.paused) return;
+      if (e.button === 2) this._rLook = true;
+      this._mDrag = true; this._mx = e.clientX; this._my = e.clientY;
+      if (document.pointerLockElement !== cv) Game.lock();
+    });
+    addEventListener('mouseup', (e) => { this._mDrag = false; if (e.button === 2) this._rLook = false; });
     document.addEventListener('pointerlockchange', () => {
       if (!flying()) return;
       if (document.pointerLockElement !== cv && !this.done && !this.net && $('settings').style.display !== 'flex') this.setPause(true);
     });
     addEventListener('mousemove', (e) => {
-      if (!flying() || this.paused || document.pointerLockElement !== cv) return;
-      const dx = e.movementX, dy = e.movementY; if (Math.abs(dx) > 300 || Math.abs(dy) > 300) return;
+      if (!flying() || this.paused) return;
+      const locked = document.pointerLockElement === cv;
+      let dx, dy;
+      if (locked) { dx = e.movementX; dy = e.movementY; if (Math.abs(dx) > 300 || Math.abs(dy) > 300) return; }
+      else if (this._mDrag) { dx = e.clientX - this._mx; dy = e.clientY - this._my; this._mx = e.clientX; this._my = e.clientY; }
+      else return;
       const k = 0.0024 * (Settings.s.sens || 1), inv = Settings.s.invertY ? -1 : 1;
-      if (this.sv.yoke) { this.mStick.x = U.clamp(this.mStick.x + dx * k * 1.4, -1, 1); this.mStick.y = U.clamp(this.mStick.y + dy * k * 1.4 * inv, -1, 1); this.mIdle = 0; }
-      else { this.lookYaw = U.clamp(this.lookYaw - dx * k, -2.8, 2.8); this.lookPitch = U.clamp(this.lookPitch - dy * k * inv, -1.2, 1.1); this.lookIdle = 0; }
+      if (this.sv.yoke && locked && !this._rLook) { this.mStick.x = U.clamp(this.mStick.x + dx * k * 1.4, -1, 1); this.mStick.y = U.clamp(this.mStick.y + dy * k * 1.4 * inv, -1, 1); this.mIdle = 0; }
+      else {
+        const ny = this.lookYaw - dx * k;
+        this.lookYaw = this.sv.cam === 'cockpit' ? U.clamp(ny, -2.8, 2.8) : Math.atan2(Math.sin(ny), Math.cos(ny));
+        this.lookPitch = U.clamp(this.lookPitch - dy * k * inv, -1.2, 1.1); this.lookIdle = 0;
+      }
     });
     addEventListener('wheel', (e) => { if (flying() && !this.paused && this.me && this.me.phys) this.me.phys.thr = U.clamp(this.me.phys.thr - Math.sign(e.deltaY) * 0.08, 0, 1); }, { passive: true });
     addEventListener('keydown', (e) => this.key(e));
@@ -604,7 +619,7 @@ const Air = {
   onCrash(me) {
     const ph = me.phys;
     me.crashT = 3.2; this.fx.boom(me.pos, ph.vel, me.model); me.model.root.visible = false;
-    this.msg('💥 ' + ph.crashed.why, 3, 'bad'); Sfx.crash(1); if (Pad.rumble) Pad.rumble(1);
+    this.msg(Ic('burst') + ' ' + ph.crashed.why, 3, 'bad'); Sfx.crash(1); if (Pad.rumble) Pad.rumble(1);
     this.crashes = (this.crashes || 0) + 1;
   },
   // dosednutí: změř svislou rychlost (pro radost z pěkného přistání)
@@ -613,7 +628,7 @@ const Air = {
     if (!ph.onGround) { this._air = true; this._vy = ph.vel.y; this._airT = (this._airT || 0) + dt; return; }
     if (this._air && this._airT > 3) {
       const v = -this._vy;
-      this.msg(v < 0.8 ? `Přistání jak na peřinu (${v.toFixed(1)} m/s) 👌` : v < 1.8 ? `Pěkné přistání (${v.toFixed(1)} m/s)` : v < 3 ? `Tvrdší dosednutí (${v.toFixed(1)} m/s)` : `Au! Podvozek to skoro nevydržel (${v.toFixed(1)} m/s)`, 3, v < 1.8 ? 'good' : '');
+      this.msg(v < 0.8 ? `Přistání jak na peřinu (${v.toFixed(1)} m/s) ${Ic('check')}` : v < 1.8 ? `Pěkné přistání (${v.toFixed(1)} m/s)` : v < 3 ? `Tvrdší dosednutí (${v.toFixed(1)} m/s)` : `Au! Podvozek to skoro nevydržel (${v.toFixed(1)} m/s)`, 3, v < 1.8 ? 'good' : '');
     }
     this._air = false; this._airT = 0;
   },
@@ -656,9 +671,7 @@ const Air = {
     // zatmění: ruce slábnou
     if (this.gStress > 1) S.p *= 0.4;
     if (thrD && ph) ph.thr = U.clamp(ph.thr + thrD * 0.6 * dt, 0, 1);
-    // volné rozhlížení se vrací
-    this.lookIdle += dt;
-    if (this.lookIdle > 1.4) { const f = Math.exp(-dt * 3); this.lookYaw *= f; this.lookPitch *= f; }
+    this.lookIdle += dt;   // pohled zůstane, kam ho otočíš (reset = přepnutí kamery V)
   },
   poseModel(r, dt) {
     const m = r.model; m.root.position.copy(r.pos); m.root.quaternion.copy(r.q);
@@ -707,7 +720,7 @@ const Air = {
       const gh = this.course.height(cam.position.x, cam.position.z) + 1.5; if (cam.position.y < gh) cam.position.y = gh;
       const upv = this._v6 || (this._v6 = new THREE.Vector3()); upv.set(0, 1, 0).applyQuaternion(this.camQ);
       cam.up.copy(upv);
-      const tgt = this._v7 || (this._v7 = new THREE.Vector3()); tgt.set(0, up * 0.35, -20 * scale).applyQuaternion(look).applyQuaternion(this.camQ).add(me.pos);
+      const tgt = this._v7 || (this._v7 = new THREE.Vector3()); tgt.set(0, up * 0.35, -20 * scale * Math.max(0, Math.cos(this.lookYaw)) * Math.max(0, Math.cos(this.lookPitch))).applyQuaternion(look).applyQuaternion(this.camQ).add(me.pos);
       cam.lookAt(tgt);
       cam.near = 0.3;
       if (me.crashT > 0) { cam.lookAt(me.pos); }
@@ -761,19 +774,19 @@ const Air = {
     const pos = st.indexOf(me) + 1;
     if (this.net) Account.mp(pos === 1);
     if (this.kind !== 'free' && !me.dnf && Number.isFinite(me.total)) Account.score('air', this.course.T.id, me.total, PLANES[sv.plane].name);
-    const rows = st.map(r => ({ me: r === me, col: r.col, cells: [this.esc(r.nick) + (r.kind === 'ai' ? ' 🤖' : ''), r.dnf || r.left ? 'nedoletěl' : this.fmt(r.total), r.pen ? `+${r.pen} s` : '—', PLANES[r.plane].name] }));
+    const rows = st.map(r => ({ me: r === me, col: r.col, cells: [this.esc(r.nick) + (r.kind === 'ai' ? ' ' + Ic('bot') : ''), r.dnf || r.left ? 'nedoletěl' : this.fmt(r.total), r.pen ? `+${r.pen} s` : '—', PLANES[r.plane].name] }));
     const win = this.kind === 'solo' ? pb : pos === 1;
     if (document.exitPointerLock) document.exitPointerLock();
     this.sndOff();
     Game.showResults({ win, title: this.kind === 'solo' ? (pb ? 'NOVÝ REKORD!' : 'CÍL') : pos === 1 ? 'VYHRÁL JSI!' : `${pos}. MÍSTO`,
       text: `${this.course.T.name} · ${PLANES[sv.plane].name} · ${this.laps} kola${pb && old ? ` · zlepšení o ${(old - me.total).toFixed(2)} s` : ''}${!pb && old ? ` · rekord ${this.fmt(old)}` : ''}${this.crashes ? ` · havárie: ${this.crashes}` : ''}`,
       cols: ['Pilot', 'Čas', 'Penalizace', 'Letadlo'], rows,
-      buttons: this.net ? [{ label: '✈ Zpět do hangáru', fn: () => { Net.endRace(); this.net = false; this.enter(); } }]
-        : [{ label: '🔁 Letět znovu', fn: () => { this.crashes = 0; this.start(this.kind); } }, { label: '✈ Hangár', alt: true, fn: () => { this.crashes = 0; this.enter(); } }] });
+      buttons: this.net ? [{ label: Ic('plane') + ' Zpět do hangáru', fn: () => { Net.endRace(); this.net = false; this.enter(); } }]
+        : [{ label: Ic('repeat') + ' Letět znovu', fn: () => { this.crashes = 0; this.start(this.kind); } }, { label: Ic('plane') + ' Hangár', alt: true, fn: () => { this.crashes = 0; this.enter(); } }] });
   },
 
   // ---------------------------------------------------------------- HUD
-  msg(t, dur, cls) { const e = $('ahMsg'); e.textContent = t; e.className = cls || ''; e.style.opacity = 1; clearTimeout(this._mt); this._mt = setTimeout(() => { e.style.opacity = 0; }, (dur || 2) * 1000); },
+  msg(t, dur, cls) { const e = $('ahMsg'); Ic.set(e, t); e.className = cls || ''; e.style.opacity = 1; clearTimeout(this._mt); this._mt = setTimeout(() => { e.style.opacity = 0; }, (dur || 2) * 1000); },
   hud(dt) {
     const me = this.me, ph = me.phys, c = this.course, G = c.gates.length;
     // zatmění / zčervenání
@@ -809,7 +822,7 @@ const Air = {
       else if (ph.sb > 0.3) w = 'BRZDA';
       else if (ph.V < this.vstall(me.plane) * 1.15 && !ph.onGround && ph.V > 5) w = 'MALÁ RYCHLOST';
     }
-    warn.textContent = w; warn.style.display = w ? 'block' : 'none';
+    Ic.set(warn, w); warn.style.display = w ? 'block' : 'none';
     this.hudT -= dt; if (this.hudT > 0) return; this.hudT = 1 / 15;
     // horní lišta
     if (this.kind === 'free') $('ahTop').innerHTML = `<b>VOLNÝ LET</b> · ${c.T.name}${me.crashT > 0 ? '' : ''} <span class="dim">· R = zpět na dráhu</span>`;
@@ -817,7 +830,7 @@ const Air = {
       const lap = Math.min(this.laps, Math.max(1, Math.floor(Math.max(0, me.passes - 1) / G) + 1)), st = this.standings(), pos = st.indexOf(me) + 1;
       const pb = this.sv.pb[c.T.id + '_' + this.sv.plane];
       $('ahTop').innerHTML = `<span class="big">${this.fmt(me.done ? me.time : this.clock)}</span>${me.pen ? `<span class="bad"> +${me.pen} s</span>` : ''} · Kolo <b>${lap}/${this.laps}</b> · Brána <b>${Math.min(me.passes, this.totalPasses())}/${this.totalPasses()}</b>${this.racers.length > 1 ? ` · <b>${pos}.</b> z ${this.racers.length}` : ''}${pb ? ` <span class="dim">· rekord ${this.fmt(pb)}</span>` : ''}`;
-      $('ahBoard').innerHTML = this.racers.length > 1 ? st.map((r, i) => `<div class="${r === me ? 'me' : ''}"><span>${i + 1}.</span> <b style="color:${r.col}">${this.esc(r.nick)}</b> ${r.done ? (r.dnf || r.left ? '—' : '🏁 ' + this.fmt(r.total)) : ''}</div>`).join('') : '';
+      $('ahBoard').innerHTML = this.racers.length > 1 ? st.map((r, i) => `<div class="${r === me ? 'me' : ''}"><span>${i + 1}.</span> <b style="color:${r.col}">${this.esc(r.nick)}</b> ${r.done ? (r.dnf || r.left ? '—' : Ic('flag') + ' ' + this.fmt(r.total)) : ''}</div>`).join('') : '';
     }
     $('ahInst').style.opacity = this.sv.cam === 'cockpit' ? '0' : '1';
     if (ph) {

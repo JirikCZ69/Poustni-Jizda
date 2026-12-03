@@ -72,7 +72,7 @@ const Account = {
       this._applying = false;
       if (changed && !sessionStorage.getItem('pj_synced')) {
         sessionStorage.setItem('pj_synced', '1');
-        const note = document.createElement('div'); note.textContent = '☁ Načítám tvůj uložený postup…';
+        const note = document.createElement('div'); note.innerHTML = Ic('cloud') + ' Načítám tvůj uložený postup…';
         note.style.cssText = 'position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:9999;background:rgba(14,12,10,.92);color:#ffcf86;padding:16px 26px;border-radius:12px;font:bold 20px Arial;border:2px solid #ffb347';
         document.body.appendChild(note);
         setTimeout(() => location.reload(), 900);
@@ -89,16 +89,16 @@ const Account = {
     const w = $('nickWrap'); if (!w) return;
     if (this.name) {
       const m = this.me;
-      w.innerHTML = `<div class="acBar">👤 <b>${this.esc(this.name)}</b>${m ? `<span>rekord ${m.bestKm.toFixed(2)} km · MP výhry ${m.mpWins}/${m.mpGames}</span>` : ''}<span title="Postup hry se ukládá k tvému účtu">${this.savedAt ? '☁ uloženo' : '☁'}</span><button data-ac="rename" class="ghost" title="Změnit jméno (jednou za týden)">✏️ Jméno</button><button data-ac="logout" class="ghost">Odhlásit</button></div>`;
+      w.innerHTML = `<div class="acBar">${Ic('user')} <b>${this.esc(this.name)}</b>${m ? `<span>rekord ${m.bestKm.toFixed(2)} km · MP výhry ${m.mpWins}/${m.mpGames}</span>` : ''}<span title="Postup hry se ukládá k tvému účtu">${this.savedAt ? Ic('cloud') + ' uloženo' : Ic('cloud')}</span><button data-ac="rename" class="ghost" title="Změnit jméno (jednou za týden)">${Ic('pencil')} Jméno</button><button data-ac="logout" class="ghost">Odhlásit</button></div>`;
     } else {
-      w.innerHTML = `Hraješ jako host: <input id="nick" maxlength="16" placeholder="Řidič" autocomplete="off"> <button data-ac="open">🔑 Přihlásit / registrovat</button>
+      w.innerHTML = `Hraješ jako host: <input id="nick" maxlength="16" placeholder="Řidič" autocomplete="off"> <button data-ac="open">${Ic('key')} Přihlásit / registrovat</button>
         <div class="acHint">Jako host se tvoje výsledky do žebříčku nezapisují.</div>`;
       $('nick').value = U.store.get('pj_nick', '');
       $('nick').oninput = () => U.store.set('pj_nick', $('nick').value.trim().slice(0, 16));
     }
   },
   openForm(err) {
-    $('acctBox').innerHTML = `<h2>🔑 Účet hráče</h2>
+    $('acctBox').innerHTML = `<h2>${Ic('key')} Účet hráče</h2>
       <p style="opacity:.85;margin-top:0">Pod svým jménem se zapisuješ do žebříčku – kdo dojel nejdál a kdo má nejvíc výher v multiplayeru.</p>
       <div class="acForm"><label>Jméno<input id="acName" maxlength="16" autocomplete="username" value="${this.esc(U.store.get('pj_nick', ''))}"></label>
       <label>Heslo<input id="acPass" type="password" maxlength="64" autocomplete="current-password"></label></div>
@@ -129,7 +129,7 @@ const Account = {
   },
   openRename(err) {
     const at = this.me && this.me.renameAt || 0, locked = at > Date.now() / 1000;
-    $('acctBox').innerHTML = `<h2>✏️ Změna jména</h2>
+    $('acctBox').innerHTML = `<h2>${Ic('pencil')} Změna jména</h2>
       <p style="opacity:.85;margin-top:0">Jméno můžeš změnit <b>jednou za týden</b>. Rekordy, žebříček, postup i přihlášení na ostatních zařízeních zůstanou.</p>
       ${locked ? `<p style="color:#ffb08a">Další změna půjde za <b>${this.waitText(at)}</b>.</p>` : ''}
       <div class="acForm"><label>Nové jméno<input id="acNew" maxlength="16" autocomplete="off" value="${this.esc(this.name || '')}" ${locked ? 'disabled' : ''}></label></div>
@@ -179,7 +179,7 @@ const Account = {
     const prev = this.me ? this.me.bestKm : 0;
     this.api('/api/run', { km, final: !!final, rid: this.rid || (this.rid = Math.random().toString(36).slice(2, 12)) }).then(d => {
       this.me = d;
-      if (d.record && !this.recShown && prev > 0) { this.recShown = true; Game.msg(`🏆 Nový osobní rekord v žebříčku: ${km.toFixed(2)} km!`, 'good'); }
+      if (d.record && !this.recShown && prev > 0) { this.recShown = true; Game.msg(`${Ic('trophy')} Nový osobní rekord v žebříčku: ${km.toFixed(2)} km!`, 'good'); }
     }).catch(() => {});
   },
   // nejlepší čas rally etapy (server si nechá jen lepší)
@@ -190,7 +190,7 @@ const Account = {
   // rekord módu (drag čas, drift body, letecký čas) – server si nechá jen lepší
   score(mode, key, v, x) {
     if (!this.token || !(v > 0)) return;
-    this.api('/api/score', { mode, key, v, x: x || '' }).then(d => { this.me = d; if (d.record) Game.msg && Game.msg('🏆 Zapsáno do žebříčku!', 'good'); }).catch(() => {});
+    this.api('/api/score', { mode, key, v, x: x || '' }).then(d => { this.me = d; if (d.record) Game.msg && Game.msg(Ic('trophy') + ' Zapsáno do žebříčku!', 'good'); }).catch(() => {});
   },
   async rallyBoard() { try { const d = await this.api('/api/leaderboard'); return d.rally || {}; } catch (e) { return null; } },
   mp(win) {
@@ -200,19 +200,19 @@ const Account = {
 
   // ---------- žebříček: záložky pro všechny módy ----------
   BD_MODES: [
-    { id: 'ody', ic: '🏜', n: 'Odysea', ac: '#ffb347', d: 'Kdo dojel pouští nejdál' },
-    { id: 'mp', ic: '👥', n: 'MP', ac: '#8ac8ff', d: 'Nejvíc výher v multiplayeru' },
-    { id: 'rally', ic: '🏔️', n: 'Rally', ac: '#6fd36b', d: 'Nejlepší časy etap' },
-    { id: 'drag', ic: '🏁', n: 'Drag', ac: '#ff6a50', d: 'Nejrychlejší čtvrt míle (čas bez reakce)' },
-    { id: 'drift', ic: '💨', n: 'Drift', ac: '#c08aff', d: 'Nejvíc bodů ve výzvě na trati' },
-    { id: 'air', ic: '✈', n: 'Letecké', ac: '#7fe8ff', d: 'Nejlepší časy okruhů (jakékoli letadlo)' },
+    { id: 'ody', ic: Ic('desert'), n: 'Odysea', ac: '#ffb347', d: 'Kdo dojel pouští nejdál' },
+    { id: 'mp', ic: Ic('users'), n: 'MP', ac: '#8ac8ff', d: 'Nejvíc výher v multiplayeru' },
+    { id: 'rally', ic: Ic('mountain'), n: 'Rally', ac: '#6fd36b', d: 'Nejlepší časy etap' },
+    { id: 'drag', ic: Ic('flag'), n: 'Drag', ac: '#ff6a50', d: 'Nejrychlejší čtvrt míle (čas bez reakce)' },
+    { id: 'drift', ic: Ic('wind'), n: 'Drift', ac: '#c08aff', d: 'Nejvíc bodů ve výzvě na trati' },
+    { id: 'air', ic: Ic('plane'), n: 'Letecké', ac: '#7fe8ff', d: 'Nejlepší časy okruhů (jakékoli letadlo)' },
   ],
   async openBoard() {
     this.bdMode = this.bdMode || 'ody'; this.bdKey = this.bdKey || {};
     $('board').style.display = 'flex';
-    $('boardBox').innerHTML = '<div class="bdHead"><h2>🏆 ŽEBŘÍČEK</h2></div><p class="bdEmpty">Načítám…</p>';
+    $('boardBox').innerHTML = '<div class="bdHead"><h2>' + Ic('trophy') + ' ŽEBŘÍČEK</h2></div><p class="bdEmpty">Načítám…</p>';
     try { this.bd = await this.api('/api/leaderboard'); } catch (err) {
-      $('boardBox').innerHTML = `<div class="bdHead"><h2>🏆 ŽEBŘÍČEK</h2></div><p class="bdEmpty">${this.esc(err.message)}</p><div class="bdBtns"><button class="btn alt" data-bd="close">Zavřít</button></div>`; return;
+      $('boardBox').innerHTML = `<div class="bdHead"><h2>${Ic('trophy')} ŽEBŘÍČEK</h2></div><p class="bdEmpty">${this.esc(err.message)}</p><div class="bdBtns"><button class="btn alt" data-bd="close">Zavřít</button></div>`; return;
     }
     this.bdRally = this.bd.rally || {};
     this.renderBoard();
@@ -238,15 +238,15 @@ const Account = {
     const d = this.bd || {}, M = this.BD_MODES.find(q => q.id === this.bdMode) || this.BD_MODES[0], me = (this.name || '').toLowerCase();
     const { rows, tabs, cur, pre } = this.bdRows(), esc = (t) => this.esc(t || '');
     const myI = rows.findIndex(r => r.name.toLowerCase() === me);
-    const pod = [1, 0, 2].map(k => rows[k] ? `<div class="bdPod p${k + 1}${k === myI ? ' me' : ''}"><i>${['🥇', '🥈', '🥉'][k]}</i><b>${esc(rows[k].name)}</b><span>${esc(rows[k].val)}</span><em>${esc(rows[k].sub)}</em><div class="bdStep">${k + 1}</div></div>` : `<div class="bdPod p${k + 1} empty"><i>${['🥇', '🥈', '🥉'][k]}</i><b>—</b><div class="bdStep">${k + 1}</div></div>`).join('');
+    const pod = [1, 0, 2].map(k => rows[k] ? `<div class="bdPod p${k + 1}${k === myI ? ' me' : ''}"><i>${[Ic('medal', '#f5c542'), Ic('medal', '#c9d2dc'), Ic('medal', '#d48a4e')][k]}</i><b>${esc(rows[k].name)}</b><span>${esc(rows[k].val)}</span><em>${esc(rows[k].sub)}</em><div class="bdStep">${k + 1}</div></div>` : `<div class="bdPod p${k + 1} empty"><i>${[Ic('medal', '#f5c542'), Ic('medal', '#c9d2dc'), Ic('medal', '#d48a4e')][k]}</i><b>—</b><div class="bdStep">${k + 1}</div></div>`).join('');
     const rest = rows.slice(3).map((r, k) => `<tr class="${k + 3 === myI ? 'me' : ''}"><td class="bdN">${k + 4}.</td><td>${esc(r.name)}</td><td class="bdV">${esc(r.val)}</td><td class="bdS">${esc(r.sub)}</td></tr>`).join('');
     $('boardBox').innerHTML = `<div class="bdWrap" style="--ac:${M.ac}">
-      <div class="bdHead"><h2>🏆 ŽEBŘÍČEK</h2><span>${d.players || 0} registrovaných hráčů</span></div>
+      <div class="bdHead"><h2>${Ic('trophy')} ŽEBŘÍČEK</h2><span>${d.players || 0} registrovaných hráčů</span></div>
       <div class="bdModes">${this.BD_MODES.map(q => `<button data-bd="m:${q.id}" class="${q.id === M.id ? 'on' : ''}" style="--ac:${q.ac}"><i>${q.ic}</i>${q.n}</button>`).join('')}</div>
       <div class="bdSub">${M.ic} ${M.d}</div>
       ${tabs ? `<div class="bdTabs">${tabs.map((n, k) => `<button data-bd="${pre}${k}" class="${k === cur ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>` : ''}
       ${rows.length ? `<div class="bdPodium">${pod}</div>${rest ? `<div class="bdList"><table class="bdT">${rest}</table></div>` : ''}` : '<p class="bdEmpty">Zatím tu nikdo není. Buď první!</p>'}
-      <div class="bdMine">${!this.name ? '🔑 Přihlas se v menu a tvoje výsledky se začnou zapisovat.' : myI >= 0 ? `Tvoje pozice: <b>${myI + 1}.</b> · ${esc(rows[myI].val)}` : 'Tady ještě nemáš výsledek – jdi do toho!'}</div>
+      <div class="bdMine">${!this.name ? Ic('key') + ' Přihlas se v menu a tvoje výsledky se začnou zapisovat.' : myI >= 0 ? `Tvoje pozice: <b>${myI + 1}.</b> · ${esc(rows[myI].val)}` : 'Tady ještě nemáš výsledek – jdi do toho!'}</div>
       <div class="bdBtns"><button class="btn alt" data-bd="reload">↻ Obnovit</button><button class="btn" data-bd="close">Zavřít</button></div></div>`;
   },
   renderRally() { if ($('board').style.display === 'flex') this.renderBoard(); },

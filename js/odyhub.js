@@ -118,15 +118,15 @@ const OdyHub = {
     const esc = (t) => String(t).replace(/[<>&"]/g, '');
     const cs = Career.sv(), rk = Career.rankOf(cs.xp), xp = Perks.xp(), best = (cs.st && cs.st.best) || U.store.get('pj_best', 0) || 0;
     $('ohRank').innerHTML = `<div class="gLvl">${rk.r}</div><div><b>${esc(Game.nick())}</b> · ${esc(Career.title(rk.r))}<div class="gXp"><i style="width:${rk.next ? Math.min(100, rk.cur / rk.next * 100) : 100}%"></i></div><span>${rk.next ? `${rk.cur} / ${rk.next} XP do hodnosti ${rk.r + 1}` : 'nejvyšší hodnost'}</span></div>`;
-    $('ohStat').innerHTML = `🏁 nejdál <b>${(+best).toFixed(2)} km</b><br><span>🔧 ${xp} XP v dílně · výprav ${(cs.st && cs.st.runs) || 0}</span>`;
+    $('ohStat').innerHTML = `${Ic('flag')} nejdál <b>${(+best).toFixed(2)} km</b><br><span>${Ic('wrench')} ${xp} XP v dílně · výprav ${(cs.st && cs.st.runs) || 0}</span>`;
     // vlevo: třída
     const sel = CLASSES[Odysea.cls];
     let h = '<h3>Kým budeš</h3><div class="ohCls">' + Object.entries(CLASSES).map(([id, c]) => `<button class="${Odysea.cls === id ? 'on' : ''}" data-oh="cls:${id}" style="--cc:${c.col}"><span>${c.ic}</span><b>${c.n}</b><i>úr. ${Career.mastery(id)}</i></button>`).join('') + '</div>';
-    h += `<div class="ohSel" style="--cc:${sel.col}"><b>${sel.ic} ${sel.n}</b> <span>⭐ mistrovství ${Career.mastery(Odysea.cls)}/5</span><ul>${sel.d.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+    h += `<div class="ohSel" style="--cc:${sel.col}"><b>${sel.ic} ${sel.n}</b> <span>${Ic('star')} mistrovství ${Career.mastery(Odysea.cls)}/5</span><ul>${sel.d.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
     $('ohCls').innerHTML = h;
     // vpravo: kariéra / dílna
     const tal = Career.talPts(), canPerk = PERKS.some(p => !Perks.has(p.id) && xp >= p.cost);
-    $('ohTabs').innerHTML = `<button class="gTab${this.tab === 'career' ? ' on' : ''}" data-oh="tab:career">🏅 Kariéra${tal ? ` <b class="ohDot">🌳${tal}</b>` : ''}</button><button class="gTab${this.tab === 'perks' ? ' on' : ''}" data-oh="tab:perks">🔧 Dílna${canPerk ? ' <b class="ohDot">●</b>' : ''}</button>`;
+    $('ohTabs').innerHTML = `<button class="gTab${this.tab === 'career' ? ' on' : ''}" data-oh="tab:career">${Ic('medal')} Kariéra${tal ? ` <b class="ohDot">${Ic('tree')}${tal}</b>` : ''}</button><button class="gTab${this.tab === 'perks' ? ' on' : ''}" data-oh="tab:perks">${Ic('wrench')} Dílna${canPerk ? ' <b class="ohDot">●</b>' : ''}</button>`;
     $('career').style.display = this.tab === 'career' ? '' : 'none'; $('perks').style.display = this.tab === 'perks' ? '' : 'none';
     if (this.tab === 'career') Career.render(); else Game.renderPerks();
   },

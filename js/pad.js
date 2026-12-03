@@ -27,9 +27,9 @@ const Pad = {
   init() {
     addEventListener('gamepadconnected', (e) => {
       const kind = PAD_WHEEL_RE.test(e.gamepad.id) ? 'volant' : 'gamepad';
-      this.note(`🎮 Připojen ${kind}: ${this.short(e.gamepad.id)}${kind === 'volant' && !this.cfgFor(e.gamepad).cal ? ' – zkalibruj ho v Nastavení (průvodce)' : ''}`, 'good');
+      this.note(`${Ic('gamepad')} Připojen ${kind}: ${this.short(e.gamepad.id)}${kind === 'volant' && !this.cfgFor(e.gamepad).cal ? ' – zkalibruj ho v Nastavení (průvodce)' : ''}`, 'good');
     });
-    addEventListener('gamepaddisconnected', () => { this.release(); this.note('🎮 Ovladač odpojen', 'bad'); });
+    addEventListener('gamepaddisconnected', () => { this.release(); this.note(Ic('gamepad') + ' Ovladač odpojen', 'bad'); });
     let last = performance.now();
     const loop = (t) => { const dt = Math.min(0.1, (t - last) / 1000); last = t; try { this.poll(dt); } catch (e) { /* ovladač nesmí shodit hru */ } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
@@ -201,7 +201,7 @@ const Pad = {
     if (nc.kind === 'wheel') { nc.sens = 1; nc.lin = nc.lin || 1; }   // plný rejd je přímo tam, kam jsi volant otočil
     Settings.s.pads[this.key(this.gp)] = nc;
     this.cal = null; this.prev = []; this.save();
-    this.note(nc.cal ? '🎮 Kalibrace hotová – můžeš jet!' : '🎮 Kalibrace nedokončená – chybí plyn nebo brzda', nc.cal ? 'good' : 'bad');
+    this.note(nc.cal ? Ic('gamepad') + ' Kalibrace hotová – můžeš jet!' : Ic('gamepad') + ' Kalibrace nedokončená – chybí plyn nebo brzda', nc.cal ? 'good' : 'bad');
     Settings.render();
   },
   // najde osu / analogové tlačítko s největší změnou proti klidu
@@ -256,7 +256,7 @@ const Pad = {
     const C = this.cal, step = PAD_CAL_STEPS[C.k];
     const txt = C.phase === 1 && step.rel ? step.rel : step.txt;
     const btnStep = step.id.startsWith('b:');
-    return `<h2>🎮 Kalibrace ovladače</h2><div style="opacity:.7;font-size:13px">${this.short(this.gp && this.gp.id)} · krok ${C.k + 1} / ${PAD_CAL_STEPS.length}</div>
+    return `<h2>${Ic('gamepad')} Kalibrace ovladače</h2><div style="opacity:.7;font-size:13px">${this.short(this.gp && this.gp.id)} · krok ${C.k + 1} / ${PAD_CAL_STEPS.length}</div>
       <div class="padCal"><div class="padCalTxt">${txt}</div><div class="padBar"><i id="padCalProg"></i></div><div id="padCalInfo" class="padCalInfo"></div></div>
       <div style="margin-top:12px">${step.manual || step.id === 'steer' ? '<button class="close" data-padnext="1">Další ▶</button> ' : ''}${btnStep ? '<button class="close" data-padskip="1">Přeskočit</button> ' : ''}<button class="close" data-padcancel="1">Zrušit</button></div>`;
   },
@@ -278,12 +278,12 @@ const Pad = {
     let h = '<h3>Volant a gamepad</h3>';
     if (!gp) return h + '<div id="padLive" data-on="0" class="padNone">Nic není připojené. Připoj volant nebo gamepad a <b>zmáčkni na něm libovolné tlačítko</b> (prohlížeč ho ukáže až potom).</div>';
     const range = (id, label, min, max, step, val, unit) => `<div class="srow"><span>${label}</span><input type="range" data-pset="${id}" data-unit="${unit}" min="${min}" max="${max}" step="${step}" value="${val}"><b>${unit === ' %' ? Math.round(val * 100) : val}${unit}</b></div>`;
-    h += `<div id="padLive" data-on="1"><div class="padDev">${c.kind === 'wheel' ? '🛞 Volant' : '🎮 Gamepad'}: <b>${this.short(gp.id)}</b>${c.cal ? ' <span class="gOk">✔ připraven</span>' : ' <span style="color:#ff8a6a">⚠ nezkalibrováno – spusť průvodce</span>'}</div>
+    h += `<div id="padLive" data-on="1"><div class="padDev">${c.kind === 'wheel' ? Ic('wheel') + ' Volant' : Ic('gamepad') + ' Gamepad'}: <b>${this.short(gp.id)}</b>${c.cal ? ' <span class="gOk">' + Ic('check') + ' připraven</span>' : ' <span style="color:#ff8a6a">' + Ic('warn') + ' nezkalibrováno – spusť průvodce</span>'}</div>
       <div class="padRow"><span>Řízení</span><div class="padBar mid"><i id="padSt"></i></div></div>
       <div class="padRow"><span>Plyn</span><div class="padBar"><i id="padTh"></i></div></div>
       <div class="padRow"><span>Brzda</span><div class="padBar br"><i id="padBr"></i></div></div>
       <div class="padRow"><span>Poslední tlačítko</span><b id="padLb">—</b></div></div>
-      <div style="margin:6px 0"><button class="kb" data-padcal="1">🎯 Kalibrovat (průvodce)</button> <button class="kb" data-padreset="1">Výchozí pro tohle zařízení</button></div>`;
+      <div style="margin:6px 0"><button class="kb" data-padcal="1">${Ic('target')} Kalibrovat (průvodce)</button> <button class="kb" data-padreset="1">Výchozí pro tohle zařízení</button></div>`;
     h += range('sens', 'Citlivost řízení', 0.3, 4, 0.05, c.sens, '×') + range('lin', 'Křivka řízení (1 = lineární, víc = jemnější střed)', 0.5, 3, 0.05, c.lin, '')
       + range('dz', 'Mrtvá zóna uprostřed', 0, 0.3, 0.01, c.dz, ' %') + range('ss', 'Menší rejd ve vysoké rychlosti', 0, 1, 0.05, c.ss, ' %')
       + `<div class="srow"><span>Vibrace při nárazu (gamepad)</span><input type="checkbox" data-pset="rumble" ${c.rumble ? 'checked' : ''}></div>`;

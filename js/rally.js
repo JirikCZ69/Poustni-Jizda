@@ -191,7 +191,7 @@ const Rally = {
     const sv = this.sv, st = this.stats(), need = this.xpNeed(sv.lvl), stage = rallyStage(this.curIdx()), replay = stage.n < (sv.stage || 0);
     const esc = (t) => String(t).replace(/[<>&]/g, '');
     $('rgProfile').innerHTML = `<div class="gLvl" style="background:linear-gradient(135deg,#7ad88a,#2f8a4a)">${sv.lvl}</div><div><b>${esc(Game.nick())}</b> · rally level ${sv.lvl}<div class="gXp"><i style="width:${Math.min(100, sv.xp / need * 100)}%"></i></div><span>${sv.xp} / ${need} XP · startovní číslo ${sv.num}</span></div>`;
-    $('rgMoney').innerHTML = `💰 <b>${sv.money.toLocaleString('cs-CZ')} Kč</b>`;
+    $('rgMoney').innerHTML = `${Ic('coins')} <b>${sv.money.toLocaleString('cs-CZ')} Kč</b>`;
     const bar = (v, max) => `<span class="gBar"><i style="width:${U.clamp(v / max, 0, 1) * 100}%"></i></span>`;
     const pw = st.hp * (1 + st.boost * 0.7) / st.mass * 1000;
     let h = '<h3>Tvoje rally auto</h3>';
@@ -207,7 +207,7 @@ const Rally = {
     h += `<label class="gAuto"><input type="checkbox" id="rgAuto" ${sv.auto ? 'checked' : ''}> Automatické řazení</label>`;
     h += `<label class="gAuto"><input type="checkbox" id="rgTts" ${sv.tts ? 'checked' : ''}> Spolujezdec mluví (hlas prohlížeče)</label>`;
     $('rgStats').innerHTML = h;
-    const tabs = [['stage', '🗺 Etapa'], ...RALLY_CATS.map(c => [c.id, c.name]), ['look', 'Vzhled']];
+    const tabs = [['stage', Ic('map') + ' Etapa'], ...RALLY_CATS.map(c => [c.id, c.name]), ['look', 'Vzhled']];
     $('rgTabs').innerHTML = tabs.map(([id, n]) => `<button class="gTab${this.tab === id ? ' on' : ''}" data-rtab="${id}">${n}</button>`).join('');
     let l = '';
     if (this.tab === 'stage') {
@@ -215,7 +215,7 @@ const Rally = {
       const mix = Object.entries(stage.mix).map(([k, w]) => `${RALLY_SURF[k].name} ${Math.round(w * 100)} %`).join(' · ');
       const stars = '★'.repeat(Math.round(stage.diff / 2)) + '☆'.repeat(5 - Math.round(stage.diff / 2));
       l += (replay ? `<h3>Opakování etapy ${stage.n + 1} <button data-rpick="-1" style="margin-left:8px;font-size:12px">↩ zpět na další etapu (${(sv.stage || 0) + 1})</button></h3>` : `<h3>Další etapa: ${stage.n + 1}</h3>`) + `<div class="gItem eq"><div><b>${stage.name}</b> <span style="color:#ffcf86">${stars}</span><span>${B.name} · ${(stage.len / 1000).toFixed(1)} km · ${mix}</span><i>${stage.desc}</i>` +
-        `<i>🔶 úkol: Zaklepat 20 kuželů – stojí v zatáčkách na okraji, smykem je smeteš</i>` +
+        `<i>${Ic('cone')} úkol: Zaklepat 20 kuželů – stojí v zatáčkách na okraji, smykem je smeteš</i>` +
         `<i>zatáčky ${Math.round(stage.curvy * 10) / 10}× · kopce ${Math.round(stage.hills * 10) / 10}× · skoky ${stage.jumps}</i>` +
         `<i>odměna ${stage.reward.toLocaleString('cs-CZ')} Kč + ${stage.xp} XP${pb ? ' · tvůj čas ' + this.fmt(pb.t) : ''}${wr ? ` · rekord ${this.fmt(wr.t)} (${esc(wr.name)})` : ''}</i></div></div>`;
       l += '<div style="font-size:13px;opacity:.8;margin:6px 0">Etapy jdou po sobě – když dojedeš do cíle, odemkne se další, těžší (ostřejší zatáčky, větší kopce, víc skoků). Prostředí se střídá: poušť, les, kaňon, duny, hory.</div>';
@@ -223,7 +223,7 @@ const Rally = {
         l += '<h3>Projeté etapy – můžeš si je kdykoli zajet znovu</h3>';
         for (let i = (sv.stage || 0) - 1; i >= 0; i--) {
           const q = rallyStage(i), b = sv.best[q.id], on = i === stage.n;
-          l += `<div class="gItem${on ? ' eq' : ''}"><div><b>${i + 1}. ${q.name}</b> ${b ? ['', '🥉', '🥈', '🥇'][b.medal || 0] : ''}<span>${RALLY_BIOMES[q.biome].name} · ${(q.len / 1000).toFixed(1)} km · ${b ? 'tvůj čas ' + this.fmt(b.t) : 'bez času'}</span></div>${on ? '<span class="gOk">✔ vybráno</span>' : `<button data-rpick="${i}">Jet znovu</button>`}</div>`;
+          l += `<div class="gItem${on ? ' eq' : ''}"><div><b>${i + 1}. ${q.name}</b> ${b ? ['', Ic('medal', '#d48a4e'), Ic('medal', '#c9d2dc'), Ic('medal', '#f5c542')][b.medal || 0] : ''}<span>${RALLY_BIOMES[q.biome].name} · ${(q.len / 1000).toFixed(1)} km · ${b ? 'tvůj čas ' + this.fmt(b.t) : 'bez času'}</span></div>${on ? '<span class="gOk">' + Ic('check') + ' vybráno</span>' : `<button data-rpick="${i}">Jet znovu</button>`}</div>`;
         }
       }
     } else if (this.tab === 'look') {
@@ -239,14 +239,14 @@ const Rally = {
       cat.items.forEach((it, i) => {
         const has = own.includes(i), eq = sv.eq[cat.id] === i, coneLock = it.cones && (sv.coneWins || 0) < it.cones, locked = sv.lvl < it.lvl || coneLock;
         let extra = '';
-        if (it.cones) extra = `<i>🔶 úkol Zaklepat 20 kuželů splněn ${Math.min(sv.coneWins || 0, it.cones)} / ${it.cones}×</i>`;
+        if (it.cones) extra = `<i>${Ic('cone')} úkol Zaklepat 20 kuželů splněn ${Math.min(sv.coneWins || 0, it.cones)} / ${it.cones}×</i>`;
         if (cat.id === 'tires') extra = `<i>asfalt ${(RALLY_COMPOUND[it.c].asphalt * it.tier).toFixed(2)} · šotolina ${(RALLY_COMPOUND[it.c].gravel * it.tier).toFixed(2)} · písek ${(RALLY_COMPOUND[it.c].sand * it.tier).toFixed(2)}</i>`;
-        const btn = eq ? '<span class="gOk">✔ namontováno</span>' : has ? `<button data-req="${i}">Namontovat</button>` : coneLock ? `<span class="gLock">🔒 ${sv.coneWins || 0}/${it.cones} 🔶</span>` : locked ? `<span class="gLock">🔒 lvl ${it.lvl}</span>` : `<button data-rbuy="${i}" ${sv.money < it.price ? 'disabled' : ''}>${it.price ? `Koupit ${it.price.toLocaleString('cs-CZ')} Kč` : 'Namontovat zdarma'}</button>`;
+        const btn = eq ? '<span class="gOk">' + Ic('check') + ' namontováno</span>' : has ? `<button data-req="${i}">Namontovat</button>` : coneLock ? `<span class="gLock">${Ic('lock')} ${sv.coneWins || 0}/${it.cones} ${Ic('cone')}</span>` : locked ? `<span class="gLock">${Ic('lock')} lvl ${it.lvl}</span>` : `<button data-rbuy="${i}" ${sv.money < it.price ? 'disabled' : ''}>${it.price ? `Koupit ${it.price.toLocaleString('cs-CZ')} Kč` : 'Namontovat zdarma'}</button>`;
         l += `<div class="gItem${eq ? ' eq' : ''}${locked && !has ? ' lock' : ''}"><div><b>${it.n}</b><span>${it.d}</span>${extra}</div>${btn}</div>`;
       });
     }
     $('rgList').innerHTML = l;
-    $('rgStart').textContent = `🏁 START: ${stage.name}`;
+    $('rgStart').innerHTML = `${Ic('flag')} START: ${stage.name}`;
     GarageDecor.drawTv(['RALLY SERVIS', stage.name.toUpperCase(), `${(stage.len / 1000).toFixed(1)} km`, sv.best[stage.id] ? 'PB ' + this.fmt(sv.best[stage.id].t) : 'BEZ ČASU'], this.gDecor);
   },
   garageClick(e) {
@@ -408,7 +408,7 @@ const Rally = {
     this.msg(this.role === 'codriver' ? `Jsi spolujezdec! Řiď ${this.my.nick} hlasem – rozpis máš na tabletu v rukou (1–8 a Enter)` : opt.net && this.my.co >= 0 ? `Řídíš! ${Net.nickOf(this.my.co)} ti bude hlásit trať` : 'Spolujezdec AI hlásí zatáčky. Vydrž do cíle!', 4);
     $('rhStage').textContent = S.stage.name;
     if (opt.ai) { this.aiSetup(); { const ms = this.meSlot || 0; this.msg(`Závod se ${RALLY_AI_N} AI soupeři – los: startuješ ${ms + 1}. z 4${ms === 0 ? ' – pole position!' : ', předjeď je!'}`, 4); } }
-    if (this.my.car && this.my.car.s.lc && this.role !== 'codriver' && !opt.ai) this.msg('🚀 Launch control připraven – na startu drž plyn naplno', 3.5, 'good');
+    if (this.my.car && this.my.car.s.lc && this.role !== 'codriver' && !opt.ai) this.msg(Ic('rocket') + ' Launch control připraven – na startu drž plyn naplno', 3.5, 'good');
     $('rhTabBtns').innerHTML = RALLY_CALLS.map(([t], i) => `<button data-call="${i}"><b>${i + 1}</b> ${t}</button>`).join('') + '<button data-call="-1" class="next"><b>Enter</b> další pokyn</button>';
   },
   // fyzický tablet v rukou spolujezdce (textura = plátno rozpisu)
@@ -488,11 +488,11 @@ const Rally = {
     c.pitch = c.roll = c.pv = c.rv = 0; c.wz = null;
     this.penalty += 5; this.msg('Vráceno na trať: +5 s', 1.8, 'bad'); Sfx.tone(300, 0.2, 0.15, 'square');
   },
-  msg(t, dur, cls) { const e = $('rhMsg'); e.textContent = t; e.className = cls || ''; e.style.opacity = 1; this.msgT = dur || 2; },
+  msg(t, dur, cls) { const e = $('rhMsg'); Ic.set(e, t); e.className = cls || ''; e.style.opacity = 1; this.msgT = dur || 2; },
   // ---------- spolujezdec ----------
   say(txt, voice) {
     if (!txt) { try { speechSynthesis.cancel(); } catch (e) { /* nic */ } if (this._ttsAudio) this._ttsAudio.pause(); this.stopVoice(); return; }
-    const e = $('rhCall'); e.textContent = txt; e.style.opacity = 1; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); this.callT = 2.6;
+    const e = $('rhCall'); Ic.set(e, txt); e.style.opacity = 1; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); this.callT = 2.6;
     Sfx.tone(1180, 0.06, 0.08, 'sine');
     if (voice === false || !this.sv.tts) return;
     const clean = this.speechText(txt);
@@ -886,7 +886,7 @@ const Rally = {
           this.breakObj(o, nx, nz, true); this.cones++; c.vx *= 0.995; c.vz *= 0.995;
           const k = this.cones, G = RALLY_CONE_GOAL;
           if (k === G) this.msg(`Zaklepat 20 kuželů – SPLNĚNO!`, 2.4, 'good');
-          else this.msg(`🔶 Zaklepáno ${k}/${G}`, 1, k > G ? 'good' : 'warn');
+          else this.msg(`${Ic('cone')} Zaklepáno ${k}/${G}`, 1, k > G ? 'good' : 'warn');
           Sfx.coneKnock(k, G);
           continue;
         }
@@ -1183,7 +1183,7 @@ const Rally = {
       const surf = f.c.surf[0], gq = this.gripOn(f.c.s, surf) / RALLY_SURF[surf].mu;
       g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.fillStyle = 'rgba(10,9,8,.75)'; g.fillRect(270, 384, 220, 32);
       g.fillStyle = gq > 1.02 ? '#7adf8a' : gq > 0.9 ? '#ffcf3a' : '#ff6a5a';
-      g.fillText(RALLY_SURF[surf].name + (gq > 1.02 ? ' ✔' : gq > 0.9 ? ' ~' : ' ✖ gumy'), 380, 401);
+      g.fillText(RALLY_SURF[surf].name + (gq > 1.02 ? ' ✓' : gq > 0.9 ? ' ~' : ' ✗ gumy'), 380, 401);
     }
   },
   // budíky v palubní desce (kokpit)
@@ -1227,7 +1227,7 @@ const Rally = {
     { const tt = this.fmt(Math.max(0, tm)) + (this.penalty ? ` (+${this.penalty} s)` : ''), te = $('rhTime'); if (te._t !== tt) { te._t = tt; te.textContent = tt; } }
     {
       const k = this.cones || 0, G = RALLY_CONE_GOAL, el = $('rhCones'), left = this.cur.tr.objs.filter(o => o.kind === 'cone' && !o.broken && o.s > this.sProg).length;
-      const html = `🔶 Zaklepat 20 kuželů<b style="display:block;font-size:22px">${k} / ${G}</b><i>${k >= G ? 'SPLNĚNO! ✔' : `zbývá ${G - k} · na trati ještě ${left}`}</i>`;
+      const html = `${Ic('cone')} Zaklepat 20 kuželů<b style="display:block;font-size:22px">${k} / ${G}</b><i>${k >= G ? 'SPLNĚNO! ' + Ic('check') : `zbývá ${G - k} · na trati ještě ${left}`}</i>`;
       if (el._h !== html) { el._h = html; el.innerHTML = html; el.className = k >= G ? 'ok' : ''; }
     }
     const tr = this.cur.tr;
@@ -1261,7 +1261,7 @@ const Rally = {
     const rp = $('rhRepair'), rep = c ? this.repair : (me.netRep || 0);
     if (this.repairOn || (!c && dm.off.some(o => o))) {
       rp.style.display = 'block';
-      rp.innerHTML = `<b>🔧 Nasazování kola</b> <span><i style="width:${U.clamp(rep / 7, 0, 1) * 100}%"></i></span><div>${c ? (c.speed > 1 ? 'Zastav auto!' : `Drž <b>${Settings.keyName(Settings.key('interact'))}</b>${this.opt.net && me.co >= 0 ? ' – spolujezdec pomáhá taky' : ' – spolujezdec pomáhá'}`) : `Drž <b>${Settings.keyName(Settings.key('interact'))}</b> = pomáháš řidiči${this.helpOn ? ' ✔' : ''}`}</div>`;
+      rp.innerHTML = `<b>${Ic('wrench')} Nasazování kola</b> <span><i style="width:${U.clamp(rep / 7, 0, 1) * 100}%"></i></span><div>${c ? (c.speed > 1 ? 'Zastav auto!' : `Drž <b>${Settings.keyName(Settings.key('interact'))}</b>${this.opt.net && me.co >= 0 ? ' – spolujezdec pomáhá taky' : ' – spolujezdec pomáhá'}`) : `Drž <b>${Settings.keyName(Settings.key('interact'))}</b> = pomáháš řidiči${this.helpOn ? ' ' + Ic('check') : ''}`}</div>`;
     } else rp.style.display = 'none';
     // pokyny na pruhu (jen se spolujezdcem AI – v koopu je hlásí kámoš)
     this._hudT = (this._hudT || 0) - dt;
@@ -1286,7 +1286,7 @@ const Rally = {
   },
   netDmg(t) { const a = t.netDm || [0, 0, 0, 0, 0], off = t.netOff || 0; return { front: a[0], rear: a[1], left: a[2], right: a[3], engine: a[4], wheel: [0, 0, 0, 0], off: [0, 1, 2, 3].map(i => !!(off & (1 << i))) }; },
   noteIcon(n) {
-    if (n.kind === 'jump') return '⤴'; if (n.kind === 'crest') return '⌒'; if (n.kind === 'surf') return '◈'; if (n.kind === 'finish') return '🏁';
+    if (n.kind === 'jump') return '⤴'; if (n.kind === 'crest') return '⌒'; if (n.kind === 'surf') return '◈'; if (n.kind === 'finish') return 'CÍL';
     return (n.dir > 0 ? '↱' : '↰') + (n.sev === 0 ? 'V' : n.sev);
   },
   // tablet spolujezdce: mapa natočená po směru jízdy + rozpis
@@ -1295,7 +1295,7 @@ const Rally = {
     const cv = $('rhTablet'), g = cv.getContext('2d'), W = cv.width, H = cv.height, tr = this.cur.tr, ps = this.my.pose, P = tr.pts;
     g.fillStyle = '#10151a'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#1c2630'; g.fillRect(0, 0, W, 44);
-    g.fillStyle = '#9ad0ff'; g.font = 'bold 20px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('📋 ROZPIS · ' + tr.stage.name, 14, 22);
+    g.fillStyle = '#9ad0ff'; g.font = 'bold 20px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle'; Ic.draw(g, 'clipboard', 12, 11, 22, '#9ad0ff'); g.fillText('ROZPIS · ' + tr.stage.name, 40, 22);
     g.textAlign = 'right'; g.fillStyle = '#f4e9d2'; g.fillText(Math.round(Math.abs(ps.v || 0) * 3.6) + ' km/h', W - 14, 22);
     // mapa: auto dole uprostřed, nahoru = směr jízdy
     const mx = W / 2, my = 400, sc = 0.82, MH = 360;
@@ -1341,7 +1341,7 @@ const Rally = {
     // stav auta
     const dm = this.netDmg(this.my);
     if (this.tabTex) this.tabTex.needsUpdate = true;
-    g.fillStyle = '#9ab0c0'; g.font = 'bold 15px Arial'; g.fillText(`Motor ${Math.round(dm.engine)} % · předek ${Math.round(dm.front)} %${dm.off.some(o => o) ? ' · ⚠ CHYBÍ KOLO' : ''}`, 16, H - 16);
+    g.fillStyle = '#9ab0c0'; g.font = 'bold 15px Arial'; g.fillText(`Motor ${Math.round(dm.engine)} % · předek ${Math.round(dm.front)} %${dm.off.some(o => o) ? ' · ! CHYBÍ KOLO' : ''}`, 16, H - 16);
   },
 
   // ---------- cíl a výsledky ----------
@@ -1385,34 +1385,34 @@ const Rally = {
       const pb = sv.best[stage.id];
       if (!pb || res.time < pb.t) { sv.best[stage.id] = { t: res.time, splits: res.splits, medal: Math.max(medal, pb ? pb.medal || 0 : 0) }; pbTxt = pb ? ` Nový osobní rekord (o ${(pb.t - res.time).toFixed(2)} s)!` : ' První čas na této etapě!'; }
       else { pb.medal = Math.max(pb.medal || 0, medal); pbTxt = ` Osobní rekord ${this.fmt(pb.t)}.`; }
-      Account.rally(stage.id, res.time, me.crew).then(d => { if (d && d.record) Game.msg && Game.msg('🏆 Čas zapsán do rally žebříčku!', 'good'); });
+      Account.rally(stage.id, res.time, me.crew).then(d => { if (d && d.record) Game.msg && Game.msg(Ic('trophy') + ' Čas zapsán do rally žebříčku!', 'good'); });
       this.wr = null;
     }
     this.store();
     if (multi) Account.mp(won);
-    const mName = ['bez medaile', 'bronz 🥉', 'stříbro 🥈', 'zlato 🥇'][medal];
+    const mName = ['bez medaile', 'bronz ' + Ic('medal', '#d48a4e'), 'stříbro ' + Ic('medal', '#c9d2dc'), 'zlato ' + Ic('medal', '#f5c542')][medal];
     let txt = res.dnf ? `Nedojeli jste – ${res.why || 'DNF'}.` : `Čas ${this.fmt(res.time)} · ${mName} (zlato pod ${this.fmt(tr.par * 1.06)}).${pbTxt}`;
     if (multi && !ffa) txt = (won ? 'Vaše posádka vyhrála! ' : res.dnf ? '' : 'Druhá posádka byla rychlejší. ') + txt;
     if ((ai || ffa) && !res.dnf) txt = `Dojel jsi ${pos}. z ${ranked.length}!${posK > 1 ? ` Bonus za umístění ×${posK}.` : ''} ` + txt;
     const rows = this.resRows(ranked, ai || ffa);
-    let rew = `<div class="rwd"><span>💰 +${money.toLocaleString('cs-CZ')} Kč</span><span>🔧 oprava −${repair.toLocaleString('cs-CZ')} Kč</span><span>⭐ +${xp} XP</span></div>`;
-    rew += `<div style="margin-top:4px;font-weight:700;color:${coneOk ? '#8fff9a' : '#ffb347'}">🔶 Zaklepat 20 kuželů: ${this.cones}/${RALLY_CONE_GOAL} – ${coneOk ? `splněno! +${coneBonus.toLocaleString('cs-CZ')} Kč, +60 XP` : res.dnf ? 'nedojeli jste' : `chybělo ${RALLY_CONE_GOAL - this.cones}, úkol nesplněn`}</div>`;
+    let rew = `<div class="rwd"><span>${Ic('coins')} +${money.toLocaleString('cs-CZ')} Kč</span><span>${Ic('wrench')} oprava −${repair.toLocaleString('cs-CZ')} Kč</span><span>${Ic('star')} +${xp} XP</span></div>`;
+    rew += `<div style="margin-top:4px;font-weight:700;color:${coneOk ? '#8fff9a' : '#ffb347'}">${Ic('cone')} Zaklepat 20 kuželů: ${this.cones}/${RALLY_CONE_GOAL} – ${coneOk ? `splněno! +${coneBonus.toLocaleString('cs-CZ')} Kč, +60 XP` : res.dnf ? 'nedojeli jste' : `chybělo ${RALLY_CONE_GOAL - this.cones}, úkol nesplněn`}</div>`;
     if (coneOk && !lcNew && (sv.coneWins || 0) < 5) rew += `<div style="opacity:.85;margin-top:2px">Launch control: úkol s kužely splněn ${sv.coneWins}/5×</div>`;
-    if (lcNew) rew += '<div class="lvlup">🚀 ODEMČEN LAUNCH CONTROL! Namontuj ho v servisu (záložka Launch control).</div>';
+    if (lcNew) rew += '<div class="lvlup">' + Ic('rocket') + ' ODEMČEN LAUNCH CONTROL! Namontuj ho v servisu (záložka Launch control).</div>';
     rew += `<div style="opacity:.85;margin-top:4px">Celkem ${net >= 0 ? '+' : ''}${net.toLocaleString('cs-CZ')} Kč${clean ? ' · bonus za čistou jízdu' : ''}</div>`;
     for (const [l, b] of ups) rew += `<div class="lvlup">LEVEL ${l}! Bonus ${b.toLocaleString('cs-CZ')} Kč a nové díly v servisu</div>`;
     const btns = [];
     const nx = rallyStage(sv.stage || 0);
     if (advanced) rew += `<div class="lvlup">Odemčena etapa ${nx.name}${nx.name.includes(RALLY_BIOMES[nx.biome].name) ? '' : ' (' + RALLY_BIOMES[nx.biome].name.toLowerCase() + ')'} – zase o kus těžší!</div>`;
     if (this.opt.net) {
-      if (Net.isHost) btns.push(res.dnf ? { label: '🔁 Znovu', fn: () => Net.start() } : { label: '🏁 Další etapa', fn: () => { Net.mode = (ffa ? 'rallyf:' : 'rally:') + (sv.stage || 0) + (String(Net.mode).endsWith(':s') ? ':s' : ''); Net.setMode && Net.setMode(Net.mode); Net.start(); } });
+      if (Net.isHost) btns.push(res.dnf ? { label: Ic('repeat') + ' Znovu', fn: () => Net.start() } : { label: Ic('flag') + ' Další etapa', fn: () => { Net.mode = (ffa ? 'rallyf:' : 'rally:') + (sv.stage || 0) + (String(Net.mode).endsWith(':s') ? ':s' : ''); Net.setMode && Net.setMode(Net.mode); Net.start(); } });
       else rew += '<div style="opacity:.8;margin-top:6px">Hostitel může spustit další etapu.</div>';
-    } else if (res.dnf) btns.push({ label: '🔁 Zkusit znovu', fn: () => this.startSolo(this.opt.idx, ai) });
+    } else if (res.dnf) btns.push({ label: Ic('repeat') + ' Zkusit znovu', fn: () => this.startSolo(this.opt.idx, ai) });
     else {
-      btns.push({ label: `🏁 Další etapa: ${nx.name}`, fn: () => { this.pick = null; this.startSolo(sv.stage || 0, ai); } });
-      btns.push({ label: ai ? '🔁 Odvetu!' : '🔁 Jet znovu', alt: true, fn: () => this.startSolo(this.opt.idx, ai) });
+      btns.push({ label: `${Ic('flag')} Další etapa: ${nx.name}`, fn: () => { this.pick = null; this.startSolo(sv.stage || 0, ai); } });
+      btns.push({ label: ai ? Ic('repeat') + ' Odvetu!' : Ic('repeat') + ' Jet znovu', alt: true, fn: () => this.startSolo(this.opt.idx, ai) });
     }
-    btns.push({ label: '🔧 Do servisu', alt: true, fn: () => { this.exit(); this.enterGarage(); } });
+    btns.push({ label: Ic('wrench') + ' Do servisu', alt: true, fn: () => { this.exit(); this.enterGarage(); } });
     this.say(null);
     this._resCols = ['Posádka', 'Čas', 'Ztráta', 'Oprava'];
     Game.showResults({ win: ai ? !res.dnf && pos <= 3 : ffa ? !res.dnf && pos === 1 : !res.dnf && (!multi || won) && medal > 0, title: res.dnf ? 'NEDOJELI JSTE' : ai || ffa ? (pos === 1 ? 'VYHRÁL JSI!' : `${pos}. MÍSTO`) : multi ? (won ? 'VYHRÁLI JSTE!' : 'DRUZÍ') : medal ? 'V CÍLI!' : 'DOJELI JSTE', text: txt, cols: ['Posádka', 'Čas', 'Ztráta', 'Oprava'], rows, reward: rew, buttons: btns });

@@ -237,7 +237,7 @@ const Coop = {
     this.pax = seat; Player.inCar = true; Player.lookYaw = 0; Player.lookPitch = 0;
     Game.car.parts.root.add(Game.camera); this.paxCam();
     Sfx.click && Sfx.click();
-    Game.msg(seat >= 2 ? '🚗 Sedíš na korbě společného auta · E = vystoupit · střílet můžeš všemi zbraněmi' : '🚗 Sedíš jako spolujezdec · E = vystoupit · střílet můžeš z okna', 'good');
+    Game.msg(seat >= 2 ? Ic('car') + ' Sedíš na korbě společného auta · E = vystoupit · střílet můžeš všemi zbraněmi' : Ic('car') + ' Sedíš jako spolujezdec · E = vystoupit · střílet můžeš z okna', 'good');
   },
   paxCam() { const S = COOP_SEATS[this.pax] || COOP_SEATS[1]; Game.camera.position.set(S[0], S[1] + 0.63, S[2]); Game.camera.rotation.set(Player.lookPitch, Math.PI + Player.lookYaw, 0); },
   paxUpdate() {
@@ -259,7 +259,7 @@ const Coop = {
 
   // ---------- úpravy společného auta: žádost → hostitel ověří a provede → rozešle stav ----------
   req(op, a, cb, internal) {
-    if (!internal && this.busy && performance.now() - this.busy < 3000) { Game.msg('⏳ Čeká se na potvrzení od hostitele…', 'warn'); return; }
+    if (!internal && this.busy && performance.now() - this.busy < 3000) { Game.msg(Ic('hourglass') + ' Čeká se na potvrzení od hostitele…', 'warn'); return; }
     const q = Object.assign({ t: 'kreq', op, rid: ++this.rid }, a);
     if (cb) this.cbs[q.rid] = cb;
     if (Net.isHost) { this.hostOp(Net.slot, q); return; }
@@ -644,7 +644,7 @@ const Coop = {
       if (h && h.target) {
         this._lateDone = true; const q = Odysea.matePos(h);
         Player.x = q.x + 3; Player.z = q.z + 3; Player.y = World.groundAt(Player.x, Player.z); Player.vy = 0;
-        Game.msg('🤝 Připojil ses k rozjeté výpravě – jsi u hostitele', 'good');
+        Game.msg(Ic('handshake') + ' Připojil ses k rozjeté výpravě – jsi u hostitele', 'good');
       }
     }
     // hostitel: polohy banditů všem (10× za s, jen dokud nějací jsou)

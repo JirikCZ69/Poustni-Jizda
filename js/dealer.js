@@ -310,19 +310,19 @@ const Dealer = {
   render() {
     const s = this.sv(), w = this.wallets(), c = this.car(this.prev);
     $('dlTitle').innerHTML = `<span style="font-size:13px;opacity:.85">Za postup v módech se odemykají další auta.<br>Vybrané auto jezdí v Odysei, dragu i rally.</span>`;
-    $('dlMoney').innerHTML = `💰 <b>${(w.rally + w.drag).toLocaleString('cs-CZ')} Kč</b><br><span style="font-size:12px;opacity:.8">rally ${w.rally.toLocaleString('cs-CZ')} · drag ${w.drag.toLocaleString('cs-CZ')}</span>`;
+    $('dlMoney').innerHTML = `${Ic('coins')} <b>${(w.rally + w.drag).toLocaleString('cs-CZ')} Kč</b><br><span style="font-size:12px;opacity:.8">rally ${w.rally.toLocaleString('cs-CZ')} · drag ${w.drag.toLocaleString('cs-CZ')}</span>`;
     let h = `<h3>${c.n}</h3><div style="font-size:14px;opacity:.9;margin-bottom:8px">${c.d}</div>`;
     h += `<div class="gEst" style="font-size:13px">Jezdí a funguje úplně stejně jako stará kára (díly, opravy, tuning) – liší se jen tvarem a vzhledem.</div>`;
     $('dlInfo').innerHTML = h;
     const tab = this.tab || 'cars';
-    let l = `<div class="dlTabs"><button data-dtab="cars" class="${tab === 'cars' ? 'on' : ''}">🚗 Auta</button><button data-dtab="skins" class="${tab === 'skins' ? 'on' : ''}">🎨 Polepy (${SKINS.length})</button></div>`;
+    let l = `<div class="dlTabs"><button data-dtab="cars" class="${tab === 'cars' ? 'on' : ''}">${Ic('car')} Auta</button><button data-dtab="skins" class="${tab === 'skins' ? 'on' : ''}">${Ic('palette')} Polepy (${SKINS.length})</button></div>`;
     if (tab === 'skins') { $('dlList').innerHTML = l + this.renderSkins() + '<div style="font-size:12px;opacity:.7;margin-top:8px">Klikni na polep = vyzkoušet na autě. Barvu laku pod polepem mění sprej (Odysea) nebo lak v rally/dragu.</div>'; return; }
     l += '<h3>Auta na prodej</h3>';
     for (const q of DEALER_CARS) {
       const own = s.own.includes(q.id), on = this.sel() === q.id, open = this.unlocked(q), view = this.prev === q.id;
-      const reqs = q.req.map(([k, v]) => { const R = DEALER_REQ[k], hv = R.have(), ok = hv >= v; return `<i style="color:${ok ? '#8fd36b' : '#ffb08a'}">${ok ? '✔' : '✘'} ${R.n(v)}${ok ? '' : ` (máš ${R.fmt(hv)})`}</i>`; }).join('');
-      const btn = on ? '<span class="gOk">✔ jezdíš s ním</span>' : own ? `<button data-dsel="${q.id}">Vybrat</button>`
-        : !open ? '<span class="gLock">🔒 zamčeno</span>' : `<button data-dbuy="${q.id}" ${w.rally + w.drag < q.price ? 'disabled' : ''}>Koupit ${q.price.toLocaleString('cs-CZ')} Kč</button>`;
+      const reqs = q.req.map(([k, v]) => { const R = DEALER_REQ[k], hv = R.have(), ok = hv >= v; return `<i style="color:${ok ? '#8fd36b' : '#ffb08a'}">${ok ? Ic('check') : Ic('x')} ${R.n(v)}${ok ? '' : ` (máš ${R.fmt(hv)})`}</i>`; }).join('');
+      const btn = on ? '<span class="gOk">' + Ic('check') + ' jezdíš s ním</span>' : own ? `<button data-dsel="${q.id}">Vybrat</button>`
+        : !open ? '<span class="gLock">' + Ic('lock') + ' zamčeno</span>' : `<button data-dbuy="${q.id}" ${w.rally + w.drag < q.price ? 'disabled' : ''}>Koupit ${q.price.toLocaleString('cs-CZ')} Kč</button>`;
       l += `<div class="gItem dlCar${on ? ' eq' : ''}${!open && !own ? ' lock' : ''}${view ? ' view' : ''}" data-dview="${q.id}"><div><b>${q.n}</b><span>${q.d}</span>${own ? '' : reqs}</div>${btn}</div>`;
     }
     l += '<div style="font-size:12px;opacity:.7;margin-top:8px">Klikni na auto = prohlédnout si ho. Platí se z peněz z rally a dragu (nejdřív z rally).</div>';

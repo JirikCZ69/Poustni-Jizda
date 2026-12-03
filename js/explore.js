@@ -4,14 +4,14 @@ SUPPLIES.dalekohled = { name: 'Dalekohled (E = koukat, I = označit místo)', ca
 SUPPLIES.blackbox = { name: 'Černá skříňka z letadla (cennost)', cat: 'valuable', value: 60 };
 
 const POI = {
-  letadlo: { n: 'Zřícené letadlo', ic: '✈', smoke: 0x2a2624, rad: 14, w: 1.2 },
-  bunkr: { n: 'Vojenský bunkr', ic: '🛡', smoke: 0x7ab84a, rad: 11, w: 1 },
-  oaza: { n: 'Oáza', ic: '🌴', smoke: 0x8ad8f0, rad: 13, w: 1 },
-  dul: { n: 'Opuštěný důl', ic: '⛏', smoke: 0xd0a040, rad: 13, w: 1 },
-  nomadi: { n: 'Osada nomádů', ic: '⛺', smoke: 0xece4d4, rad: 13, w: 1 },
-  vlak: { n: 'Vykolejený vlak', ic: '🚂', smoke: 0x8a8a88, rad: 17, w: 0.9 },
-  radio: { n: 'Radiostanice', ic: '📡', smoke: null, rad: 9, w: 0.8 },
-  tabor: { n: 'Tábor banditů', ic: '☠', smoke: 0x6a3a22, rad: 13, w: 1 },
+  letadlo: { n: 'Zřícené letadlo', ic: 'plane', smoke: 0x2a2624, rad: 14, w: 1.2 },
+  bunkr: { n: 'Vojenský bunkr', ic: 'shield', smoke: 0x7ab84a, rad: 11, w: 1 },
+  oaza: { n: 'Oáza', ic: 'palm', smoke: 0x8ad8f0, rad: 13, w: 1 },
+  dul: { n: 'Opuštěný důl', ic: 'pickaxe', smoke: 0xd0a040, rad: 13, w: 1 },
+  nomadi: { n: 'Osada nomádů', ic: 'tent', smoke: 0xece4d4, rad: 13, w: 1 },
+  vlak: { n: 'Vykolejený vlak', ic: 'train', smoke: 0x8a8a88, rad: 17, w: 0.9 },
+  radio: { n: 'Radiostanice', ic: 'antenna', smoke: null, rad: 9, w: 0.8 },
+  tabor: { n: 'Tábor banditů', ic: 'skull', smoke: 0x6a3a22, rad: 13, w: 1 },
 };
 const POI_LOOT = {
   letadlo: [4, 0.5, [['medkit', 2], ['defib', 0.6], ['watch', 1.5], ['gold', 0.6], ['ammo_pistol', 1], ['ammo_rifle', 1], ['w_smg', 0.5], ['w_pistol', 1], ['energy', 1], ['food', 1], ['dalekohled', 0.7]]],
@@ -28,7 +28,7 @@ const EVENTS = [['prepad', 2], ['stopar', 2], ['karavana', 1.4], ['letadlo', 1.1
 const Explore = {
   cells: new Map(), pings: [], evs: [], beacons: new Map(), binoc: false, mapZoom: 0,
   mats: new Map(),
-  msg(t, c) { Game.msg(String(t).replace(/<[^>]+>/g, ''), c); },
+  msg(t, c) { Game.msg(String(t).replace(/<(?!\/?(svg|path)\b)[^>]+>/g, ''), c); },   // HTML značky pryč, ikonky zůstanou
   mat(c) { let m = this.mats.get(c); if (!m) { m = U.mat(c); this.mats.set(c, m); } return m; },
   smokeTex() {
     if (!this._st) { const s = document.createElement('canvas'); s.width = s.height = 64; const q = s.getContext('2d'), g = q.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); this._st = new THREE.CanvasTexture(s); }
@@ -210,7 +210,7 @@ const Explore = {
       [[-4, -3, 0.3], [4, -4, -0.4]].forEach(([x, z, ry]) => { b.prism('fabric', 3.2, 2.2, 3.6, x, 0, z, 0x3a3428, ry); col(x, z, 3, 3.4, ry); });
       fire(0, 0);
       const wr = grp(-6, 0.7, 3, 0, 0.9, 0.12); bx(1.9, 0.6, 4.2, 0, 0, 0, 0x5a2a20, 0, 0, 0, wr); bx(1.7, 0.6, 2, 0, 0.55, -0.4, 0x4a2018, 0, 0, 0, wr); col(-6, 3, 2, 4.3, 0.9);
-      b.box('vc', 0.12, 6, 0.12, 6, 3, -1, 0x4a3420); const fl = put(new THREE.PlaneGeometry(1.6, 1), new THREE.MeshBasicMaterial({ map: U.textTexture('☠', 128, 80, '#1a1a1a', '#f0f0f0'), side: THREE.DoubleSide }), 6.85, 5.4, -1); fl.userData.ownMat = true; fl.castShadow = false;
+      b.box('vc', 0.12, 6, 0.12, 6, 3, -1, 0x4a3420); const fl = put(new THREE.PlaneGeometry(1.6, 1), new THREE.MeshBasicMaterial({ map: Ic.texture('skull', 128, 80, '#1a1a1a', '#f0f0f0'), side: THREE.DoubleSide }), 6.85, 5.4, -1); fl.userData.ownMat = true; fl.castShadow = false;
       b.box('vc', 1.6, 1, 1, 0, 0.5, -6, 0x4a3a2a, true); b.box('vc', 1.65, 0.1, 1.05, 0, 1.02, -6, 0x2a2a2a);
       slots = [[0, 0, -4.8], [1, 0, -5], [-1, 0, -5.2], [-4, 0, -0.8], [4, 0, -1.8], [2, 0, 2]];
     }
@@ -236,10 +236,10 @@ const Explore = {
     for (const [, bc] of this.beacons) sc.remove(bc.g); this.beacons.clear();
     for (const p of this.pings) sc.remove(p.g); this.pings = [];
     for (const e of this.evs) this.evRemove(e); this.evs = [];
-    this.cells = new Map(); this.binoc = false; this.mapZoom = 0; this.showMap(false); this._cellT = 0;
+    this.cells = new Map(); this.binoc = false; this.mapZoom = 0; this.mapOn = false; this.mapV = null; this.showMap(false); this._cellT = 0;
     this.evRng = U.rng((World.seed * 3 + 11) >>> 0); this.nextEv = 1400 + this.evRng() * 900;
     this.healMsg = 0;
-    setTimeout(() => { if (Game.playing) Explore.msg(`🗺 <b>${Settings.keyName(Settings.key('map'))}</b> = mapa průzkumu · <b>${Settings.keyName(Settings.key('ping'))}</b> = označit místo · Barevný kouř na obzoru = zajímavé místo mimo silnici!`, 'good'); }, 9000);
+    setTimeout(() => { if (Game.playing) Explore.msg(`${Ic('map')} <b>${Settings.keyName(Settings.key('map'))}</b> = mapa průzkumu · <b>${Settings.keyName(Settings.key('ping'))}</b> = označit místo · Barevný kouř na obzoru = zajímavé místo mimo silnici!`, 'good'); }, 9000);
   },
   update(dt, km) {
     if (!World.pois || !Game.playing) return;
@@ -261,8 +261,8 @@ const Explore = {
         if (f.fire) { const s = 0.8 + Math.sin(t * 17 + h.id) * 0.12 + Math.random() * 0.12; f.fire.scale.set(1, s, 1); f.light.intensity = 1.1 + Math.random() * 0.4; }
         if (f.blink) f.blink.visible = Math.sin(t * 4) > 0;
       }
-      if (h.heal && d < 10 && Player.alive && Player.health < Player.maxHealth) { Player.health = Math.min(Player.maxHealth, Player.health + dt * 6); if (t - this.healMsg > 30) { this.healMsg = t; Explore.msg('🌴 Oáza tě osvěžuje – zdraví se rychle doplňuje', 'good'); } }
-      if (h.poi === 'tabor' && !h.raided && d < 75 && Player.alive) { h.raided = true; this.banditsAt(h.x, h.z, 2, h.ry); Explore.msg('☠ Tábor banditů! Vyjíždějí proti tobě – v táboře je jejich kořist.', 'bad'); Sfx.horn && Sfx.horn(); }
+      if (h.heal && d < 10 && Player.alive && Player.health < Player.maxHealth) { Player.health = Math.min(Player.maxHealth, Player.health + dt * 6); if (t - this.healMsg > 30) { this.healMsg = t; Explore.msg(Ic('palm') + ' Oáza tě osvěžuje – zdraví se rychle doplňuje', 'good'); } }
+      if (h.poi === 'tabor' && !h.raided && d < 75 && Player.alive) { h.raided = true; this.banditsAt(h.x, h.z, 2, h.ry); Explore.msg(Ic('skull') + ' Tábor banditů! Vyjíždějí proti tobě – v táboře je jejich kořist.', 'bad'); Sfx.horn && Sfx.horn(); }
       if (h.poi === 'bunkr' && h.doorMesh) {
         const lv = h.levers || [], now = t;
         lv.forEach((l, i) => { const on = (h.lev && h.lev[i] > now) || h.open; l.g.rotation.x = U.lerp(l.g.rotation.x, on ? 0.9 : -0.6, dt * 8); });
@@ -282,7 +282,8 @@ const Explore = {
     // náhodné události na cestě
     if (Game.maxS >= this.nextEv - 320) { this.startEvent(this.nextEv); this.nextEv += 1300 + this.evRng() * 1100; }
     for (let i = this.evs.length - 1; i >= 0; i--) { const e = this.evs[i]; if (this.evUpdate(e, dt, t) === false || Math.hypot(e.x - px, e.z - pz) > 1100) { this.evRemove(e); this.evs.splice(i, 1); } }
-    if (this.mapZoom && (this._mapT = (this._mapT || 0) - dt) <= 0) { this._mapT = 0.2; this.drawMap(); }
+    if (this.mapOn && (!Player.alive || Player.downed)) this.closeMap(false);
+    if (this.mapOn && !this._mDrag && (this._mapT = (this._mapT || 0) - dt) <= 0) { this._mapT = 0.2; this.drawMap(); }
   },
   reveal(x, z, R) {
     const C = 25, r = Math.ceil(R / C), cx = Math.floor(x / C), cz = Math.floor(z / C);
@@ -316,9 +317,9 @@ const Explore = {
     if (h.disc) return; h.disc = true; h.seen = true;
     const D = POI[h.poi];
     if (mine) {
-      Game.bigText(`${D.ic} ${D.n.toUpperCase()}`); Explore.msg(`🧭 Objeveno: <b>${D.n}</b>${this.hint(h)}`, 'good'); Sfx.coin && Sfx.coin();
+      Game.bigText(`${Ic(D.ic)} ${D.n.toUpperCase()}`); Explore.msg(`${Ic('compass')} Objeveno: <b>${D.n}</b>${this.hint(h)}`, 'good'); Sfx.coin && Sfx.coin();
       Career.ev('poi'); if (Net.active) Net.send({ t: 'xdisc', id: h.id });
-    } else Explore.msg(`🧭 Kámoš objevil: <b>${D.n}</b> – je na mapě (${Settings.keyName(Settings.key('map'))})`, 'good');
+    } else Explore.msg(`${Ic('compass')} Kámoš objevil: <b>${D.n}</b> – je na mapě (${Settings.keyName(Settings.key('map'))})`, 'good');
   },
   hint(h) {
     return { letadlo: ' – uvnitř trupu a u ocasu (černá skříňka!) je kořist', bunkr: ' – dveře otevřou páky po stranách' + (Odysea.coop ? ' (každý jednu, naráz!)' : ' (drž E na páce)'), oaza: ' – u vody se rychle hojíš', dul: ' – v tunelu jsou kvalitní díly a zlato, vezmi čelovku', nomadi: ' – nomád obchoduje (E)', vlak: ' – kolem vagonů je rozsypaný náklad', radio: ' – vysílačka uvnitř odhalí místa na mapě', tabor: ' – kořist banditů je v bedně uprostřed' }[h.poi] || '';
@@ -346,8 +347,8 @@ const Explore = {
   solo() { return !Odysea.coop || !Odysea.aliveMates().length; },
   action(t) {
     const h = t.h;
-    if (t.kind === 'radio') return h.used ? { text: '📡 Vysílačka už je vybitá' } : { text: '<b>Drž E</b> – 📡 naladit vysílačku (odhalí místa na mapě)', hold: true, time: 3 };
-    if (this.solo()) return { text: '<b>Drž E</b> – 🔧 páka bunkru (sám to trvá déle a spustí alarm)', hold: true, time: 6 };
+    if (t.kind === 'radio') return h.used ? { text: Ic('antenna') + ' Vysílačka už je vybitá' } : { text: '<b>Drž E</b> – ' + Ic('antenna') + ' naladit vysílačku (odhalí místa na mapě)', hold: true, time: 3 };
+    if (this.solo()) return { text: '<b>Drž E</b> – ' + Ic('wrench') + ' páka bunkru (sám to trvá déle a spustí alarm)', hold: true, time: 6 };
     const other = (h.lev || []).some((v, i) => i !== t.i && v > performance.now() / 1000);
     return { text: `<b>Drž E</b> – páka bunkru · ${other ? '<b style="color:#8fe38a">kámoš drží druhou – teď!</b>' : 'kámoš musí naráz držet druhou páku'}`, hold: true, time: 0.6 };
   },
@@ -355,7 +356,7 @@ const Explore = {
     const h = T.h;
     if (T.kind === 'radio') return this.useRadio(h, true);
     if (T.kind !== 'lever' || h.open) return;
-    if (this.solo()) { this.openBunker(h, true); this.banditsAt(h.x, h.z, 1, h.ry); Explore.msg('🚨 Alarm! Přijíždějí bandité.', 'bad'); return; }
+    if (this.solo()) { this.openBunker(h, true); this.banditsAt(h.x, h.z, 1, h.ry); Explore.msg(Ic('siren') + ' Alarm! Přijíždějí bandité.', 'bad'); return; }
     h.lev = h.lev || []; h.lev[T.i] = performance.now() / 1000 + 1.2; Game.holdT = 0.01;
     Net.send({ t: 'xlev', id: h.id, i: T.i });
     this.checkLevers(h);
@@ -364,16 +365,16 @@ const Explore = {
   openBunker(h, mine) {
     if (h.open) return; h.open = true;
     if (h.doorCol) { h.doorCol.x = 1e6; h.doorCol.z = 1e6; }
-    Explore.msg('🛡 Dveře bunkru se otevírají!', 'good'); Sfx.burst && Sfx.burst(1.2, 200, 0.5, 'lowpass', true); Career.ev('event');
+    Explore.msg(Ic('shield') + ' Dveře bunkru se otevírají!', 'good'); Sfx.burst && Sfx.burst(1.2, 200, 0.5, 'lowpass', true); Career.ev('event');
     if (mine && Net.active) Net.send({ t: 'xopen', id: h.id });
   },
   useRadio(h, mine) {
     if (h.used) return; h.used = true;
     let n = 0; for (const q of World.pois) if (!q.seen && Math.abs(q.s - h.s) < 5000) { q.seen = true; n++; }
     if (mine) {
-      Explore.msg(`📡 Zachycené vysílání: na mapě se objevilo ${n} míst${Odysea.useMap ? ' a souřadnice pokladu' : ''}!`, 'good'); Odysea.useMap && Odysea.useMap(); Career.ev('event');
+      Explore.msg(`${Ic('antenna')} Zachycené vysílání: na mapě se objevilo ${n} míst${Odysea.useMap ? ' a souřadnice pokladu' : ''}!`, 'good'); Odysea.useMap && Odysea.useMap(); Career.ev('event');
       if (Net.active) Net.send({ t: 'xradio', id: h.id });
-    } else Explore.msg(`📡 Kámoš naladil vysílačku – na mapě přibylo ${n} míst`, 'good');
+    } else Explore.msg(`${Ic('antenna')} Kámoš naladil vysílačku – na mapě přibylo ${n} míst`, 'good');
   },
   onNet(d) {
     const h = World.pois && World.pois[d.id | 0];
@@ -388,7 +389,7 @@ const Explore = {
   toggleBinoc(on) {
     on = on === undefined ? !this.binoc : on; if (on === this.binoc) return;
     this.binoc = on; $('xBinoc').style.display = on ? 'block' : 'none';
-    if (on) Explore.msg(`🔭 Dalekohled: <b>${Settings.keyName(Settings.key('ping'))}</b> označí místo pro kámoše (až 2 km), E = schovat`, 'good');
+    if (on) Explore.msg(`${Ic('binoculars')} Dalekohled: <b>${Settings.keyName(Settings.key('ping'))}</b> označí místo pro kámoše (až 2 km), E = schovat`, 'good');
   },
   ping() {
     if (!Game.playing || !Player.alive || Game.inCar && !Odysea.riding()) { if (Game.inCar) Explore.msg('Označit místo jde pěšky (nebo jako spolujezdec)', 'warn'); return; }
@@ -413,59 +414,124 @@ const Explore = {
     if (this.pings.length > 6) { Game.scene.remove(this.pings[0].g); this.pings.shift(); }
     this.pings.push({ g, beam, dia, x, z, life: 90, slot, nick });
     const d = Math.round(Math.hypot(x - Player.x, z - Player.z)), near = World.pois.find(h => Math.hypot(h.x - x, h.z - z) < h.rad + 25);
-    Explore.msg(`📍 ${nick === 'Ty' ? 'Označil jsi' : String(nick).replace(/[<>&]/g, '') + ' označil'} místo · ${d} m${near && near.seen ? ' · ' + POI[near.poi].ic + ' ' + POI[near.poi].n : ''}`, 'good');
+    Explore.msg(`${Ic('pin')} ${nick === 'Ty' ? 'Označil jsi' : String(nick).replace(/[<>&]/g, '') + ' označil'} místo · ${d} m${near && near.seen ? ' · ' + Ic(POI[near.poi].ic) + ' ' + POI[near.poi].n : ''}`, 'good');
   },
 
   // ---------- mapa ----------
-  toggleMap() { this.mapZoom = (this.mapZoom + 1) % 3; this.showMap(!!this.mapZoom); if (this.mapZoom) this.drawMap(); },
+  // K otevře mapu s kurzorem: táhnutím myší se posouvá, kolečkem přibližuje (kolem kurzoru), pravým tlačítkem se označí místo.
+  // Hra mezitím běží (jde i dál řídit), jen se nemíří ani nestřílí. K / Esc mapu zavře a myš se zase zamkne.
+  toggleMap() { if (this.mapOn) this.closeMap(); else this.openMap(); },
+  openMap() {
+    if (!Game.playing) return;
+    this.mapOn = true; this.mapZoom = 1; Game.mouseDown = false; Game.aim = false;
+    this.mapV = { x: Player.x, z: Player.z, span: this.mapV ? this.mapV.span : 1400 };   // vždy od tebe, zoom zůstane
+    this.showMap(true); this.drawMap();
+    if (document.exitPointerLock) document.exitPointerLock();
+  },
+  closeMap(relock = true) {
+    if (!this.mapOn) return;
+    this.mapOn = false; this.mapZoom = 0; this._mDrag = null; this.showMap(false);
+    if (relock && Game.playing && !Game.paused && Player.alive) Game.lock();
+  },
   showMap(on) {
     let el = $('xMap');
     if (!el) {
       el = document.createElement('div'); el.id = 'xMap';
-      el.style.cssText = 'position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:25;pointer-events:none;background:rgba(10,6,2,.45)';
-      el.innerHTML = '<div style="position:relative;width:min(92vh,92vw);aspect-ratio:1"><canvas id="xMapCv" width="900" height="900" style="width:100%;height:100%;border-radius:14px;border:2px solid rgba(255,207,134,.5);box-shadow:0 20px 60px rgba(0,0,0,.6)"></canvas></div>';
+      el.innerHTML = `<div class="xmBox"><canvas id="xMapCv"></canvas>
+        <div class="xmTop"><b>${Ic('map')} MAPA PRŮZKUMU</b><span id="xmInfo"></span></div>
+        <div class="xmBtns"><button data-xm="in" title="Přiblížit">+</button><button data-xm="out" title="Oddálit">−</button><button data-xm="me" title="Zpátky na mě">${Ic('navArrow')}</button><button data-xm="close" title="Zavřít">${Ic('x')}</button></div>
+        <div class="xmHelp">táhni myší = posun · kolečko = přiblížit / oddálit · pravé tlačítko = označit místo · <span id="xmKey"></span> / Esc = zavřít</div></div>`;
       document.body.appendChild(el);
+      const cv = el.querySelector('canvas'), V = () => this.mapV;
+      const toWorld = (e) => { const r = cv.getBoundingClientRect(), v = V(), sc = r.width / v.span; return { x: v.x + (e.clientX - r.left - r.width / 2) / sc, z: v.z + (e.clientY - r.top - r.height / 2) / sc }; };
+      cv.addEventListener('pointerdown', (e) => {
+        if (e.button === 2) { const w = toWorld(e); this.pingAt(w.x, w.z); return; }
+        if (e.button !== 0) return;
+        this._mDrag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
+      });
+      cv.addEventListener('pointermove', (e) => {
+        const d = this._mDrag; if (!d) return;
+        const r = cv.getBoundingClientRect(), sc = r.width / V().span;
+        V().x -= (e.clientX - d.x) / sc; V().z -= (e.clientY - d.y) / sc; d.x = e.clientX; d.y = e.clientY; V().keep = true; this.drawMap();
+      });
+      const up = () => { this._mDrag = null; cv.style.cursor = ''; };
+      cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+      cv.addEventListener('wheel', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        this.zoomMap(Math.pow(1.0018, e.deltaMode ? e.deltaY * 33 : e.deltaY), e);
+      }, { passive: false });
+      cv.addEventListener('contextmenu', (e) => e.preventDefault());
+      el.querySelector('.xmBtns').onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return; const a = b.dataset.xm;
+        if (a === 'in') this.zoomMap(1 / 1.6); else if (a === 'out') this.zoomMap(1.6);
+        else if (a === 'me') { this.mapV = { x: Player.x, z: Player.z, span: this.mapV.span }; this.drawMap(); }
+        else if (a === 'close') this.closeMap();
+      };
     }
     el.style.display = on ? 'flex' : 'none';
+    if (on) $('xmKey').textContent = Settings.keyName(Settings.key('map'));
+  },
+  // zoom kolem bodu pod kurzorem (bez události = kolem středu)
+  zoomMap(f, e) {
+    const v = this.mapV, cv = $('xMapCv'); if (!v || !cv) return;
+    const ns = U.clamp(v.span * f, 250, 9000);
+    if (e) { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left - r.width / 2) / r.width, pz = (e.clientY - r.top - r.height / 2) / r.width; v.x += px * (v.span - ns); v.z += pz * (v.span - ns); }
+    v.span = ns; v.keep = true; this.drawMap();
+  },
+  pingAt(x, z) {
+    if (!Game.playing || !Player.alive) return;
+    const y = World.height(x, z);
+    this.addPing(x, y, z, Net.active ? Net.slot : 0, 'Ty');
+    if (Net.active) Net.send({ t: 'xping', x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, z: Math.round(z * 10) / 10 });
+    Sfx.tone && Sfx.tone(980, 0.12, 0.15, 'sine'); this.drawMap();
   },
   drawMap() {
-    const cv = $('xMapCv'); if (!cv) return;
-    const g = cv.getContext('2d'), W = 900, span = this.mapZoom === 1 ? 1400 : 4500, sc = W / span, cx = Player.x, cz = Player.z - span * 0.18;
-    const X = (x) => W / 2 + (x - cx) * sc, Y = (z) => W / 2 + (z - cz) * sc;
-    g.fillStyle = '#1c140c'; g.fillRect(0, 0, W, W);
-    g.globalAlpha = 0.08; for (let i = 0; i < 300; i++) { g.fillStyle = i % 2 ? '#3a2a1a' : '#000'; g.fillRect((i * 97) % W, (i * 57 + i * i) % W, 3, 3); } g.globalAlpha = 1;
-    const C = 25, s = C * sc + 0.6, x0 = cx - span / 2 - C, x1 = cx + span / 2, z0 = cz - span / 2 - C, z1 = cz + span / 2;
+    const cv = $('xMapCv'); if (!cv || !this.mapOn) return;
+    const cw = Math.round(cv.clientWidth), chh = Math.round(cv.clientHeight); if (!cw || !chh) return;
+    if (cv.width !== cw || cv.height !== chh) { cv.width = cw; cv.height = chh; }
+    const g = cv.getContext('2d'), W = cw, H = chh, v = this.mapV, span = v.span, sc = W / span, cx = v.x, cz = v.z, spanZ = H / sc;
+    const X = (x) => W / 2 + (x - cx) * sc, Y = (z) => H / 2 + (z - cz) * sc;
+    g.fillStyle = '#1c140c'; g.fillRect(0, 0, W, H);
+    g.globalAlpha = 0.08; for (let i = 0; i < 400; i++) { g.fillStyle = i % 2 ? '#3a2a1a' : '#000'; g.fillRect((i * 97) % W, (i * 57 + i * i) % H, 3, 3); } g.globalAlpha = 1;
+    const C = 25, s = C * sc + 0.6, x0 = cx - span / 2 - C, x1 = cx + span / 2, z0 = cz - spanZ / 2 - C, z1 = cz + spanZ / 2;
     for (const [k, col] of this.cells) { const i = k.indexOf(','), x = +k.slice(0, i) * C, z = +k.slice(i + 1) * C; if (x < x0 || x > x1 || z < z0 || z > z1) continue; g.fillStyle = col; g.fillRect(X(x), Y(z), s, s); }
     // silnice (jen prozkoumané kusy)
     g.strokeStyle = '#3a3230'; g.lineWidth = Math.max(3, 7 * sc); g.lineCap = 'round'; g.beginPath(); let pen = false;
-    const P = World.pts, step = this.mapZoom === 1 ? 2 : 5;
+    const P = World.pts, step = sc > 0.4 ? 1 : sc > 0.15 ? 2 : 5;
     for (let i = 0; i < P.length; i += step) { const p = P[i]; if (p.z < z0 - 50 || p.z > z1 + 50) { pen = false; continue; } const k = Math.floor(p.x / C) + ',' + Math.floor(p.z / C); if (!this.cells.has(k)) { pen = false; continue; } if (pen) g.lineTo(X(p.x), Y(p.z)); else g.moveTo(X(p.x), Y(p.z)); pen = true; }
     g.stroke(); g.strokeStyle = 'rgba(240,220,140,.6)'; g.lineWidth = 1; g.setLineDash([6, 8]); g.stroke(); g.setLineDash([]);
     // budovy u silnice
-    g.fillStyle = '#6a4a30'; for (const h of World.houses) { if (h.poi || !this.cells.has(Math.floor(h.x / C) + ',' + Math.floor(h.z / C))) continue; const q = Math.max(4, h.rad * sc * 0.8); g.fillRect(X(h.x) - q / 2, Y(h.z) - q / 2, q, q); if (h.npc && h.type === 'obchod') { g.font = '16px sans-serif'; g.fillText('🛒', X(h.x) - 8, Y(h.z) - 8); } }
+    for (const h of World.houses) {
+      if (h.poi || !this.cells.has(Math.floor(h.x / C) + ',' + Math.floor(h.z / C))) continue;
+      const q = Math.max(4, h.rad * sc * 0.8); g.fillStyle = '#6a4a30'; g.fillRect(X(h.x) - q / 2, Y(h.z) - q / 2, q, q);
+      if (h.npc && h.type === 'obchod') { g.beginPath(); g.arc(X(h.x), Y(h.z) - q / 2 - 11, 10, 0, 7); g.fillStyle = 'rgba(20,14,8,.85)'; g.fill(); Ic.draw(g, 'cart', X(h.x) - 7, Y(h.z) - q / 2 - 18, 14, '#ffcf86'); }
+    }
     // zajímavá místa
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const h of World.pois) {
-      if (!h.seen) continue; const x = X(h.x), y = Y(h.z); if (x < -40 || x > W + 40 || y < -40 || y > W + 40) continue;
+      if (!h.seen) continue; const x = X(h.x), y = Y(h.z); if (x < -60 || x > W + 60 || y < -60 || y > H + 60) continue;
       const D = POI[h.poi];
       g.beginPath(); g.arc(x, y, 17, 0, Math.PI * 2); g.fillStyle = h.disc ? 'rgba(255,207,134,.92)' : 'rgba(80,70,60,.85)'; g.fill(); g.lineWidth = 2; g.strokeStyle = h.disc ? '#fff' : '#aaa'; g.stroke();
-      g.font = '18px sans-serif'; g.fillStyle = '#000'; g.fillText(h.disc ? D.ic : '?', x, y + 1);
-      g.font = 'bold 13px Arial'; g.fillStyle = h.disc ? '#ffe8c0' : '#bbb'; g.strokeStyle = '#000'; g.lineWidth = 3; const lab = h.disc ? D.n + (h.open ? ' ✔' : '') + (h.used ? ' ✔' : '') : 'neprozkoumáno'; g.strokeText(lab, x, y + 28); g.fillText(lab, x, y + 28);
+      if (h.disc) Ic.draw(g, D.ic, x - 10, y - 10, 20, '#1a1008', 2.2); else { g.font = 'bold 18px Arial'; g.fillStyle = '#ddd'; g.fillText('?', x, y + 1); }
+      g.font = 'bold 13px Arial'; g.fillStyle = h.disc ? '#ffe8c0' : '#bbb'; g.strokeStyle = '#000'; g.lineWidth = 3; const lab = h.disc ? D.n + (h.open || h.used ? ' – vybráno' : '') : 'neprozkoumáno'; g.strokeText(lab, x, y + 28); g.fillText(lab, x, y + 28);
     }
     // bedny
-    for (const d of Odysea.drops) { if (d.opened) continue; g.font = '18px sans-serif'; g.fillText('📦', X(d.x), Y(d.z)); }
+    for (const d of Odysea.drops) { if (d.opened) continue; g.beginPath(); g.arc(X(d.x), Y(d.z), 12, 0, 7); g.fillStyle = 'rgba(255,138,90,.9)'; g.fill(); Ic.draw(g, 'box', X(d.x) - 8, Y(d.z) - 8, 16, '#1a1008', 2.2); }
     // značky, kámoši, auto, já
     for (const p of this.pings) { g.fillStyle = SLOT_COL[p.slot] || '#ffd040'; g.save(); g.translate(X(p.x), Y(p.z)); g.rotate(Math.PI / 4); g.fillRect(-8, -8, 16, 16); g.strokeStyle = '#000'; g.lineWidth = 2; g.strokeRect(-8, -8, 16, 16); g.restore(); }
-    if (!Game.car.exploded) { g.font = '20px sans-serif'; g.fillText('🚗', X(Game.car.x), Y(Game.car.z)); }
+    if (!Game.car.exploded && !Game.inCar) { const x = X(Game.car.x), y = Y(Game.car.z); g.beginPath(); g.arc(x, y, 13, 0, 7); g.fillStyle = 'rgba(20,14,8,.85)'; g.fill(); g.strokeStyle = '#8fd3ff'; g.lineWidth = 2; g.stroke(); Ic.draw(g, 'car', x - 9, y - 9, 18, '#8fd3ff'); }
     if (Net.active) for (const p of Net.others()) { if (!p.target) continue; const q = Odysea.matePos(p); g.beginPath(); g.arc(X(q.x), Y(q.z), 8, 0, 7); g.fillStyle = SLOT_COL[p.slot]; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); g.font = 'bold 13px Arial'; g.fillStyle = '#fff'; g.strokeText(p.nick, X(q.x), Y(q.z) - 16); g.fillText(p.nick, X(q.x), Y(q.z) - 16); }
     g.save(); g.translate(X(Player.x), Y(Player.z)); g.rotate(-(Game.inCar ? Game.car.yaw + Math.PI : Player.yaw)); g.beginPath(); g.moveTo(0, -15); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#ff4a2a'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke(); g.restore();
-    // popisky
-    const disc = World.pois.filter(h => h.disc).length;
-    g.textAlign = 'left'; g.font = 'bold 20px Arial'; g.fillStyle = '#ffcf86'; g.fillText('🗺 MAPA PRŮZKUMU', 18, 30);
-    g.font = '14px Arial'; g.fillStyle = '#e8dcc4'; g.fillText(`Objeveno míst: ${disc} · ${Settings.keyName(Settings.key('map'))} = ${this.mapZoom === 1 ? 'oddálit' : 'zavřít'} · ${Settings.keyName(Settings.key('ping'))} = označit místo`, 18, 54);
-    g.fillText('Kouř na obzoru = zajímavé místo · ? = viděl jsi ho, ale ještě jsi tam nebyl', 18, W - 18);
-    const m = this.mapZoom === 1 ? 200 : 1000; g.fillStyle = '#e8dcc4'; g.fillRect(W - 30 - m * sc, W - 40, m * sc, 4); g.textAlign = 'right'; g.fillText(m >= 1000 ? m / 1000 + ' km' : m + ' m', W - 30, W - 52);
-    g.textAlign = 'center'; g.font = 'bold 16px Arial'; g.fillText('S ▲', W / 2, 22);
+    // hráč mimo výřez: šipka na okraji
+    const px = X(Player.x), pz = Y(Player.z);
+    if (px < 0 || px > W || pz < 0 || pz > H) { const a = Math.atan2(pz - H / 2, px - W / 2), k = Math.min((W / 2 - 24) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 24) / Math.abs(Math.sin(a) || 1e-6)); g.save(); g.translate(W / 2 + Math.cos(a) * k, H / 2 + Math.sin(a) * k); g.rotate(a + Math.PI / 2); g.beginPath(); g.moveTo(0, -12); g.lineTo(9, 8); g.lineTo(-9, 8); g.closePath(); g.fillStyle = '#ff4a2a'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.restore(); }
+    // měřítko
+    const nice = [50, 100, 200, 500, 1000, 2000, 5000], m = nice.find(n => n * sc > 90) || 5000;
+    g.fillStyle = 'rgba(20,14,8,.82)'; g.fillRect(W - 36 - m * sc, H - 76, m * sc + 24, 44);
+    g.font = '13px Arial'; g.fillStyle = '#e8dcc4'; g.fillRect(W - 24 - m * sc, H - 44, m * sc, 4); g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.fillText(m >= 1000 ? m / 1000 + ' km' : m + ' m', W - 24, H - 54);
+    g.beginPath(); g.arc(W - 36, 82, 15, 0, 7); g.fillStyle = 'rgba(20,14,8,.82)'; g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 13px Arial'; g.fillStyle = '#ffcf86'; g.fillText('S', W - 36, 83);
+    const disc = World.pois.filter(h => h.disc).length, inf = $('xmInfo');
+    if (inf) inf.textContent = `Objeveno míst: ${disc} · kouř na obzoru = zajímavé místo · ? = viděl jsi ho, ale ještě jsi tam nebyl`;
   },
 
   // ---------- náhodné události ----------
@@ -519,7 +585,7 @@ const Explore = {
     const px = Player.x, pz = Player.z, d = Math.hypot(e.x - px, e.z - pz), slow = !Game.inCar || Math.abs(Game.car.speed) < 4;
     if (e.kind === 'prepad' && !e.done && Math.hypot(e.ax - px, e.az - pz) < 140) {
       e.done = true; const fx = Math.sin(e.p.t), fz = -Math.cos(e.p.t);
-      this.banditsAt(e.ax + fx * 20, e.az + fz * 20, 2, Math.atan2(-fx, -fz)); Game.bigText('☠ PŘEPADENÍ!'); Explore.msg('☠ Zátaras a bandité! Projeď nebo se braň.', 'bad'); Sfx.horn && Sfx.horn(); Career.ev('event');
+      this.banditsAt(e.ax + fx * 20, e.az + fz * 20, 2, Math.atan2(-fx, -fz)); Game.bigText(Ic('skull') + ' PŘEPADENÍ!'); Explore.msg(Ic('skull') + ' Zátaras a bandité! Projeď nebo se braň.', 'bad'); Sfx.horn && Sfx.horn(); Career.ev('event');
     }
     if (e.kind === 'stopar') {
       e.hz.forEach(s => { s.visible = Math.sin(t * 6) > 0; });
@@ -527,25 +593,25 @@ const Explore = {
         const nd = Math.hypot(e.npc.position.x - px, e.npc.position.z - pz);
         const u = e.npc.userData; if (u.arms) { u.arms[0].rotation.set(-2.6 + Math.sin(t * 7) * 0.4, 0, 0.3); }
         e.npc.rotation.y = Math.atan2(px - e.npc.position.x, pz - e.npc.position.z);
-        if (nd < 60 && !e.warned) { e.warned = true; Explore.msg('🙋 U silnice mává řidič s porouchaným autem…', 'warn'); }
+        if (nd < 60 && !e.warned) { e.warned = true; Explore.msg(Ic('hand_wave') + ' U silnice mává řidič s porouchaným autem…', 'warn'); }
         if (nd < (Game.inCar ? 11 : 5) && slow) {
           e.done = true; Career.ev('event');
           if (e.good) {
-            Explore.msg('🙏 „Díky, že jsi zastavil! Vem si tohle, mně už je to k ničemu.“', 'good');
+            Explore.msg(Ic('heart') + ' „Díky, že jsi zastavil! Vem si tohle, mně už je to k ničemu.“', 'good');
             const R = U.rng(Math.floor(e.s) + 1), km = e.s / 1000 + 3;
             for (let i = 0; i < 3; i++) { const [tp, dd] = Items.rollOne(U.pickWeighted(R(), [['canister', 2], ['medkit', 1.5], ['repairkit', 1.5], ['tire', 1], ['engine', 0.6], ['map', 0.7], ['energy', 1], ['dalekohled', 0.5]]), km, R, 0.5); const ix = e.npc.position.x + Math.cos(i * 2) * 1.2, iz = e.npc.position.z + Math.sin(i * 2) * 1.2; e.objs.push(Items.spawn(tp, ix, World.height(ix, iz), iz, dd)); }
             Career.gain(20, 'pomoc');
           } else {
-            Game.bigText('☠ PAST!'); Explore.msg('😈 „Hehe… kluci, máme ho!“ – byla to léčka!', 'bad');
+            Game.bigText(Ic('skull') + ' PAST!'); Explore.msg(Ic('skull') + ' „Hehe… kluci, máme ho!“ – byla to léčka!', 'bad');
             const fx = Math.sin(e.p.t), fz = -Math.cos(e.p.t); this.banditsAt(e.x - fx * 40, e.z - fz * 40, 2, 0);
             Game.scene.remove(e.npc); e.npc = null;
           }
         }
       }
     }
-    if (e.kind === 'karavana' && !e.said && d < 70) { e.said = true; Explore.msg('🐪 Karavana obchodníků u silnice – zastav a obchoduj (E u obchodníka)', 'good'); Career.ev('event'); }
+    if (e.kind === 'karavana' && !e.said && d < 70) { e.said = true; Explore.msg(Ic('camel') + ' Karavana obchodníků u silnice – zastav a obchoduj (E u obchodníka)', 'good'); Career.ev('event'); }
     if (e.kind === 'letadlo') {
-      if (!e.go && d < 600) { e.go = true; e.t = 0; e.plane.visible = true; Explore.msg('✈ Nad pouští letí hořící letadlo!', 'warn'); Sfx.burst && Sfx.burst(3, 300, 0.25, 'lowpass', true); }
+      if (!e.go && d < 600) { e.go = true; e.t = 0; e.plane.visible = true; Explore.msg(Ic('plane') + ' Nad pouští letí hořící letadlo!', 'warn'); Sfx.burst && Sfx.burst(3, 300, 0.25, 'lowpass', true); }
       if (e.go && !e.crashed) {
         const k = Math.min(1, e.t / 9), x = U.lerp(e.sx, e.ex, k), z = U.lerp(e.sz, e.ez, k), y = e.ey + 220 * (1 - k * k);
         e.plane.position.set(x, y, z); e.plane.rotation.set(0.25 * k, Math.atan2(e.ex - e.sx, e.ez - e.sz), Math.sin(t * 3) * 0.2, 'YXZ');
@@ -556,7 +622,7 @@ const Explore = {
           const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.smokeTex(), color: 0xffa040, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fl.scale.set(40, 40, 1); fl.position.set(e.ex, e.ey + 6, e.ez); Game.scene.add(fl); e.objs.push(fl); e.boom = fl;
           Odysea.spawnDrop(e.ex + 4, e.ez + 3, 3000 + Math.floor(e.s), true); const dr = Odysea.drops[Odysea.drops.length - 1]; dr.y = dr.gy;
           e.objs.push(Items.spawn('blackbox', e.ex - 3, World.height(e.ex - 3, e.ez), e.ez));
-          Explore.msg(`💥 Letadlo spadlo ${Math.round(dd)} m od tebe – trosky a bedna se zásobami čekají!`, 'good'); Career.ev('event');
+          Explore.msg(`${Ic('burst')} Letadlo spadlo ${Math.round(dd)} m od tebe – trosky a bedna se zásobami čekají!`, 'good'); Career.ev('event');
         }
       }
       for (const q of e.trail) { q.life += dt; q.s.scale.setScalar(4 + q.life * 3); q.s.material.opacity = Math.max(0, 0.8 - q.life / 6); }
@@ -568,12 +634,12 @@ const Explore = {
     if (e.kind === 'bourka' && !e.done && d < 250) {
       e.done = true; const st = Hazards.storm;
       if (!st.active) { st.active = true; st.t = 0; st.dur = 40 + e.rr * 30; const a = e.rr * 6.28; st.wx = Math.cos(a); st.wz = Math.sin(a); }
-      Game.bigText('🌪 PÍSEČNÁ BOUŘE'); Explore.msg('🌪 Ze dun se valí písečná bouře – zpomal a drž se silnice!', 'warn'); Career.ev('event');
+      Game.bigText(Ic('tornado') + ' PÍSEČNÁ BOUŘE'); Explore.msg(Ic('tornado') + ' Ze dun se valí písečná bouře – zpomal a drž se silnice!', 'warn'); Career.ev('event');
     }
     if (e.kind === 'supi') {
       for (const q of e.birds) { const a = t * 0.5 + q.ph; q.b.position.set(e.vx + Math.cos(a) * q.r, World.height(e.vx, e.vz) + q.h + Math.sin(t + q.ph) * 1.5, e.vz + Math.sin(a) * q.r); q.b.rotation.set(0, -a, -0.3); const f = Math.sin(t * 5 + q.ph) * 0.35; q.w1.rotation.z = f; q.w2.rotation.z = -f; }
-      if (!e.said && d < 260) { e.said = true; Explore.msg('🦅 Nad pouští krouží supi – něco tam leží…', 'warn'); }
-      if (!e.done && Math.hypot(e.vx - px, e.vz - pz) < 8) { e.done = true; Explore.msg('🦅 Supi hlídali mrtvého poutníka – nechal tu své věci.', 'good'); Career.ev('event'); }
+      if (!e.said && d < 260) { e.said = true; Explore.msg(Ic('bird') + ' Nad pouští krouží supi – něco tam leží…', 'warn'); }
+      if (!e.done && Math.hypot(e.vx - px, e.vz - pz) < 8) { e.done = true; Explore.msg(Ic('bird') + ' Supi hlídali mrtvého poutníka – nechal tu své věci.', 'good'); Career.ev('event'); }
     }
   },
   evRemove(e) {
