@@ -116,7 +116,8 @@ const Tex = {
   },
   // texturovaný materiál s barvami ve vrcholech (textura se tónuje barvou každé budovy)
   mat(name) {
-    if (!this.mats[name]) this.mats[name] = new THREE.MeshLambertMaterial({ map: this.get(name), vertexColors: true });
+    // Phong bez odlesků = osvětlení po pixelech: čelovka i světla auta svítí na velké stěny (Lambert počítá světlo jen v rozích stěny → kužel uprostřed zdi zmizel)
+    if (!this.mats[name]) this.mats[name] = new THREE.MeshPhongMaterial({ map: this.get(name), vertexColors: true, specular: 0x000000, shininess: 0 });
     return this.mats[name];
   },
 };

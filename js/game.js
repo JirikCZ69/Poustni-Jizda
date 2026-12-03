@@ -193,7 +193,7 @@ const Game = {
       if (has('ping')) Explore.ping();
       if (has('radioNext')) { Radio.next(); if (inCar) car.radioAnim = 0.5; }
       if (has('help')) { Settings.s.help = this.showHelp = !this.showHelp; Settings.save(); }
-      if (inCar && has('engine')) { if (has('lookBack') && car.running) this._engT = performance.now(); else car.toggleEngine(); }   // běžící motor: vypne se až při krátkém ťuknutí (podržení = pohled dozadu)
+      if (inCar && has('engine')) car.toggleEngine();
       if (inCar && has('gearmode')) car.toggleAuto();
       if (inCar && !car.auto && has('shiftUp')) car.shiftUp();
       else if (has('reload')) Weapons.reload();
@@ -209,7 +209,6 @@ const Game = {
     addEventListener('resize', () => this.fitMenu());
     addEventListener('keyup', (e) => {
       this.keys[e.code] = false;
-      if (this._engT && Settings.actionsFor(e.code).includes('engine')) { if (performance.now() - this._engT < 300 && this.inCar && this.playing) this.car.toggleEngine(); this._engT = 0; }
     });
     addEventListener('blur', () => { this.keys = {}; this.mouseDown = false; this.aim = false; });
     this.showHelp = Settings.s.help;
@@ -883,8 +882,7 @@ const Game = {
         this._sh = (this._sh || 0) + dt * 37;
         const sh = car.shake * 0.02;
         this.camera.position.set(0.38 + Math.sin(this._sh) * sh, 1.25 + Math.sin(this._sh * 1.3) * sh, -0.3);
-        const lb = Settings.lookBack(this.keys) && (!this._engT || performance.now() - this._engT > 300);   // drž C = ohlédnutí dozadu
-        this.camera.rotation.set(lb ? -0.05 : Player.lookPitch, Math.PI + (lb ? Math.PI : Player.lookYaw), 0);
+        this.camera.rotation.set(Player.lookPitch, Math.PI + Player.lookYaw, 0);
       }
     } else if (Odysea.riding()) Odysea.rideUpdate(dt);
     else Player.update(dt, k, car);

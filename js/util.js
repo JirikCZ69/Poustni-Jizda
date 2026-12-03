@@ -38,7 +38,7 @@ U.pickWeighted = (r, table) => { // table: [[value, weight], ...]
 // --- low-poly materiály a geometrie ---
 U.mat = (color, extra) => new THREE.MeshLambertMaterial(Object.assign({ color }, extra || {}));
 U.flat = (geo) => { const g = geo.index ? geo.toNonIndexed() : geo; g.computeVertexNormals(); return g; };
-U.vcMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+U.vcMat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x000000, shininess: 0 });   // světlo po pixelech (čelovka, světla auta)
 
 // Slučovač: spoustu malých objektů slije do jednoho meshe s barvami ve vrcholech (1 draw call)
 // slunce sleduje hráče po celých texelech stínové mapy → stíny na autě a zemi se při pohybu netřepí

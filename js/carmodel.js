@@ -265,6 +265,7 @@ const CarModel = {
     if (body && typeof Dealer !== 'undefined') Dealer.kit(parts, body, P);   // vzhled auta z autosalonu
     if (skin && skin !== 'none' && typeof Dealer !== 'undefined' && Dealer.skinApply) Dealer.skinApply(parts, skin, paint);   // polep
     root.traverse(o => { if (!o.userData.zone) o.userData.zone = 'body'; });
+    this.bake(parts);
 
     // --- sloty dílů + "duchové" prázdných míst ---
     const ghostMat = new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.22, depthWrite: false });
@@ -276,6 +277,79 @@ const CarModel = {
       root.add(gh); parts.ghosts[name] = gh;
     }
     return parts;
+  },
+
+  // ---------- sloučení nehybných dílů (výkon) ----------
+  // Auto má přes 200 malých dílů a každý stojí jedno volání kreslení (+ obrys, + stín). Nehybné díly přímo na karoserii se
+  // sloučí po materiálu a zóně do pár velkých kusů, obrysy do jednoho. Původní díly zůstanou schované v autě:
+  // výbuch z nich dál dělá trosky a míření na auto (zóny) jde přes sloučené kusy se stejnou zónou.
+  bake(parts) {
+    const root = parts.root, skip = new Set(), frozen = new Set(), refMats = new Set();
+    if (typeof Dealer !== 'undefined' && Dealer.skinUv) Dealer.skinUv(parts);   // UV pro polep předem (polep jde přidat i později)
+    // díly, na které kód sahá jednotlivě, zůstanou samostatné (u skupin se slučuje jen jejich obsah)
+    const mark = (v, d, freeze) => {
+      if (!v || d > 3 || v === root) return;
+      if (v.isMaterial) { refMats.add(v); return; }
+      if (v.isObject3D) { skip.add(v); if (freeze) v.traverse(o => frozen.add(o)); return; }
+      if (Array.isArray(v)) v.forEach(x => mark(x, d + 1, freeze)); else if (typeof v === 'object' && !v.isTexture) Object.values(v).forEach(x => mark(x, d + 1, freeze));
+    };
+    for (const [k, v] of Object.entries(parts)) if (k !== 'root' && k !== 'debris') mark(v, 0, ['slots', 'ghosts', 'cosm', 'radio', 'mirrors', 'cabin'].includes(k));
+    const matKey = (m) => refMats.has(m) || m.map || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.uuid
+      : [m.type, m.color && m.color.getHex(), m.emissive && m.emissive.getHex(), m.transparent, m.opacity, m.side, m.vertexColors, m.flatShading, m.depthWrite].join(',');
+    const groups = new Map(), lines = [], parents = [];
+    root.traverse(o => { if ((o === root || o.isGroup || o.type === 'Object3D') && !frozen.has(o)) parents.push(o); });
+    for (const par of parents) for (const m of par.children) {
+      if (!m.isMesh || m.isInstancedMesh || skip.has(m) || frozen.has(m) || !m.visible || Array.isArray(m.material) || !m.geometry.attributes.normal) continue;
+      if (m.children.some(c => !c.isLineSegments)) continue;
+      const key = par.uuid + '|' + matKey(m.material) + '|' + m.userData.zone + '|' + m.castShadow + '|' + m.receiveShadow;
+      if (!groups.has(key)) groups.set(key, { par, list: [] });
+      groups.get(key).list.push(m);
+    }
+    const v = new THREE.Vector3(), M = new THREE.Matrix4(), N = new THREE.Matrix3();
+    const lineBy = new Map();
+    for (const { par, list } of groups.values()) {
+      if (list.length < 2) continue;
+      const geos = list.map(m => m.geometry.index ? m.geometry.toNonIndexed() : m.geometry);
+      const withUv = geos.every(g => g.attributes.uv);
+      let n = 0; for (const g of geos) n += g.attributes.position.count;
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = withUv ? new Float32Array(n * 2) : null;
+      let o = 0;
+      list.forEach((m, i) => {
+        const g = geos[i], P = g.attributes.position, Nn = g.attributes.normal, U2 = g.attributes.uv;
+        m.updateMatrix(); M.copy(m.matrix); N.getNormalMatrix(M);
+        for (let j = 0; j < P.count; j++, o++) {
+          v.fromBufferAttribute(P, j).applyMatrix4(M); pos[o * 3] = v.x; pos[o * 3 + 1] = v.y; pos[o * 3 + 2] = v.z;
+          v.fromBufferAttribute(Nn, j).applyMatrix3(N).normalize(); nor[o * 3] = v.x; nor[o * 3 + 1] = v.y; nor[o * 3 + 2] = v.z;
+          if (uv) { uv[o * 2] = U2.getX(j); uv[o * 2 + 1] = U2.getY(j); }
+        }
+        for (const c of m.children) if (c.isLineSegments) { if (!lineBy.has(par)) lineBy.set(par, []); lineBy.get(par).push([m, c]); }
+        m.visible = false;
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      const mm = new THREE.Mesh(g, list[0].material);
+      mm.castShadow = list[0].castShadow; mm.receiveShadow = list[0].receiveShadow; mm.userData.zone = list[0].userData.zone; mm.userData.baked = true;
+      if (list[0].material.transparent) mm.renderOrder = list[0].renderOrder;
+      par.add(mm);
+    }
+    for (const [par, lines] of lineBy) {
+      let n = 0; for (const [, l] of lines) n += l.geometry.attributes.position.count;
+      const pos = new Float32Array(n * 3); let o = 0;
+      for (const [m, l] of lines) {
+        l.updateMatrix(); M.multiplyMatrices(m.matrix, l.matrix);
+        const P = l.geometry.attributes.position;
+        for (let j = 0; j < P.count; j++, o++) { v.fromBufferAttribute(P, j).applyMatrix4(M); pos[o * 3] = v.x; pos[o * 3 + 1] = v.y; pos[o * 3 + 2] = v.z; }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const ls = new THREE.LineSegments(g, this.outlineMat); ls.raycast = () => {}; ls.userData.zone = lines[0][0].userData.zone; ls.userData.baked = true; par.add(ls);
+    }
+    // drobnosti (šroubky, kontrolky, páčky…) stín stejně nevrhají viditelně – ve stínovém průchodu jen zdržují
+    parts.root.traverse((o) => {
+      if (!o.isMesh || !o.castShadow || !o.geometry) return;
+      const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+      if (g.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < 0.09) o.castShadow = false;
+    });
   },
 
   // ---------- kosmetika ----------

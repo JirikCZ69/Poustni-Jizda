@@ -234,6 +234,8 @@ const Odysea = {
     if (this.lampL) return;
     const L = this.lampL = new THREE.SpotLight(0xfff0d0, 0, 55, 0.5, 0.5, 1.3);
     L.position.set(0, 0.05, 0); L.target.position.set(0, -0.15, -1); Game.camera.add(L); Game.camera.add(L.target);
+    // stín čelovky: světlo nesvítí skrz zdi; near přeskočí vlastní ruce a zbraň před kamerou
+    L.shadow.mapSize.set(512, 512); L.shadow.camera.near = 0.6; L.shadow.camera.far = 45; L.shadow.bias = -0.0015; L.shadow.normalBias = 0.05; L.shadow.radius = 2;
   },
   equipLamp() { this.lamp = true; this.lampOn = true; Sfx.click && Sfx.click(); Game.msg(`🔦 Čelovka nasazená – ${Settings.keyName(Settings.key('lights'))} zapne/vypne`, 'good'); },
   toggleLamp() { if (!this.lamp) return false; this.lampOn = !this.lampOn; Sfx.click && Sfx.click(); return true; },
@@ -241,6 +243,7 @@ const Odysea = {
     if (!this.lampL) return;
     const want = this.lamp && this.lampOn && Player.alive && !Game.inCar ? (Hazards.isNight() ? 2.6 : 0.9) : 0;
     this.lampL.intensity += (want - this.lampL.intensity) * Math.min(1, dt * 10);
+    this.lampL.castShadow = this.lampL.intensity > 0.03 && Settings.s.shadows !== 'off';   // stínový program se po prvním zapnutí jen přepíná (je v mezipaměti)
     if (this.lamp && !this.lampOn && Hazards.isNight() && !Game.inCar && !this._lampHint) { this._lampHint = true; Game.msg(`🔦 Je tma – ${Settings.keyName(Settings.key('lights'))} rozsvítí čelovku`, 'warn'); }
   },
 

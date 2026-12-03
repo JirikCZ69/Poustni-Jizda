@@ -136,7 +136,9 @@ const Hazards = {
       const n = 1 + Math.floor(Math.random() * (night ? 3 : 2));
       const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 15;
       for (let i = 0; i < n && this.coyotes.length < max + 1; i++) {
-        const c = { id: this.cid = (this.cid || 0) + 1, mesh: this.makeCoyote(), x: ref.x + Math.cos(a) * d + i * 1.5, z: ref.z + Math.sin(a) * d + i, yaw: 0, hp: 3, stun: 0, bite: 0, dead: 0, carT: 0, atk: 0, sp: 0, phase: Math.random() * 6 };
+        // smečka běží vedle sebe (řada napříč směrem běhu); každý si u kořisti vybere jiné místo kolem ní
+        const side = (i - (n - 1) / 2) * 1.8;
+        const c = { id: this.cid = (this.cid || 0) + 1, mesh: this.makeCoyote(), x: ref.x + Math.cos(a) * d - Math.sin(a) * side, z: ref.z + Math.sin(a) * d + Math.cos(a) * side, yaw: 0, ring: a + (i - (n - 1) / 2) * 1.1, hp: 3, stun: 0, bite: 0, dead: 0, carT: 0, atk: 0, sp: 0, phase: Math.random() * 6 };
         this.scene.add(c.mesh); this.coyotes.push(c);
       }
       this.coyoteAlert(ref.x, ref.z, night, player);
@@ -153,7 +155,9 @@ const Hazards = {
       let tg = null, best = 1e9;
       for (const q of T) { const d = Math.hypot(q.x - c.x, q.z - c.z) + (q.in ? 25 : 0); if (d < best) { best = d; tg = q; } }
       if (!tg) { c.sp = 0; this.coyoteAnim(c, dt); continue; }
-      const dx = tg.x - c.x, dz = tg.z - c.z, dist = Math.hypot(dx, dz);
+      let dx = tg.x - c.x, dz = tg.z - c.z; const dist = Math.hypot(dx, dz);
+      // zblízka neběží všichni do jednoho bodu, ale každý na své místo kolem kořisti (z různých stran)
+      if (!tg.in && dist < 7 && c.ring !== undefined) { const rr = Math.min(1.15, dist); dx += Math.cos(c.ring) * rr; dz += Math.sin(c.ring) * rr; }
       if (T.every(q => Math.hypot(q.x - c.x, q.z - c.z) > 140)) { this.scene.remove(m); this.coyotes.splice(i, 1); continue; }
       let sp = 0, ty = Math.atan2(dx, dz);
       if (c.stun > 0) { c.stun -= dt; }
@@ -161,9 +165,15 @@ const Hazards = {
         c.carT += dt;
         if (c.carT > 25) { ty += Math.PI; sp = 7; }
         else if (dist < 7) { ty += Math.PI / 2; sp = 3.5; } else sp = 6;
-      } else if (dist > 1.2) { sp = night ? 7.2 : 6.3; c.carT = 0; }
+      } else if (Math.hypot(dx, dz) > 0.35) { sp = (night ? 7.2 : 6.3) * Math.min(1, Math.hypot(dx, dz) / 1.2 + 0.25); c.carT = 0; }
       c.yaw += U.clamp(U.wrapAngle(ty - c.yaw), -6 * dt, 6 * dt);
       c.x += Math.sin(c.yaw) * sp * dt; c.z += Math.cos(c.yaw) * sp * dt; c.sp = sp;
+      // kojoti se nepřekrývají: od sebe aspoň na délku těla (vedle sebe ano, jeden v druhém ne)
+      for (const o of this.coyotes) {
+        if (o === c || o.dead) continue;
+        const ox = c.x - o.x, oz = c.z - o.z, od = Math.hypot(ox, oz), MIN = 1.25;
+        if (od < MIN) { const k = (MIN - od) / 2, nx = od > 1e-3 ? ox / od : Math.cos(c.id), nz = od > 1e-3 ? oz / od : Math.sin(c.id); c.x += nx * k; c.z += nz * k; o.x -= nx * k; o.z -= nz * k; }
+      }
       World.forCols(c.x, c.z, (col) => { const r = U.circleVs(c.x, c.z, 0.4, col); if (r) { c.x += r.nx * r.depth; c.z += r.nz * r.depth; } });
       // kousnutí – mně hned, kámošovi zprávou (a všichni vidí výpad)
       c.bite -= dt;
