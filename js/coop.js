@@ -26,7 +26,7 @@ const Coop = {
   },
   attach(scene, car) {
     if (!Net.active || Net.mode !== 'coop') { this.shared = false; this.look = null; }
-    this.scene = scene; this.fx = []; this.mir = {}; this._lfx = {};
+    this.scene = scene; this.fx = []; this.mir = {}; this.ymir = {}; this._lfx = {};
     if (this.carHas('radlice')) this.addPlow(car.parts);
   },
   // vzhled společného auta u hráčů (Car ho bere při stavbě)
@@ -457,6 +457,12 @@ const Coop = {
       case 'bhit': if (Net.isHost) { const b = this.bFind(d.id); if (b && d.dmg > 0) { Hazards.hurtBandit(b, Math.min(+d.dmg || 0, 150), d.from); } } break;
       case 'bram': if (Net.isHost) { const b = this.bFind(d.id); if (b) { b.cd = 2.5; b.sp *= 0.6; if (d.dmg > 0) Hazards.hurtBandit(b, Math.min(+d.dmg || 0, 120), d.from); } } break;
       case 'bspawn': if (Net.isHost) Explore.banditsAt(+d.x || 0, +d.z || 0, U.clamp(d.n | 0, 1, 3), +d.ry || 0); break;
+      // kojoti (řídí hostitel)
+      case 'ynd': if (d.from === 0 && !Net.isHost) this.onYnd(d); break;
+      case 'yspawn': if (d.from === 0 && !Net.isHost) Hazards.coyoteAlert(+d.x || 0, +d.z || 0, !!d.n, Player); break;
+      case 'ybite': if (d.from === 0 && d.to === Net.slot && Player.alive && !Game.inCar) { Player.damage(9, 'Roztrhali tě kojoti'); Sfx.bite(); } break;
+      case 'ydie': if (d.from === 0 && d.by === Net.slot) { Game.msg('Kojot je mrtvý', 'good'); Career.ev('coyote'); } break;
+      case 'yhit': if (Net.isHost) { const c = Hazards.coyotes.find(q => q.id === d.id && !q.dead); if (c) Hazards.hurtCoyote(c, U.clamp(+d.dmg || 0, 0, 10), U.clamp(+d.nx || 0, -1, 1), U.clamp(+d.nz || 0, -1, 1), U.clamp(+d.k || 0, 0, 2), d.from); } break;
     }
   },
 
@@ -524,6 +530,35 @@ const Coop = {
       if (!inCar && player.alive && Math.hypot(player.x - m.x, player.z - m.z) < 1.8 && m.sp > 4 && m.cd <= 0) { player.damage(m.sp * 4, 'Přejeli tě bandité'); m.cd = 2; }
       m.mesh.position.set(m.x, World.height(m.x, m.z), m.z); m.mesh.rotation.y = m.yaw;
     }
+  },
+  // hráč: kopie kojotů podle hostitele
+  onYnd(d) {
+    const seen = {}, Y = this.ymir || (this.ymir = {});
+    for (const a of (Array.isArray(d.y) ? d.y : [])) {
+      if (!Array.isArray(a)) continue;
+      const [id, x, z, yaw, sp, dead, atk] = a.map(Number); if (!Number.isFinite(id)) continue;
+      seen[id] = 1;
+      let c = Y[id];
+      if (!c) { c = Y[id] = { id, mirror: true, mesh: Hazards.makeCoyote(), x, z, yaw, sp, tx: x, tz: z, tyaw: yaw, hp: 3, stun: 0, dead: 0, atk: 0, phase: Math.random() * 6 }; this.scene.add(c.mesh); }
+      c.tx = x; c.tz = z; c.tyaw = yaw; c.sp = sp; c.age = 0;
+      if (dead && !c.dead) c.dead = 0.01;
+      if (atk && !(c.atk > 0)) { c.atk = 0.35; if (Math.hypot(Player.x - x, Player.z - z) < 30) Sfx.bite(); }
+    }
+    for (const id in Y) if (!seen[id]) { this.scene.remove(Y[id].mesh); delete Y[id]; }
+    Hazards.coyotes = Object.values(Y);
+  },
+  mirrorCoyotes(dt) {
+    const Y = this.ymir || {};
+    for (const id of Object.keys(Y)) {
+      const c = Y[id]; c.age = (c.age || 0) + dt;
+      if (c.age > 2.5) { this.scene.remove(c.mesh); delete Y[id]; continue; }
+      if (c.dead > 0) { c.dead += dt; c.mesh.rotation.z = Math.min(Math.PI / 2, c.dead * 4); continue; }
+      c.tx += Math.sin(c.tyaw) * c.sp * dt; c.tz += Math.cos(c.tyaw) * c.sp * dt;
+      const k = Math.min(1, dt * 10); c.x += (c.tx - c.x) * k; c.z += (c.tz - c.z) * k; c.yaw += U.wrapAngle(c.tyaw - c.yaw) * k;
+      c.stun = Math.max(0, c.stun - dt);
+      Hazards.coyoteAnim(c, dt);
+    }
+    Hazards.coyotes = Object.values(Y);
   },
   banditHit(m, dmg) { if (dmg > 0) Net.send({ t: 'bhit', id: m.id, dmg: this.r2(dmg) }); },
 
@@ -618,6 +653,9 @@ const Coop = {
       const list = Hazards.bandits.map(b => { if (!b.id) b.id = this.bid++; return [b.id, this.r1(b.x), this.r1(b.z), this.r2(b.yaw), this.r1(b.sp), this.r1(b.hp), this.r1(b.max || b.hp)]; });
       if (list.length || this._bLast) Net.send({ t: 'bnd', b: list });
       this._bLast = list.length;
+      const yl = Hazards.coyotes.map(c => [c.id, this.r1(c.x), this.r1(c.z), this.r2(c.yaw), this.r1(c.sp || 0), c.dead > 0 ? 1 : 0, c.atk > 0.2 ? 1 : 0]);
+      if (yl.length || this._yLast) Net.send({ t: 'ynd', y: yl });
+      this._yLast = yl.length;
     }
   },
 };

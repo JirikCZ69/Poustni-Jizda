@@ -83,6 +83,7 @@ const Net = {
   },
   joinFail(msg) {
     clearTimeout(this._joinT); clearTimeout(this._relayT);
+    if (this._rcOn) { this.reset(); this.reconnect(); return; }   // obnovování spojení v koopu → další pokus
     this.reset(); this.players = {}; this.onLobby();
     this.ui(msg || 'Spojení s hostitelem se nepodařilo navázat. Zkontrolujte kód a zkuste to znovu.', 'bad');
   },
@@ -90,16 +91,28 @@ const Net = {
     c.on('open', () => {
       if (this.conn !== c) { try { c.close(); } catch (e) { /* nic */ } return; }
       clearTimeout(this._joinT); clearTimeout(this._relayT);
+      if (this._rcOn) { this._rcOn = false; this._rcN = 0; Game.msg('✅ Spojení s hostitelem obnoveno', 'good'); }
       this.send({ t: 'hi', nick: Game.nick() }); this.ui('Připojeno' + (c.relay ? ' (přes server)' : '') + '! Čeká se, až hostitel spustí hru…', 'good');
     });
     c.on('data', (d) => { if (this.conn !== c) return; d = this.clean(d); if (d) this.onData(d); });
     c.on('close', () => {
       if (this.conn !== c) return;
       this.conn = null;
+      // koop: spojení jen spadlo (síť, restart serveru…) → hra jede dál a zkusí se znovu připojit
+      if (this.inRace && !this.raceOver && this.mode === 'coop' && Game.playing) { for (const k of Object.keys(this.players)) this.removeRemote(+k); this.players = {}; this.reconnect(); return; }
       if (this.inRace && !this.raceOver) { Game.msg('Hostitel se odpojil – hra skončila', 'bad'); this.hostGone(); }
       else this.ui('Hostitel lobby zavřel.', 'bad');
       this.players = {}; this.onLobby();
     });
+  },
+  // koop: opakované pokusy o obnovení spojení s hostitelem (svět, auto i postup zůstávají)
+  reconnect() {
+    const code = this.code; if (!code) return;
+    this._rcN = (this._rcN || 0) + 1;
+    if (this._rcN > 8) { this._rcOn = false; this._rcN = 0; Game.msg('Spojení s hostitelem se nepodařilo obnovit – hraješ dál sám', 'bad'); return; }
+    if (!this._rcOn || this._rcN === 1) Game.msg('📡 Spojení s hostitelem spadlo – připojuju znovu…', 'warn');
+    this._rcOn = true;
+    clearTimeout(this._rcT); this._rcT = setTimeout(() => { if (this._rcOn) this.join(code); }, Math.min(1000 * this._rcN, 4000));
   },
   // kolik dat jde přes záložní TURN server → server hlídá měsíční limit zdarma
   turnWatch() {
@@ -127,7 +140,7 @@ const Net = {
   },
   // zprávy od ostatních hráčů jsou nedůvěryhodné: texty bez HTML znaků a s limitem délky, žádné prototypové klíče,
   // omezená hloubka/velikost → nikdo nemůže přes nick či jinou zprávu podstrčit kód do stránky ostatních
-  HOST_ONLY: new Set(['welcome', 'full', 'lobby', 'left', 'start', 'rgo', 'fgo', 'kst', 'kseats', 'bnd', 'bdie', 'wx']),
+  HOST_ONLY: new Set(['welcome', 'full', 'lobby', 'left', 'start', 'rgo', 'fgo', 'kst', 'kseats', 'bnd', 'bdie', 'wx', 'ynd', 'yspawn', 'ybite', 'ydie']),
   clean(v, dep = 0) {
     if (typeof v === 'string') return v.replace(/[<>&"'`\\]/g, '').slice(0, 120);
     if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -214,10 +227,10 @@ const Net = {
     });
     peer.on('error', () => { if (this.peer === peer) toRelay(); });
   },
-  leave() { this.reset(); this.players = {}; this.code = ''; this.ui(''); this.onLobby(); },
+  leave() { this._rcOn = false; clearTimeout(this._rcT); this.reset(); this.players = {}; this.code = ''; this.ui(''); this.onLobby(); },
   reset() {
     for (const c of this.conns) try { c.close(); } catch (e) { /* nic */ }
-    if (this.conn) try { this.conn.close(); } catch (e) { /* nic */ }
+    const cn = this.conn; this.conn = null; if (cn) try { cn.close(); } catch (e) { /* nic */ }
     if (this.peer) this.peer.destroy();
     for (const w of [this.hws, this.cws]) if (w) try { w.close(); } catch (e) { /* nic */ }
     this.conn = null; this.conns = []; this.peer = null; this.isHost = false; this.slot = 0; this.hws = this.cws = null; this.relayOk = this.peerOk = false; this._sess = null; this.hostOff = undefined;
@@ -286,6 +299,8 @@ const Net = {
       }
       case 'left': if (this.players[d.slot]) { const n = this.nickOf(d.slot); this.removeRemote(d.slot); delete this.players[d.slot]; this.onLobby(); this.onLeft(d.slot, n); } break;
       case 'start':
+        if (d.late && d.mode === 'coop' && Game.playing && Odysea.coop && d.seed === this._seed) { this.inRace = true; this.raceOver = false; this.active = true; break; }   // sedadla a stav auta pošle hostitel hned za tím
+        this._seed = d.seed;
         this.mode = d.mode; this.inRace = true; this.raceOver = false; this.active = true;
         for (const pl of Object.values(this.players)) { pl.km = 0; pl.dead = false; }
         if (!String(d.mode).startsWith('air') && typeof Air !== 'undefined' && Air.active) Air.exit();
@@ -301,7 +316,7 @@ const Net = {
         p.target = d; p.km = d.km;
         Coop.onS(p, d);
       } break;
-      case 'kreq': case 'kseat': case 'kst': case 'kseats': case 'bnd': case 'bdie': case 'bhit': case 'bram': case 'bspawn': if (Game.playing) Coop.onNet(d); break;
+      case 'kreq': case 'kseat': case 'kst': case 'kseats': case 'bnd': case 'bdie': case 'bhit': case 'bram': case 'bspawn': case 'ynd': case 'yspawn': case 'ybite': case 'ydie': case 'yhit': if (Game.playing) Coop.onNet(d); break;
       case 'cdown': case 'crevused': case 'crevive': case 'cheal': case 'cgive': case 'cfix': case 'cride': Odysea.onNet(d); break;
       case 'xdisc': case 'xlev': case 'xopen': case 'xping': case 'xradio': if (typeof Explore !== 'undefined' && Game.playing) Explore.onNet(d); break;
       case 'wx': if (d.from === 0 && Game.playing && typeof Weather !== 'undefined') Weather.onNet(d); break;

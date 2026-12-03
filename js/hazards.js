@@ -112,50 +112,95 @@ const Hazards = {
     g.userData.legs = legs;
     return g;
   },
+  // v koopu řídí kojoty hostitel: jedna smečka pro všechny, každý kojot jde po nejbližším hráči
+  // (ostatní hráči vidí jejich kopie – i to, když kojot kouše kámoše)
+  coopOn() { return typeof Net !== 'undefined' && Net.active && typeof Odysea !== 'undefined' && Odysea.coop; },
+  coyTargets(player, car, inCar) {
+    const L = [], me = this.coopOn() ? Net.slot : 0;
+    if (player.alive) L.push({ slot: me, x: inCar ? car.x : player.x, z: inCar ? car.z : player.z, in: inCar, sp: inCar ? car.speed : 0 });
+    if (this.coopOn()) for (const p of Net.others()) {
+      const t = p.target, cu = p.r && p.r.cur; if (!t || !cu || t.dd) continue;
+      const inC = !!t.in || t.rd >= 0 || (Coop.shared && t.se >= 0);
+      L.push({ slot: p.slot, x: t.in ? cu.cx : cu.px, z: t.in ? cu.cz : cu.pz, in: inC, sp: t.in ? Math.abs(t.vf || 0) : 0, car: !!t.in && !t.ex });
+    }
+    return L;
+  },
   updateCoyotes(dt, player, car, inCar, km, night) {
-    const px = inCar ? car.x : player.x, pz = inCar ? car.z : player.z;
-    const max = night ? 4 : 2, rate = (night ? 0.06 : 0.014) * (km > 0.4 ? 1 : 0);
-    if (this.forceCoyotes || (this.coyotes.length < max && Math.random() < rate * dt && (!inCar || car.speed < 4) && player.alive)) {
+    if (this.coopOn() && !Net.isHost) { Coop.mirrorCoyotes(dt); return; }
+    const T = this.coyTargets(player, car, inCar), me = this.coopOn() ? Net.slot : 0;
+    const max = (night ? 4 : 2) + Math.max(0, T.length - 1), rate = (night ? 0.06 : 0.014) * (km > 0.4 ? 1 : 0);
+    const ok = T.filter(q => !q.in || q.sp < 4);
+    if (this.forceCoyotes || (this.coyotes.length < max && ok.length && Math.random() < rate * dt)) {
       this.forceCoyotes = false;
+      const ref = ok.length ? ok[Math.floor(Math.random() * ok.length)] : { x: inCar ? car.x : player.x, z: inCar ? car.z : player.z };
       const n = 1 + Math.floor(Math.random() * (night ? 3 : 2));
       const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 15;
       for (let i = 0; i < n && this.coyotes.length < max + 1; i++) {
-        const c = { mesh: this.makeCoyote(), x: px + Math.cos(a) * d + i * 1.5, z: pz + Math.sin(a) * d + i, yaw: 0, hp: 3, stun: 0, bite: 0, dead: 0, carT: 0, phase: Math.random() * 6 };
+        const c = { id: this.cid = (this.cid || 0) + 1, mesh: this.makeCoyote(), x: ref.x + Math.cos(a) * d + i * 1.5, z: ref.z + Math.sin(a) * d + i, yaw: 0, hp: 3, stun: 0, bite: 0, dead: 0, carT: 0, atk: 0, sp: 0, phase: Math.random() * 6 };
         this.scene.add(c.mesh); this.coyotes.push(c);
       }
-      Game.msg(night ? 'Ze tmy se ozývá vytí… kojoti!' : 'Blíží se kojoti!', 'warn');
-      Sfx.howl();
+      this.coyoteAlert(ref.x, ref.z, night, player);
+      if (this.coopOn() && Net.others().length) Net.send({ t: 'yspawn', x: Math.round(ref.x), z: Math.round(ref.z), n: night ? 1 : 0 });
     }
     for (let i = this.coyotes.length - 1; i >= 0; i--) {
       const c = this.coyotes[i], m = c.mesh;
-      const dx = px - c.x, dz = pz - c.z, dist = Math.hypot(dx, dz);
       if (c.dead > 0) {
         c.dead += dt; m.rotation.z = Math.min(Math.PI / 2, c.dead * 4);
         if (c.dead > 6) { this.scene.remove(m); this.coyotes.splice(i, 1); }
         continue;
       }
-      if (dist > 140) { this.scene.remove(m); this.coyotes.splice(i, 1); continue; }
+      // cíl = nejbližší živý hráč (kdo je na nohou, má přednost před autem)
+      let tg = null, best = 1e9;
+      for (const q of T) { const d = Math.hypot(q.x - c.x, q.z - c.z) + (q.in ? 25 : 0); if (d < best) { best = d; tg = q; } }
+      if (!tg) { c.sp = 0; this.coyoteAnim(c, dt); continue; }
+      const dx = tg.x - c.x, dz = tg.z - c.z, dist = Math.hypot(dx, dz);
+      if (T.every(q => Math.hypot(q.x - c.x, q.z - c.z) > 140)) { this.scene.remove(m); this.coyotes.splice(i, 1); continue; }
       let sp = 0, ty = Math.atan2(dx, dz);
       if (c.stun > 0) { c.stun -= dt; }
-      else if (inCar) {
+      else if (tg.in) {
         c.carT += dt;
         if (c.carT > 25) { ty += Math.PI; sp = 7; }
         else if (dist < 7) { ty += Math.PI / 2; sp = 3.5; } else sp = 6;
       } else if (dist > 1.2) { sp = night ? 7.2 : 6.3; c.carT = 0; }
       c.yaw += U.clamp(U.wrapAngle(ty - c.yaw), -6 * dt, 6 * dt);
-      c.x += Math.sin(c.yaw) * sp * dt; c.z += Math.cos(c.yaw) * sp * dt;
+      c.x += Math.sin(c.yaw) * sp * dt; c.z += Math.cos(c.yaw) * sp * dt; c.sp = sp;
       World.forCols(c.x, c.z, (col) => { const r = U.circleVs(c.x, c.z, 0.4, col); if (r) { c.x += r.nx * r.depth; c.z += r.nz * r.depth; } });
-      // kousnutí
+      // kousnutí – mně hned, kámošovi zprávou (a všichni vidí výpad)
       c.bite -= dt;
-      if (!inCar && player.alive && dist < 1.5 && c.bite <= 0 && c.stun <= 0) { c.bite = 1.0; player.damage(9, 'Roztrhali tě kojoti'); Sfx.bite(); }
-      // přejetí autem
-      if (car && !car.exploded && Math.hypot(car.x - c.x, car.z - c.z) < 1.7 && car.speed > 4) {
-        c.dead = 0.01; car.body = Math.max(0, car.body - 1.5); car.shake = 0.4; Sfx.bump();
+      if (!tg.in && dist < 1.5 && c.bite <= 0 && c.stun <= 0) {
+        c.bite = 1.0; c.atk = 0.35;
+        if (tg.slot === me) { player.damage(9, 'Roztrhali tě kojoti'); Sfx.bite(); }
+        else { Net.send({ t: 'ybite', to: tg.slot }); if (Math.hypot(player.x - c.x, player.z - c.z) < 30) Sfx.bite(); }
       }
-      c.phase += sp * dt * 2.5;
-      m.userData.legs.forEach((l, k) => { l.rotation.x = Math.sin(c.phase + (k % 2 ? Math.PI : 0) + (k > 1 ? 1 : 0)) * 0.6 * Math.min(1, sp / 4); });
-      m.position.set(c.x, World.groundAt(c.x, c.z), c.z); m.rotation.y = c.yaw;
+      // přejetí autem (mým i kámošovým)
+      if (car && !car.exploded && Math.hypot(car.x - c.x, car.z - c.z) < 1.7 && car.speed > 4) {
+        this.killCoyote(c, me); car.body = Math.max(0, car.body - 1.5); car.shake = 0.4; Sfx.bump(); continue;
+      }
+      const rc = T.find(q => q.car && q.slot !== me && q.sp > 4 && Math.hypot(q.x - c.x, q.z - c.z) < 1.7);
+      if (rc) { this.killCoyote(c, rc.slot); continue; }
+      this.coyoteAnim(c, dt);
     }
+  },
+  coyoteAlert(x, z, night, player) {
+    if (Math.hypot(player.x - x, player.z - z) > 160) return;
+    Game.msg(night ? 'Ze tmy se ozývá vytí… kojoti!' : 'Blíží se kojoti!', 'warn');
+    Sfx.howl();
+  },
+  // běh nohou a výpad hlavou při kousnutí
+  coyoteAnim(c, dt) {
+    const m = c.mesh;
+    c.phase += c.sp * dt * 2.5;
+    m.userData.legs.forEach((l, k) => { l.rotation.x = Math.sin(c.phase + (k % 2 ? Math.PI : 0) + (k > 1 ? 1 : 0)) * 0.6 * Math.min(1, c.sp / 4); });
+    c.atk = Math.max(0, (c.atk || 0) - dt);
+    const lunge = c.atk > 0 ? Math.sin((1 - c.atk / 0.35) * Math.PI) : 0;
+    m.position.set(c.x + Math.sin(c.yaw) * lunge * 0.45, World.groundAt(c.x, c.z) + lunge * 0.25, c.z + Math.cos(c.yaw) * lunge * 0.45);
+    m.rotation.y = c.yaw; m.rotation.x = -lunge * 0.35;
+  },
+  killCoyote(c, by) {
+    if (c.dead) return; c.dead = 0.01;
+    const me = this.coopOn() ? Net.slot : 0;
+    if (by === me) { Game.msg('Kojot je mrtvý', 'good'); Career.ev('coyote'); }
+    else if (this.coopOn() && by >= 0) Net.send({ t: 'ydie', id: c.id, by });
   },
   // úder chladnou zbraní
   meleeHit(pos, dir, range, dmg, knock) {
@@ -182,9 +227,10 @@ const Hazards = {
     else { Coop.hitFx(best.point, best.o.hp - dmg <= 0); this.hurtBandit(best.o, dmg, Net.active ? Net.slot : 0); }
     return best;
   },
-  hurtCoyote(c, dmg, nx, nz, knock) {
+  hurtCoyote(c, dmg, nx, nz, knock, by) {
+    if (c.mirror) { c.stun = 0.6; Net.send({ t: 'yhit', id: c.id, dmg: Math.round(dmg * 100) / 100, nx: Math.round(nx * 100) / 100, nz: Math.round(nz * 100) / 100, k: knock }); return; }   // zásah rozhodne hostitel
     c.hp -= dmg; c.stun = 0.6; c.x += nx * knock; c.z += nz * knock;
-    if (c.hp <= 0 && !c.dead) { c.dead = 0.01; Game.msg('Kojot je mrtvý', 'good'); Career.ev('coyote'); }
+    if (c.hp <= 0 && !c.dead) this.killCoyote(c, by === undefined ? (this.coopOn() ? Net.slot : 0) : by);
   },
   // zásah bandity (by = slot útočníka; v koopu se poškození počítá každému zvlášť → dělení odměny)
   hurtBandit(b, dmg, by) {

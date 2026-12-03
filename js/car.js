@@ -16,7 +16,7 @@ class Car {
     this.onMsg = () => {}; this.onCrash = () => {};
     this.slots = {}; this.warned = {};
     BAY_SLOTS.forEach(k => { this.slots[k] = null; });
-    this.tires = []; this.cosm = {}; this.paint = 0x4f7f86; this.espec = null; this.boost = 0;
+    this.tires = []; this.cosm = {}; this.paint = dc.paint;   // barva z autosalonu (posílá se i ostatním hráčům) this.espec = null; this.boost = 0;
     for (let i = 0; i < 4; i++) this.setTire(i, { tier: 0, cond: 55 + Math.random() * 20 });
     this.tankTier = 0;
     this.reset(0, 14.5, Math.PI);

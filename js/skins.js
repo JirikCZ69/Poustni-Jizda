@@ -97,8 +97,29 @@ Object.assign(Dealer, {
   skinApply(parts, skin, paint) {
     const P = parts.paintMat; parts.skin = skin;
     if (!skin || skin === 'none') { P.map = null; P.color.setHex(paint); }
-    else { P.map = this.skinTex(skin, paint); P.color.setHex(0xffffff); }
+    else { this.skinUv(parts); P.map = this.skinTex(skin, paint); P.color.setHex(0xffffff); }
     P.needsUpdate = true;
+  },
+  // polep se nanáší podle polohy na autě (ne zvlášť na každý díl) → překrývající se plechy ukážou stejný kus
+  // textury a nic neproblikává; zároveň vzor plynule navazuje přes víc dílů
+  skinUv(parts) {
+    if (parts._skUv) return; parts._skUv = true;
+    const P = parts.paintMat, root = parts.root, inv = new THREE.Matrix4(), M = new THREE.Matrix4(), nm = new THREE.Matrix3();
+    root.updateMatrixWorld(true); inv.copy(root.matrixWorld).invert();
+    const v = new THREE.Vector3(), n = new THREE.Vector3(), SC = 0.55;
+    root.traverse(o => {
+      if (!o.isMesh || o.material !== P || !o.geometry || !o.geometry.attributes.position || !o.geometry.attributes.normal) return;
+      const g = o.geometry = o.geometry.clone(), pos = g.attributes.position, nor = g.attributes.normal;
+      M.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M);
+      const uv = new Float32Array(pos.count * 2);
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(M); n.fromBufferAttribute(nor, i).applyMatrix3(nm);
+        const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+        const [a, b] = ax >= ay && ax >= az ? [v.z, v.y] : ay >= az ? [v.x, v.z] : [v.x, v.y];
+        uv[i * 2] = a * SC; uv[i * 2 + 1] = b * SC;
+      }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    });
   },
   renderSkins() {
     const s = this.sv(), w = this.wallets(), cur = this.skinSel();
