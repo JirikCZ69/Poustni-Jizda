@@ -10,6 +10,16 @@
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; overflow:hidden; background:#000; font-family:"Segoe UI",Roboto,Arial,sans-serif; color:var(--hud); user-select:none; }
   canvas { display:block; }
+  /* tenké zlaté scrollbary: průhledná dráha, zaoblený jezdec s odsazením, místo je rezervované → nic nepřekrývají */
+  * { scrollbar-width:thin; scrollbar-color:rgba(255,190,110,.55) transparent; }
+  [style*="overflow-y:auto"], [style*="overflow:auto"] { scrollbar-gutter:stable; }
+  ::-webkit-scrollbar { width:10px; height:10px; background:transparent; }
+  ::-webkit-scrollbar-track { background:transparent; margin:8px; }
+  ::-webkit-scrollbar-thumb { background:linear-gradient(180deg, rgba(255,214,140,.75), rgba(230,140,50,.65)); border-radius:10px; border:3px solid transparent; background-clip:padding-box; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); }
+  ::-webkit-scrollbar-thumb:hover { background:linear-gradient(180deg, #ffd890, #f0a040); border:2px solid transparent; background-clip:padding-box; }
+  ::-webkit-scrollbar-corner, ::-webkit-scrollbar-button { display:none; background:transparent; }
+  #fsBtn { position:absolute; top:14px; right:16px; z-index:3; width:42px; height:42px; border-radius:12px; border:1px solid rgba(255,200,120,.35); background:rgba(30,18,8,.6); color:#ffcf86; font-size:22px; line-height:1; cursor:pointer; backdrop-filter:blur(4px); transition:transform .15s, background .15s; }
+  #fsBtn:hover { transform:scale(1.08); background:rgba(70,40,14,.8); }
   .overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; z-index:20; }
   #menu { justify-content:flex-start; overflow:hidden; padding:2vh 16px 72px; box-sizing:border-box; }   /* dole místo pro widget rádia; obsah se zmenší, aby se vešel (game.js fitMenu) – nikdy se neroluje */
   #mmWrap { display:flex; flex-direction:column; align-items:center; width:100%; }
@@ -165,6 +175,38 @@
   .bdCols h3 { color:#ffcf86; margin:6px 0; }
   .bdT { width:100%; border-collapse:collapse; font-size:14px; } .bdT th { text-align:left; opacity:.65; font-weight:600; padding:4px 6px; border-bottom:1px solid #4a3a2a; }
   .bdT td { padding:5px 6px; border-bottom:1px solid #2e2218; } .bdT tr.me td { background:rgba(233,139,45,.22); color:#ffe0b0; }
+  /* žebříček */
+  #boardBox { width:min(860px,96vw); max-height:92vh; overflow-y:auto; text-align:center; padding:0; background:linear-gradient(180deg, rgba(34,22,12,.97), rgba(16,10,6,.97)); border:1px solid rgba(255,200,120,.25); border-radius:18px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+  .bdWrap { padding:18px 22px 16px; background:radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--ac) 22%, transparent), transparent 60%); transition:background .3s; }
+  .bdHead { display:flex; align-items:baseline; justify-content:center; gap:14px; flex-wrap:wrap; padding-top:6px; }
+  .bdHead h2 { margin:0; font-size:34px; letter-spacing:4px; font-weight:900; background:linear-gradient(180deg,#fff3d0,#ffb347); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 3px 10px rgba(255,150,40,.35)); }
+  .bdHead span { opacity:.6; font-size:13px; }
+  .bdModes { display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; margin:16px 0 8px; }
+  .bdModes button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:9px 4px; border-radius:12px; cursor:pointer; font-weight:800; font-size:13px; letter-spacing:.5px; text-transform:uppercase; color:#f4e9d2; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); transition:transform .12s, background .2s, border-color .2s; }
+  .bdModes button i { font-style:normal; font-size:22px; }
+  .bdModes button:hover { transform:translateY(-2px); border-color:var(--ac); }
+  .bdModes button.on { background:linear-gradient(180deg, color-mix(in srgb, var(--ac) 45%, transparent), color-mix(in srgb, var(--ac) 15%, transparent)); border-color:var(--ac); color:#fff; box-shadow:0 0 18px color-mix(in srgb, var(--ac) 35%, transparent); }
+  .bdSub { color:var(--ac); font-weight:700; margin:6px 0 10px; font-size:14px; }
+  .bdWrap .bdTabs { justify-content:center; gap:6px; margin-bottom:12px; }
+  .bdWrap .bdTabs button { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:20px; padding:5px 12px; font-size:12.5px; color:#f4e9d2; }
+  .bdWrap .bdTabs button.on { background:var(--ac); border-color:var(--ac); color:#120a04; font-weight:800; }
+  .bdPodium { display:grid; grid-template-columns:1fr 1.1fr 1fr; align-items:end; gap:10px; margin:8px auto 12px; max-width:620px; }
+  .bdPod { display:flex; flex-direction:column; align-items:center; gap:2px; animation:bdUp .5s backwards; }
+  .bdPod.p1 { animation-delay:.15s; } .bdPod.p3 { animation-delay:.05s; }
+  .bdPod i { font-style:normal; font-size:30px; } .bdPod.p1 i { font-size:40px; filter:drop-shadow(0 0 10px rgba(255,210,80,.6)); }
+  .bdPod b { font-size:16px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .bdPod span { font-weight:900; color:var(--ac); font-size:17px; } .bdPod em { font-style:normal; font-size:11.5px; opacity:.6; min-height:14px; }
+  .bdPod.me b { color:#ffe0b0; text-shadow:0 0 8px rgba(255,180,70,.6); }
+  .bdStep { width:100%; margin-top:6px; border-radius:10px 10px 4px 4px; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:900; color:rgba(255,255,255,.25); background:linear-gradient(180deg, color-mix(in srgb, var(--ac) 40%, #2a1e14), #1c140c); border:1px solid color-mix(in srgb, var(--ac) 45%, transparent); }
+  .bdPod.p1 .bdStep { height:86px; } .bdPod.p2 .bdStep { height:62px; } .bdPod.p3 .bdStep { height:44px; }
+  .bdPod.empty { opacity:.35; }
+  @keyframes bdUp { from { opacity:0; transform:translateY(20px); } }
+  .bdList { max-width:620px; margin:0 auto; text-align:left; }
+  .bdList .bdT td { padding:7px 8px; } .bdN { width:42px; opacity:.6; font-weight:700; } .bdV { font-weight:800; color:var(--ac); text-align:right; } .bdS { opacity:.55; font-size:12.5px; text-align:right; width:30%; }
+  .bdEmpty { opacity:.65; padding:26px 0; }
+  .bdMine { margin:12px auto 4px; padding:9px 14px; max-width:620px; border-radius:10px; background:rgba(255,255,255,.05); border:1px dashed color-mix(in srgb, var(--ac) 50%, transparent); font-size:14px; }
+  .bdMine b { color:var(--ac); }
+  .bdBtns { display:flex; justify-content:center; gap:10px; margin-top:10px; }
+  @media (max-width:700px) { .bdModes { grid-template-columns:repeat(3, 1fr); } }
   .sbox { display:none; background:rgba(10,6,2,.7); z-index:30; }
   .pbox { background:#1e150d; border:2px solid #6b4a2a; border-radius:10px; padding:16px 22px; width:min(720px,94vw); max-height:88vh; overflow:auto; text-align:left; }
   .pbox h2 { margin:0 0 6px; color:#ffcf86; } .pbox h3 { margin:14px 0 6px; color:#e9c48a; font-size:16px; border-bottom:1px solid #3a2a1a; padding-bottom:3px; }
@@ -431,14 +473,14 @@
   #needPc h1 { margin:0; font-size:34px; letter-spacing:3px; color:#ffcf86; text-shadow:0 3px 0 #6b3510, 0 0 30px rgba(255,140,40,.5); }
   #needPc .pcIc { font-size:64px; } #needPc p { margin:0; max-width:340px; font-size:17px; line-height:1.45; opacity:.9; } #needPc b { color:#ffcf86; }
 </style>
-<script src="js/nopc.js?v=1798600000"></script>
+<script src="js/nopc.js?v=1798700000"></script>
 </head>
 <body>
 <div id="needPc"><div class="pcIc">🖥️</div><h1>POUŠTNÍ JÍZDA</h1><p>Hra potřebuje <b>počítač</b> s klávesnicí a myší (případně s ovladačem).</p><p>Otevři ji prosím na PC nebo notebooku.</p></div>
 <div id="vignette"></div>
 <div id="flash"></div>
 
-<div id="menu" class="overlay"><div id="mmWrap">
+<div id="menu" class="overlay"><button id="fsBtn" title="Celá obrazovka (funguje i v Safari)" aria-label="Celá obrazovka">⛶</button><div id="mmWrap">
   <svg class="logo" viewBox="0 0 420 150" aria-hidden="true">
     <defs><linearGradient id="lgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3a"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>
     <clipPath id="lgClip"><path d="M30 120 A200 200 0 0 1 390 120 Z"/></clipPath></defs>
@@ -554,7 +596,7 @@
 
 <div id="lobby" class="overlay sbox"><div id="lobbyBox" class="pbox"></div></div>
 <div id="acct" class="overlay sbox"><div id="acctBox" class="pbox" style="width:min(460px,94vw);text-align:center"></div></div>
-<div id="board" class="overlay sbox"><div id="boardBox" class="pbox" style="width:min(900px,96vw);text-align:center"></div></div>
+<div id="board" class="overlay sbox"><div id="boardBox" class="pbox"></div></div>
 <div id="rivals" class="overlay sbox"><div id="rivalsBox" class="pbox"></div></div>
 
 <div id="garage">
@@ -674,47 +716,47 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
-<script src="js/util.js?v=1798600000"></script>
-<script src="js/textures.js?v=1798600000"></script>
-<script src="js/world.js?v=1798600000"></script>
-<script src="js/props.js?v=1798600000"></script>
-<script src="js/buildings.js?v=1798600000"></script>
-<script src="js/items.js?v=1798600000"></script>
-<script src="js/dealer.js?v=1798600000"></script>
-<script src="js/skins.js?v=1798600000"></script>
-<script src="js/carmodel.js?v=1798600000"></script>
-<script src="js/car.js?v=1798600000"></script>
-<script src="js/hands.js?v=1798600000"></script>
-<script src="js/player.js?v=1798600000"></script>
-<script src="js/hazards.js?v=1798600000"></script>
-<script src="js/audio.js?v=1798600000"></script>
-<script src="js/weapons.js?v=1798600000"></script>
-<script src="js/odysea.js?v=1798600000"></script>
-<script src="js/career.js?v=1798600000"></script>
-<script src="js/avatar.js?v=1798600000"></script>
-<script src="js/explore.js?v=1798600000"></script>
-<script src="js/coop.js?v=1798600000"></script>
-<script src="js/ambient.js?v=1798600000"></script>
-<script src="js/weather.js?v=1798600000"></script>
-<script src="js/radio.js?v=1798600000"></script>
-<script src="js/garagedecor.js?v=1798600000"></script>
-<script src="js/rallytrack.js?v=1798600000"></script>
-<script src="js/rallycar.js?v=1798600000"></script>
-<script src="js/voiceworker.js?v=1798600000"></script>
-<script src="js/rally.js?v=1798600000"></script>
-<script src="js/rallyai.js?v=1798600000"></script>
-<script src="js/airplane.js?v=1798600000"></script>
-<script src="js/planemodel.js?v=1798600000"></script>
-<script src="js/aircockpit.js?v=1798600000"></script>
-<script src="js/aircourse.js?v=1798600000"></script>
-<script src="js/air.js?v=1798600000"></script>
-<script src="js/drag.js?v=1798600000"></script>
-<script src="js/driftmap.js?v=1798600000"></script>
-<script src="js/drift.js?v=1798600000"></script>
-<script src="js/net.js?v=1798600000"></script>
-<script src="js/settings.js?v=1798600000"></script>
-<script src="js/pad.js?v=1798600000"></script>
-<script src="js/account.js?v=1798600000"></script>
-<script src="js/game.js?v=1798600000"></script>
+<script src="js/util.js?v=1798700000"></script>
+<script src="js/textures.js?v=1798700000"></script>
+<script src="js/world.js?v=1798700000"></script>
+<script src="js/props.js?v=1798700000"></script>
+<script src="js/buildings.js?v=1798700000"></script>
+<script src="js/items.js?v=1798700000"></script>
+<script src="js/dealer.js?v=1798700000"></script>
+<script src="js/skins.js?v=1798700000"></script>
+<script src="js/carmodel.js?v=1798700000"></script>
+<script src="js/car.js?v=1798700000"></script>
+<script src="js/hands.js?v=1798700000"></script>
+<script src="js/player.js?v=1798700000"></script>
+<script src="js/hazards.js?v=1798700000"></script>
+<script src="js/audio.js?v=1798700000"></script>
+<script src="js/weapons.js?v=1798700000"></script>
+<script src="js/odysea.js?v=1798700000"></script>
+<script src="js/career.js?v=1798700000"></script>
+<script src="js/avatar.js?v=1798700000"></script>
+<script src="js/explore.js?v=1798700000"></script>
+<script src="js/coop.js?v=1798700000"></script>
+<script src="js/ambient.js?v=1798700000"></script>
+<script src="js/weather.js?v=1798700000"></script>
+<script src="js/radio.js?v=1798700000"></script>
+<script src="js/garagedecor.js?v=1798700000"></script>
+<script src="js/rallytrack.js?v=1798700000"></script>
+<script src="js/rallycar.js?v=1798700000"></script>
+<script src="js/voiceworker.js?v=1798700000"></script>
+<script src="js/rally.js?v=1798700000"></script>
+<script src="js/rallyai.js?v=1798700000"></script>
+<script src="js/airplane.js?v=1798700000"></script>
+<script src="js/planemodel.js?v=1798700000"></script>
+<script src="js/aircockpit.js?v=1798700000"></script>
+<script src="js/aircourse.js?v=1798700000"></script>
+<script src="js/air.js?v=1798700000"></script>
+<script src="js/drag.js?v=1798700000"></script>
+<script src="js/driftmap.js?v=1798700000"></script>
+<script src="js/drift.js?v=1798700000"></script>
+<script src="js/net.js?v=1798700000"></script>
+<script src="js/settings.js?v=1798700000"></script>
+<script src="js/pad.js?v=1798700000"></script>
+<script src="js/account.js?v=1798700000"></script>
+<script src="js/game.js?v=1798700000"></script>
 </body>
 </html>

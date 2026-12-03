@@ -197,6 +197,9 @@ LIM_WS = Limiter(1 / 2, 10)           # nová WebSocket spojení (záložní př
 LIM_ICE = Limiter(1 / 5, 6)           # seznam STUN/TURN serverů pro multiplayer
 LIM_TURNUSE = Limiter(1 / 20, 3)      # hlášení spotřeby TURN z IP
 LIM_MP = Limiter(1 / 15, 4)           # výsledky multiplayeru na účet
+LIM_SCORE = Limiter(1 / 5, 6)         # rekordy módů (drag, drift, letecké závody) na účet
+# rekordy módů: (nejmenší, největší hodnota, větší = lepší)
+SCORE_MODES = {'drag': (2.0, 60.0, False), 'drift': (1.0, 5e6, True), 'air': (20.0, 7200.0, False)}
 run_seen = {}                         # (účet, id jízdy) -> čas prvního hlášení – kontrola nereálné vzdálenosti
 
 
@@ -402,11 +405,22 @@ class Handler(BaseHTTPRequestHandler):
             for u in DB['users'].values():
                 for sid, r in (u.get('rally') or {}).items():
                     rally.setdefault(sid, []).append({'name': u['name'], 't': r['t'], 'crew': r.get('crew', '')})
+            sc = {}
+            for u in DB['users'].values():
+                for mode, keys in (u.get('sc') or {}).items():
+                    if mode not in SCORE_MODES:
+                        continue
+                    for key, r in keys.items():
+                        sc.setdefault(mode, {}).setdefault(key, []).append({'name': u['name'], 'v': r['v'], 'x': r.get('x', '')})
         dist = sorted([u for u in us if u['bestKm'] > 0], key=lambda u: -u['bestKm'])[:50]
         wins = sorted([u for u in us if u['mpGames'] > 0], key=lambda u: (-u['mpWins'], u['mpGames']))[:50]
         for sid in rally:
             rally[sid] = sorted(rally[sid], key=lambda r: r['t'])[:30]
-        self.reply(200, {'dist': dist, 'wins': wins, 'rally': rally, 'players': len(us)})
+        for mode, keys in sc.items():
+            hi = SCORE_MODES[mode][2]
+            for key in keys:
+                keys[key] = sorted(keys[key], key=lambda r: -r['v'] if hi else r['v'])[:30]
+        self.reply(200, {'dist': dist, 'wins': wins, 'rally': rally, 'sc': sc, 'players': len(us)})
 
     def do_POST(self):
         ip = self.ip()
@@ -474,6 +488,30 @@ class Handler(BaseHTTPRequestHandler):
                     u['mpWins'] = u.get('mpWins', 0) + 1
                 save(DB)
                 return self.reply(200, public(u))
+            if p == '/api/score':    # rekord módu (drag čas, drift body, letecký čas) – ukládá se nejlepší na trať
+                mode = str(d.get('mode', ''))
+                if mode not in SCORE_MODES:
+                    return self.reply(400, {'error': 'Neznámý mód'})
+                if not LIM_SCORE.allow(u['name'].lower()):
+                    return self.reply(429, {'error': 'Moc výsledků za sebou'})
+                key = str(d.get('key', ''))[:24]
+                try:
+                    v = float(d.get('v', 0))
+                except (TypeError, ValueError):
+                    return self.reply(400, {'error': 'v'})
+                lo, hi, higher = SCORE_MODES[mode]
+                if not re.match(r'^[a-z0-9_-]{1,24}$', key) or not (lo <= v <= hi):
+                    return self.reply(400, {'error': 'Neplatný výsledek'})
+                ms = u.setdefault('sc', {}).setdefault(mode, {})
+                if key not in ms and len(ms) >= 64:
+                    return self.reply(400, {'error': 'Neplatná trať'})
+                x = re.sub(r'[<>&"\'`\\]', '', str(d.get('x', '')))[:40]
+                old = ms.get(key)
+                rec = old is None or (v > old['v'] if higher else v < old['v'])
+                if rec:
+                    ms[key] = {'v': round(v, 3), 'x': x}
+                    save(DB)
+                return self.reply(200, {'record': rec, **public(u)})
             if p == '/api/rally':    # čas rally etapy (ukládá se nejlepší na etapu)
                 sid = str(d.get('stage', ''))[:24]
                 try:

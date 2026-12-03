@@ -297,7 +297,7 @@ const Rally = {
       if (id === 'rgStart') return this.startSolo(this.curIdx());
       if (id === 'rgAi') return this.startSolo(this.curIdx(), true);
       if (id === 'rgMp') { const md = 'rally:' + (this.curIdx()); if (Net.isHost || !Net.connected()) Net.mode = md; Game.openLobby(); if (Net.isHost) Net.setMode(md); return; }
-      if (id === 'rgBoard') { Account.openBoard(); Account.rsTab = this.curIdx(); return; }
+      if (id === 'rgBoard') { Account.bdMode = 'rally'; Account.rsTab = this.curIdx(); Account.openBoard(); return; }
       if (id === 'rgBack') return this.toMenu();
       this.garageClick(e);
     });

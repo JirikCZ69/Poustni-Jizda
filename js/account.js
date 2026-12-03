@@ -13,7 +13,15 @@ const Account = {
     this.renderBar();
     $('acctBox').addEventListener('click', (e) => this.click(e));
     $('acctBox').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.submit('login'); } e.stopPropagation(); });
-    $('board').addEventListener('click', (e) => { if (e.target.id === 'board' || e.target.dataset.bd === 'close') $('board').style.display = 'none'; else if (e.target.dataset.bd === 'reload') this.openBoard(); else if (e.target.dataset.bd && e.target.dataset.bd.startsWith('rs:')) { this.rsTab = +e.target.dataset.bd.slice(3); this.renderRally(); } });
+    $('board').addEventListener('click', (e) => {
+      if (e.target.id === 'board') { $('board').style.display = 'none'; return; }
+      const b = e.target.closest('[data-bd]'), v = b && b.dataset.bd; if (!v) return;
+      if (v === 'close') $('board').style.display = 'none';
+      else if (v === 'reload') this.openBoard();
+      else if (v.startsWith('m:')) { this.bdMode = v.slice(2); this.renderBoard(); }
+      else if (v.startsWith('rs:')) { this.rsTab = +v.slice(3); this.renderBoard(); }
+      else if (v.startsWith('k:')) { this.bdKey[this.bdMode] = +v.slice(2); this.renderBoard(); }
+    });
     $('nickWrap').addEventListener('click', (e) => {
       const a = e.target.dataset.ac;
       if (a === 'open') this.openForm();
@@ -145,38 +153,67 @@ const Account = {
     if (!this.token) return Promise.resolve(null);
     return this.api('/api/rally', { stage, time, crew }).then(d => { this.me = d; return d; }).catch(() => null);
   },
+  // rekord módu (drag čas, drift body, letecký čas) – server si nechá jen lepší
+  score(mode, key, v, x) {
+    if (!this.token || !(v > 0)) return;
+    this.api('/api/score', { mode, key, v, x: x || '' }).then(d => { this.me = d; if (d.record) Game.msg && Game.msg('🏆 Zapsáno do žebříčku!', 'good'); }).catch(() => {});
+  },
   async rallyBoard() { try { const d = await this.api('/api/leaderboard'); return d.rally || {}; } catch (e) { return null; } },
   mp(win) {
     if (!this.token) return;
     this.api('/api/mp', { win: !!win }).then(d => { this.me = d; }).catch(() => {});
   },
 
-  // ---------- žebříček ----------
+  // ---------- žebříček: záložky pro všechny módy ----------
+  BD_MODES: [
+    { id: 'ody', ic: '🏜', n: 'Odysea', ac: '#ffb347', d: 'Kdo dojel pouští nejdál' },
+    { id: 'mp', ic: '👥', n: 'MP', ac: '#8ac8ff', d: 'Nejvíc výher v multiplayeru' },
+    { id: 'rally', ic: '🏔️', n: 'Rally', ac: '#6fd36b', d: 'Nejlepší časy etap' },
+    { id: 'drag', ic: '🏁', n: 'Drag', ac: '#ff6a50', d: 'Nejrychlejší čtvrt míle (čas bez reakce)' },
+    { id: 'drift', ic: '💨', n: 'Drift', ac: '#c08aff', d: 'Nejvíc bodů ve výzvě na trati' },
+    { id: 'air', ic: '✈', n: 'Letecké', ac: '#7fe8ff', d: 'Nejlepší časy okruhů (jakékoli letadlo)' },
+  ],
   async openBoard() {
-    $('boardBox').innerHTML = '<h2>🏆 Žebříček</h2><p>Načítám…</p>';
+    this.bdMode = this.bdMode || 'ody'; this.bdKey = this.bdKey || {};
     $('board').style.display = 'flex';
-    let d;
-    try { d = await this.api('/api/leaderboard'); } catch (err) {
-      $('boardBox').innerHTML = `<h2>🏆 Žebříček</h2><p>${this.esc(err.message)}</p><button class="btn alt" data-bd="close">Zavřít</button>`; return;
+    $('boardBox').innerHTML = '<div class="bdHead"><h2>🏆 ŽEBŘÍČEK</h2></div><p class="bdEmpty">Načítám…</p>';
+    try { this.bd = await this.api('/api/leaderboard'); } catch (err) {
+      $('boardBox').innerHTML = `<div class="bdHead"><h2>🏆 ŽEBŘÍČEK</h2></div><p class="bdEmpty">${this.esc(err.message)}</p><div class="bdBtns"><button class="btn alt" data-bd="close">Zavřít</button></div>`; return;
     }
-    const me = (this.name || '').toLowerCase(), medal = (i) => ['🥇', '🥈', '🥉'][i] || (i + 1) + '.';
-    const table = (rows, cols, cell) => rows.length
-      ? `<table class="bdT"><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map((u, i) => `<tr class="${u.name.toLowerCase() === me ? 'me' : ''}"><td>${medal(i)}</td><td>${this.esc(u.name)}</td>${cell(u)}</tr>`).join('')}</table>`
-      : '<p style="opacity:.7">Zatím nikdo. Buď první!</p>';
-    $('boardBox').innerHTML = `<h2>🏆 Žebříček</h2><div style="opacity:.75;margin:-6px 0 10px">${d.players} registrovaných hráčů</div>
-      <div class="bdCols"><div><h3>🏜 Kdo dojel nejdál</h3>${table(d.dist, ['#', 'Hráč', 'Rekord', 'Jízd'], u => `<td><b>${u.bestKm.toFixed(2)} km</b></td><td>${u.runs}</td>`)}</div>
-      <div><h3>👥 Nejvíc výher v multiplayeru</h3>${table(d.wins, ['#', 'Hráč', 'Výhry', 'Zápasů'], u => `<td><b>${u.mpWins}</b></td><td>${u.mpGames}</td>`)}</div></div>
-      <h3 style="margin-top:14px">🗺 Rally – nejlepší časy etap</h3><div id="bdRally"></div>
-      ${this.name ? '' : '<p style="opacity:.8">Přihlas se v menu a tvoje jízdy se začnou zapisovat.</p>'}
-      <div><button class="btn alt" data-bd="reload">↻ Obnovit</button><button class="btn" data-bd="close">Zavřít</button></div>`;
-    this.bdRally = d.rally || {}; this.renderRally();
+    this.bdRally = this.bd.rally || {};
+    this.renderBoard();
   },
-  renderRally() {
-    const el = $('bdRally'); if (!el || typeof RALLY_STAGES === 'undefined') return;
-    const ids = Object.keys(this.bdRally || {}).filter(k => /^r\d+$/.test(k)).map(k => +k.slice(1) - 1), mine = typeof Rally !== 'undefined' && Rally.sv ? Rally.sv.stage || 0 : 0, top = Math.max(mine, ...ids, 0), tabsN = Array.from({ length: Math.min(top + 1, 40) }, (_, k) => k);
-    const i = Math.min(this.rsTab || 0, top), st = RALLY_STAGES[i], rows = this.bdRally[st.id] || [], me = (this.name || '').toLowerCase();
-    const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
-    el.innerHTML = '<div class="bdTabs">' + tabsN.map(k => `<button data-bd="rs:${k}" class="${k === i ? 'on' : ''}">${RALLY_STAGES[k].name}</button>`).join('') + '</div>' +
-      (rows.length ? `<table class="bdT"><tr><th>#</th><th>Hráč</th><th>Čas</th><th>Posádka</th></tr>${rows.map((r, k) => `<tr class="${r.name.toLowerCase() === me ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][k] || k + 1 + '.'}</td><td>${this.esc(r.name)}</td><td><b>${fmt(r.t)}</b></td><td style="opacity:.8">${this.esc(r.crew || '')}</td></tr>`).join('')}</table>` : '<p style="opacity:.7">Na této etapě zatím nikdo nezajel čas. Buď první!</p>');
+  // seznam řádků pro aktuální mód/trať: { name, val (text), sub (text), raw }
+  bdRows() {
+    const d = this.bd || {}, m = this.bdMode, fmtT = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+    if (m === 'ody') return { rows: (d.dist || []).map(u => ({ name: u.name, val: u.bestKm.toFixed(2) + ' km', sub: u.runs + ' výprav' })) };
+    if (m === 'mp') return { rows: (d.wins || []).map(u => ({ name: u.name, val: u.mpWins + ' výher', sub: u.mpGames + ' zápasů · ' + Math.round(u.mpWins / Math.max(1, u.mpGames) * 100) + ' %' })) };
+    if (m === 'rally') {
+      const ids = Object.keys(this.bdRally).filter(k => /^r\d+$/.test(k)).map(k => +k.slice(1) - 1), mine = typeof Rally !== 'undefined' && Rally.sv ? Rally.sv.stage || 0 : 0;
+      const top = Math.min(Math.max(mine, ...ids, 0), 39), i = Math.min(this.rsTab || 0, top), st = RALLY_STAGES[i];
+      return { tabs: Array.from({ length: top + 1 }, (_, k) => RALLY_STAGES[k].name), cur: i, pre: 'rs:', rows: (this.bdRally[st.id] || []).map(r => ({ name: r.name, val: fmtT(r.t), sub: r.crew || '' })) };
+    }
+    const sc = (d.sc || {})[m] || {};
+    if (m === 'drag') return { rows: (sc.qm || []).map(r => ({ name: r.name, val: r.v.toFixed(3) + ' s', sub: r.x })) };
+    const list = m === 'drift' ? (typeof DRIFT_MAPS !== 'undefined' ? DRIFT_MAPS : []) : (typeof AIR_TRACKS !== 'undefined' ? AIR_TRACKS : []);
+    const i = Math.min(this.bdKey[m] || 0, Math.max(0, list.length - 1)), t = list[i];
+    const rows = t ? (sc[t.id] || []).map(r => ({ name: r.name, val: m === 'drift' ? Math.round(r.v).toLocaleString('cs-CZ') + ' b' : fmtT(r.v), sub: r.x })) : [];
+    return { tabs: list.map(q => q.name), cur: i, pre: 'k:', rows };
   },
+  renderBoard() {
+    const d = this.bd || {}, M = this.BD_MODES.find(q => q.id === this.bdMode) || this.BD_MODES[0], me = (this.name || '').toLowerCase();
+    const { rows, tabs, cur, pre } = this.bdRows(), esc = (t) => this.esc(t || '');
+    const myI = rows.findIndex(r => r.name.toLowerCase() === me);
+    const pod = [1, 0, 2].map(k => rows[k] ? `<div class="bdPod p${k + 1}${k === myI ? ' me' : ''}"><i>${['🥇', '🥈', '🥉'][k]}</i><b>${esc(rows[k].name)}</b><span>${esc(rows[k].val)}</span><em>${esc(rows[k].sub)}</em><div class="bdStep">${k + 1}</div></div>` : `<div class="bdPod p${k + 1} empty"><i>${['🥇', '🥈', '🥉'][k]}</i><b>—</b><div class="bdStep">${k + 1}</div></div>`).join('');
+    const rest = rows.slice(3).map((r, k) => `<tr class="${k + 3 === myI ? 'me' : ''}"><td class="bdN">${k + 4}.</td><td>${esc(r.name)}</td><td class="bdV">${esc(r.val)}</td><td class="bdS">${esc(r.sub)}</td></tr>`).join('');
+    $('boardBox').innerHTML = `<div class="bdWrap" style="--ac:${M.ac}">
+      <div class="bdHead"><h2>🏆 ŽEBŘÍČEK</h2><span>${d.players || 0} registrovaných hráčů</span></div>
+      <div class="bdModes">${this.BD_MODES.map(q => `<button data-bd="m:${q.id}" class="${q.id === M.id ? 'on' : ''}" style="--ac:${q.ac}"><i>${q.ic}</i>${q.n}</button>`).join('')}</div>
+      <div class="bdSub">${M.ic} ${M.d}</div>
+      ${tabs ? `<div class="bdTabs">${tabs.map((n, k) => `<button data-bd="${pre}${k}" class="${k === cur ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>` : ''}
+      ${rows.length ? `<div class="bdPodium">${pod}</div>${rest ? `<div class="bdList"><table class="bdT">${rest}</table></div>` : ''}` : '<p class="bdEmpty">Zatím tu nikdo není. Buď první!</p>'}
+      <div class="bdMine">${!this.name ? '🔑 Přihlas se v menu a tvoje výsledky se začnou zapisovat.' : myI >= 0 ? `Tvoje pozice: <b>${myI + 1}.</b> · ${esc(rows[myI].val)}` : 'Tady ještě nemáš výsledek – jdi do toho!'}</div>
+      <div class="bdBtns"><button class="btn alt" data-bd="reload">↻ Obnovit</button><button class="btn" data-bd="close">Zavřít</button></div></div>`;
+  },
+  renderRally() { if ($('board').style.display === 'flex') this.renderBoard(); },
 };

@@ -107,6 +107,8 @@ const Game = {
     // přezdívka (pamatuje si ji prohlížeč)
     Account.init(); Avatar.applyHands();
     $('boardBtn').onclick = () => Account.openBoard();
+    $('fsBtn').onclick = () => this.toggleFs();
+    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { $('fsBtn').textContent = this.isFs() ? '🗗' : '⛶'; });
     // multiplayer menu
     Net.ui = (t, cls) => { this._lbStatus = t ? `<span class="${cls || ''}">${t}</span>` : ''; this.renderLobby(); };
     Net.onLobby = () => this.renderLobby();
@@ -740,6 +742,15 @@ const Game = {
   bigText(t) { const b = $('biome'); b.textContent = t; b.style.opacity = 1; clearTimeout(this._bt); this._bt = setTimeout(() => { b.style.opacity = 0; }, 3000); },
 
   // hlavní menu se vždy vejde na obrazovku: obsah se podle potřeby zmenší (zoom), rolovat se nedá na žádném rozlišení
+  // celá obrazovka – standardní API, v Safari s předponou webkit
+  isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
+  toggleFs() {
+    const d = document, el = d.documentElement;
+    if (this.isFs()) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) { this.msg('Prohlížeč celou obrazovku nepodporuje – zkus Ctrl+Cmd+F (Mac) nebo F11', 'warn'); return; }
+    try { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } catch (e) { /* nic */ }
+  },
   fitMenu() {
     const m = $('menu'), w = $('mmWrap');
     if (!w || m.style.display === 'none' || getComputedStyle(m).display === 'none') return;

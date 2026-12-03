@@ -259,9 +259,14 @@ const Air = {
   // ---------------------------------------------------------------- AI (letí po ideální stopě s fyzikálními limity zatáčení)
   aiPose(r, dt) {
     const c = this.course, M = c.M, a = r.ai, P = r.P;
-    const idx = (s) => ((Math.floor(s) % M) + M) % M;
-    const at = (s) => { const i = idx(s), j = (i + 1) % M, f = s - Math.floor(s), A = c.pts[i], B = c.pts[j]; return this._v1.set(U.lerp(A.x, B.x, f), U.lerp(A.y, B.y, f), U.lerp(A.z, B.z, f)); };
-    this._v1 = this._v1 || new THREE.Vector3(); this._v2 = this._v2 || new THREE.Vector3();
+    const idx = (i) => ((i % M) + M) % M;
+    // hladká stopa (Catmull-Rom přes body trati) → žádné zlomy směru mezi body
+    const at = (s, out) => {
+      const i = Math.floor(s), f = s - i, p0 = c.pts[idx(i - 1)], p1 = c.pts[idx(i)], p2 = c.pts[idx(i + 1)], p3 = c.pts[idx(i + 2)];
+      const f2 = f * f, f3 = f2 * f, cr = (A, B, C, D) => 0.5 * (2 * B + (-A + C) * f + (2 * A - 5 * B + 4 * C - D) * f2 + (-A + 3 * B - 3 * C + D) * f3);
+      return out.set(cr(p0.x, p1.x, p2.x, p3.x), cr(p0.y, p1.y, p2.y, p3.y), cr(p0.z, p1.z, p2.z, p3.z));
+    };
+    const V = this._aiV || (this._aiV = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()));
     // křivost dopředu → maximální rychlost zatáčky v = √(g·n·R)
     const look = Math.max(6, a.v * 1.2 / c.ds);
     const h0 = this.heading(c, a.s), h1 = this.heading(c, a.s + look), turn = U.wrapAngle(h1 - h0) / (look * c.ds);
@@ -269,23 +274,42 @@ const Air = {
     const vT = Math.min(P.Vrace * a.k * (this.mode === 'menu' ? 0.9 : 1), vTurn);
     a.v += U.clamp(vT - a.v, -9 * dt, 4 * dt);
     a.s += a.v * dt / c.ds; a.sTot += a.v * dt / c.ds;
-    // pozice: stopa + boční odchylka (kvůli rozestupům), u bran se srovná na střed
+    // boční odchylka (rozestupy), u bran se srovná na střed – mění se pomalu, aby letadlo neuhýbalo bokem
     let gd = 1e9; for (const g of c.gates) { let d = Math.abs(((a.s - g.i) % M + M) % M); d = Math.min(d, M - d); gd = Math.min(gd, d * c.ds); }
-    a.ph += dt * 0.3;
+    a.ph += dt * 0.25;
     const latT = (a.lat0 || 0) * U.smooth(150, 400, gd) * 0.6 + Math.sin(a.ph) * 4;
-    a.lat += (latT - a.lat) * Math.min(1, dt * 0.6);
-    const p = at(a.s), tn = this._v2.copy(at(a.s + 2)).sub(at(a.s - 2)).normalize(); const pp = at(a.s);
+    a.lat += (latT - a.lat) * Math.min(1, dt * 0.4);
+    const pp = at(a.s, V[0]), tn = at(a.s + 0.5, V[1]).sub(at(a.s - 0.5, V[2])).normalize();
     const rx = -tn.z, rz = tn.x, rl = Math.hypot(rx, rz) || 1;
-    r.pos.set(pp.x + rx / rl * a.lat, pp.y, pp.z + rz / rl * a.lat);
-    const gh = this.course.height(r.pos.x, r.pos.z); if (r.pos.y < gh + 12) r.pos.y = gh + 12;
-    // náklon podle zatáčky: tan(φ) = v·ω / g
-    const tNow = U.wrapAngle(this.heading(c, a.s + 3) - this.heading(c, a.s - 3)) / (6 * c.ds);
-    const bankT = Math.atan(a.v * a.v * -tNow / AIR_G);
-    a.bank += (bankT - a.bank) * Math.min(1, dt * 3);
-    const yaw = Math.atan2(-tn.x, -tn.z), pitch = Math.asin(U.clamp(tn.y, -1, 1));
-    r.q.setFromEuler(this._e1 || (this._e1 = new THREE.Euler(0, 0, 0, 'YXZ')).set(pitch + 0.03, yaw, -a.bank, 'YXZ'));
-    r.vel.set(-tn.x * a.v, tn.y * a.v, -tn.z * a.v);
-    r.aiSt = { da: U.clamp((bankT - a.bank) * 0.6, -0.3, 0.3), de: 0.05 + Math.abs(a.bank) * 0.08, dr: 0, flaps: 0, rpm: P.rpmMax * (P.jet ? 1 : 0.95), gearPos: P.retract ? 0 : 1 };
+    const nx = pp.x + rx / rl * a.lat, nz = pp.z + rz / rl * a.lat;
+    // nad terénem: plynule nahoru už s předstihem (žádné skoky)
+    let need = 0;
+    for (const k of [0, 1.5, 3]) { const q = at(a.s + k * a.v / c.ds, V[3]); need = Math.max(need, c.height(q.x + rx / rl * a.lat, q.z + rz / rl * a.lat) + 14 - q.y); }
+    a.lift = a.lift === undefined ? Math.max(0, need) : a.lift + (Math.max(0, need) - a.lift) * Math.min(1, dt * (need > a.lift ? 1.5 : 0.5));
+    const prev = V[4].copy(r.pos);
+    r.pos.set(nx, pp.y + a.lift, nz);
+    // směr letu a přetížení ze skutečného pohybu → nos míří tam, kam letadlo letí, náklon podle zatáčky
+    if (!(dt > 0) || !a.vel) {
+      a.vel = (a.vel || new THREE.Vector3()).copy(tn).multiplyScalar(a.v); a.acc = (a.acc || new THREE.Vector3()).set(0, 0, 0); a.bank = 0;
+    } else {
+      const vNow = V[5].copy(r.pos).sub(prev).divideScalar(dt);
+      if (vNow.lengthSq() > 1) {
+        const k = Math.min(1, dt * 8), dv = vNow.clone().sub(a.vel).divideScalar(dt);
+        a.acc.lerp(dv, Math.min(1, dt * 4)); a.vel.lerp(vNow, k);
+      }
+    }
+    const fw = V[5].copy(a.vel).normalize();
+    const right = new THREE.Vector3(-fw.z, 0, fw.x).normalize();   // vpravo ve vodorovné rovině (dopředu = fw)
+    const aLat = a.acc.dot(right), aUp = a.acc.y;
+    const bankT = U.clamp(Math.atan2(aLat, AIR_G + aUp), -1.35, 1.35);
+    a.bank += (bankT - a.bank) * Math.min(1, dt * 4);
+    const yaw = Math.atan2(-fw.x, -fw.z), pitch = Math.asin(U.clamp(fw.y, -1, 1));
+    const aoa = 0.03 + Math.abs(a.bank) * 0.05;   // v zatáčce víc přitáhnutý nos
+    const E = this._e1 || (this._e1 = new THREE.Euler(0, 0, 0, 'YXZ'));   // pozor: bez závorek by se .set() zavolalo jen poprvé
+    r.q.setFromEuler(E.set(pitch + aoa, yaw, -a.bank, 'YXZ'));
+    r.vel.copy(a.vel);
+    const rollRate = (bankT - a.bank);
+    r.aiSt = { da: U.clamp(rollRate * 0.8, -0.35, 0.35), de: 0.05 + Math.abs(a.bank) * 0.15, dr: U.clamp(rollRate * 0.2, -0.15, 0.15), flaps: 0, rpm: P.rpmMax * (P.jet ? 1 : 0.95), gearPos: P.retract ? 0 : 1 };
   },
   heading(c, s) {
     const M = c.M, i = ((Math.floor(s) % M) + M) % M, j = (i + 4) % M, A = c.pts[i], B = c.pts[j];
@@ -656,6 +680,7 @@ const Air = {
     if (pb && this.kind !== 'free') { sv.pb[key] = me.total; this.store(); }
     const pos = st.indexOf(me) + 1;
     if (this.net) Account.mp(pos === 1);
+    if (this.kind !== 'free' && !me.dnf && Number.isFinite(me.total)) Account.score('air', this.course.T.id, me.total, PLANES[sv.plane].name);
     const rows = st.map(r => ({ me: r === me, col: r.col, cells: [this.esc(r.nick) + (r.kind === 'ai' ? ' 🤖' : ''), r.dnf || r.left ? 'nedoletěl' : this.fmt(r.total), r.pen ? `+${r.pen} s` : '—', PLANES[r.plane].name] }));
     const win = this.kind === 'solo' ? pb : pos === 1;
     if (document.exitPointerLock) document.exitPointerLock();

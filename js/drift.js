@@ -605,6 +605,7 @@ const Drift = {
     if (this.kind === 'chal') {
       const old = sv.best[d.id] || 0, pb = S.tot > old, md = this.medal(this.mi, S.tot), bonus = [0, 300, 900, 2000][md];
       if (pb) sv.best[d.id] = Math.round(S.tot);
+      if (S.tot >= 1) Account.score('drift', d.id, Math.round(S.tot), 'kombo ' + this.fmtN(S.best));
       S.earned += bonus; this.payout(true);
       Game.showResults({ win: md > 0 || pb, title: pb ? 'NOVÝ REKORD!' : md ? ['', 'BRONZ', 'STŘÍBRO', 'ZLATO'][md] + '!' : 'KONEC VÝZVY',
         text: `${d.name} · nejlepší kombinace ${this.fmtN(S.best)} · clipů ${S.clips} · přehození ${S.flips}${old && !pb ? ` · rekord ${this.fmtN(old)}` : ''}`,

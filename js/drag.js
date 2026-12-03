@@ -903,6 +903,7 @@ const Drag = {
     if (me.res.dnf && !me.res.left) txt = 'Nedojel jsi. ' + txt;
     let ups = [];
     if (this.opt.net && !this.opt.sb) Account.mp(win);
+    if (!this.opt.sb && !me.res.foul && !me.res.dnf && me.res.et > 0) Account.score('drag', 'qm', me.res.et, Math.round(me.res.trap || 0) + ' km/h');
     if (!this.opt.sb) { sv.money += money; sv.races++; if (win) sv.wins++; ups = this.addXp(xp); }
     this.store();
     const fmt = (v, d) => (v === undefined || v === null ? '—' : v.toFixed(d));
