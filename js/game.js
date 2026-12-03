@@ -95,12 +95,11 @@ const Game = {
   bindInput() {
     const cv = this.renderer.domElement;
     addEventListener('resize', () => { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(innerWidth, innerHeight); });
-    $('playBtn').onclick = () => Odysea.openPick(() => this.begin());
+    $('playBtn').onclick = () => OdyHub.open();
     // dílna a ovládání v okně nad menu (menu se tak vejde na jednu obrazovku)
-    const modal = (what) => { $('perks').style.display = what === 'perks' ? '' : 'none'; $('career').style.display = what === 'career' ? '' : 'none'; $('mmKeys').style.display = what === 'keys' ? '' : 'none'; $('avatarUi').style.display = what === 'avatar' ? '' : 'none'; document.querySelector('.mmModalBox').classList.toggle('wide', what === 'avatar'); $('mmModal').classList.toggle('on', !!what); if (what === 'career') Career.render(); if (what === 'avatar') Avatar.render(); };
+    const modal = (what) => { $('mmKeys').style.display = what === 'keys' ? '' : 'none'; $('avatarUi').style.display = what === 'avatar' ? '' : 'none'; document.querySelector('.mmModalBox').classList.toggle('wide', what === 'avatar'); $('mmModal').classList.toggle('on', !!what); if (what === 'avatar') Avatar.render(); };
     $('avatarBtn').onclick = () => modal('avatar');
-    $('careerBtn').onclick = () => modal('career');
-    $('perksBtn').onclick = () => modal('perks'); $('keysBtn').onclick = () => modal('keys');
+    $('keysBtn').onclick = () => modal('keys');
     $('mmClose').onclick = () => modal(null);
     $('mmModal').addEventListener('click', (e) => { if (e.target.id === 'mmModal') modal(null); });
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && $('mmModal').classList.contains('on')) modal(null); });
@@ -773,6 +772,7 @@ const Game = {
     if (Air.active) { Weather.silence(); Air.frame(dt); return; }
     if (Drift.active) { Weather.silence(); Drift.frame(dt); return; }
     if (Dealer.active) { Weather.silence(); Dealer.frame(dt); return; }
+    if (OdyHub.active) { Weather.silence(); OdyHub.frame(dt); return; }
     Radio.setMuffle(this.playing && !this.inCar ? 1 : 0);
     if (Player.holder) Player.holder.visible = this.playing;   // v menu žádná ruka s věcí před kamerou
     if (!this.playing) { if (Player.fist) Player.fist.visible = false; if (Weapons.vm) Weapons.vm.visible = false; }

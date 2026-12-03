@@ -1,62 +1,125 @@
 // drift.js – režim DRIFT: garáž s díly (motor, turbo, diferenciál, angle kit, podvozek, gumy, ručka…), 4 tratě,
 // body za drift (úhel × rychlost × násobič), clip zóny, přehození, blízkost zdi, tandem v MP, kouř z gum a stopy na asfaltu.
 // Fyzika = RallyCar (4 kola, přenos zatížení, kombinovaný skluz) se zadním náhonem, diferenciálem a velkým rejdem.
+// Pořadí položek v poli se NESMÍ měnit (uložené profily si pamatují index) – nové díly jen na konec, v garáži se řadí podle levelu.
 const DRIFT_CATS = [
   { id: 'engine', name: 'Motor', items: [
     { n: '2.0 16V sériový', d: '175 k. Na první smyky stačí, na pořádný kouř chce víc.', hp: 175, red: 7200, lay: 'i4', cyl: 4, price: 0, lvl: 1 },
     { n: '2.0 16V ostrý', d: '215 k, ostré vačky, rychle se točí.', hp: 215, red: 7800, lay: 'i4', cyl: 4, price: 2500, lvl: 1 },
-    { n: '2.5 řadová šestka', d: '250 k, hedvábný zvuk a tah odspodu.', hp: 250, red: 7200, lay: 'i6', cyl: 6, price: 6000, lvl: 2 },
-    { n: '3.0 šestka závodní', d: '330 k, kované písty, točí do 7800.', hp: 330, red: 7800, lay: 'i6', cyl: 6, price: 11000, lvl: 4 },
-    { n: 'V8 5.7 swap', d: '430 k a moment, který přetočí zadek kdykoli.', hp: 430, red: 6800, lay: 'v8', cyl: 8, price: 18000, lvl: 6 },
-    { n: 'Dvourotor', d: '480 k, vřískot nad 8000 otáček.', hp: 480, red: 9200, lay: 'v6', cyl: 6, price: 24000, lvl: 8 },
-    { n: 'V8 7.0 závodní', d: '620 k. Kouř z gum až do nebe.', hp: 620, red: 7200, lay: 'v8', cyl: 8, price: 34000, lvl: 10 },
+    { n: '2.5 řadová šestka', d: '250 k, hedvábný zvuk a tah odspodu.', hp: 250, red: 7200, lay: 'i6', cyl: 6, price: 8000, lvl: 4 },
+    { n: '3.0 šestka závodní', d: '330 k, kované písty, točí do 7800.', hp: 330, red: 7800, lay: 'i6', cyl: 6, price: 20000, lvl: 8 },
+    { n: 'V8 5.7 swap', d: '430 k a moment, který přetočí zadek kdykoli.', hp: 430, red: 6800, lay: 'v8', cyl: 8, price: 38000, lvl: 12 },
+    { n: 'Dvourotor', d: '480 k, vřískot nad 8000 otáček.', hp: 480, red: 9200, lay: 'v6', cyl: 6, price: 52000, lvl: 15 },
+    { n: 'V8 7.0 závodní', d: '620 k. Kouř z gum až do nebe.', hp: 620, red: 7200, lay: 'v8', cyl: 8, price: 95000, lvl: 21 },
+    { n: '2.2 16V kovaný', d: '235 k, kovaná klika, točí do 8000.', hp: 235, red: 8000, lay: 'i4', cyl: 4, price: 5000, lvl: 2 },
+    { n: '2.5 šestka ostrá', d: '285 k, ostré vačky a lehký setrvačník.', hp: 285, red: 7600, lay: 'i6', cyl: 6, price: 13000, lvl: 6 },
+    { n: 'V6 3.5 twin-cam', d: '370 k, krátký a lehký – auto zůstane hbité.', hp: 370, red: 7600, lay: 'v6', cyl: 6, price: 28000, lvl: 10 },
+    { n: 'Třírotor', d: '560 k, ječí jako stíhačka až do 9000.', hp: 560, red: 9000, lay: 'v6', cyl: 6, price: 72000, lvl: 18 },
+    { n: 'V10 5.2', d: '680 k, závodní desetiválec s vysokými otáčkami.', hp: 680, red: 8600, lay: 'v8', cyl: 10, price: 125000, lvl: 24 },
+    { n: 'V8 7.4 kompresor', d: '740 k, kompresor kvílí a moment je všude.', hp: 740, red: 7200, lay: 'v8', cyl: 8, price: 165000, lvl: 27 },
+    { n: 'V12 6.5 drift monstrum', d: '820 k. Konečná – víc už se do auta nevejde.', hp: 820, red: 8400, lay: 'v8', cyl: 12, price: 220000, lvl: 30 },
+  ] },
+  { id: 'ecu', name: 'Řídicí jednotka', items: [
+    { n: 'Sériová jednotka', d: 'Opatrné nastavení z fabriky.', hpM: 1, redA: 0, price: 0, lvl: 1 },
+    { n: 'Čip z bazaru', d: '+4 % výkonu, omezovač o 200 otáček výš.', hpM: 1.04, redA: 200, price: 3500, lvl: 3 },
+    { n: 'Ladění na válcích', d: '+7 % výkonu, +300 otáček.', hpM: 1.07, redA: 300, price: 14000, lvl: 9 },
+    { n: 'Stavitelná jednotka', d: '+10 % výkonu, +400 otáček.', hpM: 1.10, redA: 400, price: 34000, lvl: 15 },
+    { n: 'Závodní jednotka', d: '+13 % výkonu, +500 otáček a ostrá odezva.', hpM: 1.13, redA: 500, price: 75000, lvl: 23 },
+  ] },
+  { id: 'intake', name: 'Sání a výfuk', items: [
+    { n: 'Sériové', d: 'Tiché a přiškrcené.', hpM: 1, price: 0, lvl: 1 },
+    { n: 'Sportovní filtr', d: '+2 % výkonu a hezčí sání.', hpM: 1.02, price: 1200, lvl: 1 },
+    { n: 'Výfuk bez tlumiče', d: '+4 % výkonu. Sousedi tě budou milovat.', hpM: 1.04, price: 5000, lvl: 4 },
+    { n: 'Svody 4-2-1 a velké sání', d: '+6 % výkonu.', hpM: 1.06, price: 18000, lvl: 11 },
+    { n: 'Titanový závodní výfuk', d: '+9 % výkonu, plameny z koncovky.', hpM: 1.09, price: 45000, lvl: 19 },
   ] },
   { id: 'turbo', name: 'Turbo', items: [
     { n: 'Bez turba', d: 'Okamžitá odezva na plyn.', boost: 0, lag: 0, price: 0, lvl: 1 },
-    { n: 'Malé turbo', d: '+20 % momentu, skoro bez turbodíry.', boost: 0.2, lag: 0.5, price: 1800, lvl: 1 },
-    { n: 'Střední turbo', d: '+40 %, chce držet otáčky.', boost: 0.4, lag: 0.9, price: 5000, lvl: 3 },
-    { n: 'Velké turbo', d: '+65 %, ale dlouhá díra – pod 4000 nic.', boost: 0.65, lag: 1.5, price: 11000, lvl: 5 },
-    { n: 'Twin turbo', d: '+55 % a rychlý nástup.', boost: 0.55, lag: 0.6, price: 16000, lvl: 7 },
+    { n: 'Malé turbo', d: '+20 % momentu, skoro bez turbodíry.', boost: 0.2, lag: 0.5, price: 2500, lvl: 2 },
+    { n: 'Střední turbo', d: '+40 %, chce držet otáčky.', boost: 0.4, lag: 0.9, price: 9000, lvl: 6 },
+    { n: 'Velké turbo', d: '+65 %, ale dlouhá díra – pod 4000 nic.', boost: 0.65, lag: 1.5, price: 22000, lvl: 11 },
+    { n: 'Twin turbo', d: '+55 % a rychlý nástup.', boost: 0.55, lag: 0.6, price: 40000, lvl: 16 },
+    { n: 'Turbo na kuličkách', d: '+48 % a skoro žádná díra.', boost: 0.48, lag: 0.45, price: 16000, lvl: 9 },
+    { n: 'Velké twin-scroll', d: '+70 % s rozumnou dírou.', boost: 0.7, lag: 0.8, price: 65000, lvl: 20 },
+    { n: 'Závodní antilag', d: '+70 % a turbo drží tlak i bez plynu – praská a střílí.', boost: 0.7, lag: 0.35, als: true, price: 110000, lvl: 26 },
   ] },
   { id: 'gearbox', name: 'Převodovka', items: [
     { n: '5st sériová', d: 'Dlouhé převody, řazení 0,3 s.', ratios: [3.2, 2.08, 1.5, 1.15, 0.92], final: 4.1, shift: 0.3, price: 0, lvl: 1 },
-    { n: '6st krátká', d: 'Krátké převody – drift se drží ve 2. a 3.', ratios: [3.0, 2.12, 1.64, 1.31, 1.09, 0.92], final: 4.3, shift: 0.18, price: 3500, lvl: 2 },
-    { n: '6st sekvenční', d: 'Řazení 0,06 s bez spojky.', ratios: [2.85, 2.08, 1.64, 1.34, 1.14, 0.98], final: 4.5, shift: 0.06, price: 9000, lvl: 5 },
+    { n: '6st krátká', d: 'Krátké převody – drift se drží ve 2. a 3.', ratios: [3.0, 2.12, 1.64, 1.31, 1.09, 0.92], final: 4.3, shift: 0.18, price: 5000, lvl: 3 },
+    { n: '6st sekvenční', d: 'Řazení 0,06 s bez spojky.', ratios: [2.85, 2.08, 1.64, 1.34, 1.14, 0.98], final: 4.5, shift: 0.06, price: 22000, lvl: 10 },
+    { n: 'Sekvenční s krátkou stálicí', d: 'Řazení 0,05 s, ostřejší zrychlení ze zatáček.', ratios: [2.85, 2.08, 1.64, 1.34, 1.14, 0.98], final: 4.8, shift: 0.05, price: 45000, lvl: 17 },
+    { n: 'Drift dogbox', d: 'Řazení 0,04 s, převody na míru driftu.', ratios: [2.7, 2.02, 1.62, 1.35, 1.15, 1.0], final: 4.7, shift: 0.04, price: 85000, lvl: 24 },
+  ] },
+  { id: 'clutch', name: 'Spojka', items: [
+    { n: 'Sériová spojka', d: 'Prokluzuje, řazení trvá.', shiftM: 1, price: 0, lvl: 1 },
+    { n: 'Zesílená spojka', d: 'Řazení o 15 % rychlejší.', shiftM: 0.85, price: 3000, lvl: 3 },
+    { n: 'Dvoulamelová', d: 'Řazení o 30 % rychlejší.', shiftM: 0.7, price: 15000, lvl: 10 },
+    { n: 'Karbonová závodní', d: 'Řazení o 45 % rychlejší.', shiftM: 0.55, price: 36000, lvl: 17 },
   ] },
   { id: 'diff', name: 'Diferenciál', items: [
     { n: 'Svařený z garáže', d: 'Zadní kola natvrdo spojená. Smyk kdykoli, ale auto cuká a snadno se otočí.', diff: 1, stab: 0, gRm: 1, price: 0, lvl: 1 },
-    { n: 'Samosvorný 1.5-way', d: 'Plynulejší smyk, auto se tolik neotáčí do hodin.', diff: 1, stab: 0.35, gRm: 1.02, price: 3500, lvl: 1 },
-    { n: 'Samosvorný 2-way', d: 'Zamyká i při ubrání plynu – stabilní přehazování a víc rychlosti ve smyku.', diff: 1, stab: 0.6, gRm: 1.04, price: 8000, lvl: 3 },
+    { n: 'Samosvorný 1.5-way', d: 'Plynulejší smyk, auto se tolik neotáčí do hodin.', diff: 1, stab: 0.35, gRm: 1.02, price: 4000, lvl: 2 },
+    { n: 'Samosvorný 2-way', d: 'Zamyká i při ubrání plynu – stabilní přehazování a víc rychlosti ve smyku.', diff: 1, stab: 0.6, gRm: 1.04, price: 14000, lvl: 7 },
     { n: 'Otevřený (sériový)', d: 'Pro hecaře: odlehčené vnitřní kolo se hrabe naprázdno, smyk se drží hodně těžko.', diff: 0, stab: 0, gRm: 1, price: 0, lvl: 1 },
+    { n: 'Stavitelný 2-way', d: 'Nastavený na míru – ještě klidnější přechody.', diff: 1, stab: 0.75, gRm: 1.06, price: 32000, lvl: 14 },
+    { n: 'Závodní 2-way Pro', d: 'Jak od šampionů – drží úhel i rychlost.', diff: 1, stab: 0.85, gRm: 1.08, price: 65000, lvl: 22 },
   ] },
   { id: 'steer', name: 'Řízení', items: [
     { n: 'Sériové řízení', d: 'Rejd 35° – při velkém úhlu nestačí na kontru.', lock: 0.61, price: 0, lvl: 1 },
-    { n: 'Zkrácené tyče', d: 'Rejd 45°.', lock: 0.79, price: 2500, lvl: 1 },
-    { n: 'Angle kit 55°', d: 'Kontra i při ostrém úhlu.', lock: 0.96, price: 8000, lvl: 3 },
-    { n: 'Pro angle kit 65°', d: 'Jako profíci – smyk skoro bokem.', lock: 1.13, price: 18000, lvl: 6 },
+    { n: 'Zkrácené tyče', d: 'Rejd 45°.', lock: 0.79, price: 3000, lvl: 2 },
+    { n: 'Angle kit 55°', d: 'Kontra i při ostrém úhlu.', lock: 0.96, price: 10000, lvl: 5 },
+    { n: 'Pro angle kit 65°', d: 'Jako profíci – smyk skoro bokem.', lock: 1.13, price: 30000, lvl: 13 },
+    { n: 'Angle kit 60°', d: 'Upravená ramena a čepy.', lock: 1.05, price: 18000, lvl: 9 },
+    { n: 'Šampionátní kit 70°', d: 'Kompletně nová geometrie – kontra skoro bez hranic.', lock: 1.22, price: 60000, lvl: 20 },
   ] },
   { id: 'susp', name: 'Podvozek', items: [
     { n: 'Sériový', d: 'Měkký, auto se houpe.', k: 0.9, gF: 1.0, price: 0, lvl: 1 },
-    { n: 'Stavitelné coilovery', d: 'Tužší, nižší, přesnější předek.', k: 1.25, gF: 1.04, price: 4000, lvl: 2 },
-    { n: 'Závodní drift podvozek', d: 'Tvrdý a přesný, víc přilnavosti vpředu.', k: 1.5, gF: 1.08, price: 12000, lvl: 5 },
+    { n: 'Stavitelné coilovery', d: 'Tužší, nižší, přesnější předek.', k: 1.25, gF: 1.04, price: 5000, lvl: 3 },
+    { n: 'Závodní drift podvozek', d: 'Tvrdý a přesný, víc přilnavosti vpředu.', k: 1.5, gF: 1.08, price: 16000, lvl: 8 },
+    { n: 'Coilovery + stabilizátory', d: 'Méně náklonu, předek drží líp.', k: 1.35, gF: 1.06, price: 10000, lvl: 5 },
+    { n: 'Hydraulicky stavitelný', d: 'Nastavení pro každou trať.', k: 1.6, gF: 1.11, price: 38000, lvl: 15 },
+    { n: 'Šampionátní set-up', d: 'Nejpřesnější předek, jaký jde postavit.', k: 1.7, gF: 1.14, price: 70000, lvl: 23 },
   ] },
-  { id: 'tires', name: 'Pneumatiky', items: [
-    { n: 'Ojeté levné', d: 'Zadek ujíždí sám, ale moc to nejede.', tier: 0.9, rear: 0.93, price: 0, lvl: 1 },
-    { n: 'Sportovní', d: 'Rozumný kompromis.', tier: 1.0, rear: 1.0, price: 1500, lvl: 1 },
-    { n: 'Semi-slick', d: 'Víc rychlosti ve smyku, potřebuje výkon.', tier: 1.08, rear: 1.05, price: 5000, lvl: 3 },
-    { n: 'Drift pro', d: 'Hodně kouře, přesto drží úhel. Pro silná auta.', tier: 1.13, rear: 1.08, price: 12000, lvl: 6 },
-  ] },
-  { id: 'weight', name: 'Odlehčení', items: [
-    { n: 'Sériová karoserie', d: '1300 kg.', mass: 1300, price: 0, lvl: 1 },
-    { n: 'Vyhozený interiér', d: '1230 kg.', mass: 1230, price: 2000, lvl: 1 },
-    { n: 'Karbonové díly', d: '1160 kg.', mass: 1160, price: 6000, lvl: 4 },
-    { n: 'Závodní skelet', d: '1090 kg.', mass: 1090, price: 14000, lvl: 7 },
+  { id: 'brakes', name: 'Brzdy', items: [
+    { n: 'Sériové brzdy', d: 'Stačí na nákupy.', brake: 1.25, price: 0, lvl: 1 },
+    { n: 'Sportovní destičky', d: '+8 % brzdné síly.', brake: 1.35, price: 2000, lvl: 2 },
+    { n: 'Větší kotouče', d: '+20 % brzdné síly.', brake: 1.5, price: 8000, lvl: 6 },
+    { n: '4pístkové třmeny', d: '+32 % – přibrzdíš i do smyku.', brake: 1.65, price: 20000, lvl: 12 },
+    { n: 'Závodní 6pístkové', d: '+44 % brzdné síly.', brake: 1.8, price: 45000, lvl: 19 },
   ] },
   { id: 'hb', name: 'Ručka', items: [
     { n: 'Lankovka', d: 'Zabere, ale pomalu.', hbT: 3000, price: 0, lvl: 1 },
     { n: 'Hydraulická ručka', d: 'Zamkne zadní kola okamžitě – rozhození jedním cuknutím.', hbT: 6500, price: 3500, lvl: 2 },
+    { n: 'Dvojitý válec', d: 'Ještě silnější zámek zadních kol.', hbT: 8000, price: 15000, lvl: 10 },
+    { n: 'Závodní ručka', d: 'Zadek přehodíš kdykoli a kamkoli.', hbT: 9500, price: 32000, lvl: 18 },
+  ] },
+  { id: 'tires', name: 'Pneumatiky', items: [
+    { n: 'Ojeté levné', d: 'Zadek ujíždí sám, ale moc to nejede.', tier: 0.9, rear: 0.93, price: 0, lvl: 1 },
+    { n: 'Sportovní', d: 'Rozumný kompromis.', tier: 1.0, rear: 1.0, price: 2000, lvl: 2 },
+    { n: 'Semi-slick', d: 'Víc rychlosti ve smyku, potřebuje výkon.', tier: 1.08, rear: 1.05, price: 9000, lvl: 6 },
+    { n: 'Drift pro', d: 'Hodně kouře, přesto drží úhel. Pro silná auta.', tier: 1.13, rear: 1.08, price: 28000, lvl: 13 },
+    { n: 'Semi-slick měkké', d: 'Lepivější směs, víc rychlosti.', tier: 1.1, rear: 1.06, price: 16000, lvl: 9 },
+    { n: 'Drift pro měkké', d: 'Kouř jako z továrny a přesto drží.', tier: 1.16, rear: 1.1, price: 55000, lvl: 19 },
+    { n: 'Šampionátní směs', d: 'Nejlepší gumy na světě – a nejdražší.', tier: 1.2, rear: 1.12, price: 95000, lvl: 27 },
+  ] },
+  { id: 'weight', name: 'Odlehčení', items: [
+    { n: 'Sériová karoserie', d: '1300 kg.', mass: 1300, price: 0, lvl: 1 },
+    { n: 'Vyhozený interiér', d: '1230 kg.', mass: 1230, price: 2500, lvl: 2 },
+    { n: 'Karbonové díly', d: '1160 kg.', mass: 1160, price: 12000, lvl: 7 },
+    { n: 'Závodní skelet', d: '1090 kg.', mass: 1090, price: 30000, lvl: 14 },
+    { n: 'Plexi okna a lehká kola', d: '1200 kg.', mass: 1200, price: 6000, lvl: 4 },
+    { n: 'Trubkový rám vpředu', d: '1040 kg.', mass: 1040, price: 55000, lvl: 20 },
+    { n: 'Celokarbonová karoserie', d: '990 kg.', mass: 990, price: 110000, lvl: 28 },
+  ] },
+  { id: 'aero', name: 'Aerodynamika', items: [
+    { n: 'Bez aerokitu', d: 'Holá karoserie.', aF: 0, aR: 0, drag: 0, price: 0, lvl: 1 },
+    { n: 'Přední spoiler', d: 'Předek drží o kousek víc.', aF: 0.015, aR: 0, drag: 0.02, price: 6000, lvl: 5 },
+    { n: 'Difuzor a boční prahy', d: 'Přítlak na obou nápravách.', aF: 0.02, aR: 0.015, drag: 0.03, price: 22000, lvl: 12 },
+    { n: 'Kompletní aero kit', d: 'Přítlak jako na okruhu – rychlost ve smyku.', aF: 0.035, aR: 0.025, drag: 0.04, price: 55000, lvl: 21 },
   ] },
 ];
+// skupiny záložek v garáži
+const DRIFT_GROUPS = [['power', '🔥 Motor', ['engine', 'ecu', 'intake', 'turbo']], ['drive', '⚙ Přenos', ['gearbox', 'clutch', 'diff']], ['chassis', '🛞 Podvozek', ['steer', 'susp', 'brakes', 'hb', 'tires']], ['body', '🪶 Karoserie', ['weight', 'aero']]];
 const DRIFT_SMOKE = [['Bílý', 0xf0f0f0, 0], ['Šedý', 0x9a9a9a, 600], ['Červený', 0xff4a3a, 2500], ['Modrý', 0x3a8aff, 2500], ['Zelený', 0x3aff7a, 2500], ['Žlutý', 0xffe03a, 2500], ['Fialový', 0xb04aff, 3500], ['Růžový', 0xff6ad0, 3500], ['Duhový', -1, 9000]];
 const DRIFT_LOOK = [['spoiler', 400], ['wing', 900], ['scoop', 500], ['stripes', 300], ['fenders', 700], ['exhaust', 600], ['rims_black', 300], ['rims_chrome', 500], ['rims_gold', 900]];
 const DRIFT_ASSIST = ['Vypnutá', 'Střední', 'Silná'];
@@ -73,7 +136,31 @@ const Drift = {
     if (!DRIFT_MAPS[this.sv.map]) this.sv.map = 0;
   },
   store() { U.store.set('pj_drift', this.sv); },
-  xpNeed(l) { return Math.round(400 * Math.pow(l, 1.35)); },
+  xpNeed(l) { return Math.round(350 * Math.pow(l, 1.2)); },
+  // hodnocení auta 100–999 podle namontovaných dílů (pořadí dílu v kategorii podle levelu) + třída D…S+
+  rating(sv) {
+    sv = sv || this.sv;
+    const W = { engine: 3, turbo: 2, ecu: 1, intake: 1, gearbox: 1, clutch: 0.5, diff: 1, steer: 1.5, susp: 1, brakes: 0.5, hb: 0.5, tires: 1.5, weight: 1.5, aero: 1 };
+    let a = 0, w = 0;
+    for (const c of DRIFT_CATS) {
+      const k = W[c.id] || 1, ord = this.sorted(c).filter(([it]) => it.diff !== 0 || it.price), it = c.items[sv.eq[c.id]] || c.items[0];
+      const pos = Math.max(0, ord.findIndex(([q]) => q === it));
+      a += k * (ord.length > 1 ? pos / (ord.length - 1) : 1); w += k;
+    }
+    const v = Math.round(100 + 899 * a / w);
+    return { v, cls: v >= 900 ? 'S+' : v >= 750 ? 'S' : v >= 600 ? 'A' : v >= 450 ? 'B' : v >= 300 ? 'C' : 'D' };
+  },
+  sorted(c) { return c.items.map((it, i) => [it, i]).sort((x, y) => x[0].lvl - y[0].lvl || x[0].price - y[0].price); },
+  // nejbližší díly, které se odemknou dalším levelem
+  nextUnlock(sv) {
+    sv = sv || this.sv; let lv = Infinity, list = [];
+    for (const c of DRIFT_CATS) c.items.forEach((it, i) => {
+      if (it.lvl <= sv.lvl || sv.own[c.id].includes(i)) return;
+      if (it.lvl < lv) { lv = it.lvl; list = []; }
+      if (it.lvl === lv) list.push(`${it.n} (${c.name})`);
+    });
+    return lv === Infinity ? null : { lvl: lv, list };
+  },
   addXp(n) {
     const sv = this.sv, ups = []; sv.xp += n;
     while (sv.xp >= this.xpNeed(sv.lvl)) { sv.xp -= this.xpNeed(sv.lvl); sv.lvl++; const b = 600 * sv.lvl; sv.money += b; ups.push([sv.lvl, b]); }
@@ -82,10 +169,10 @@ const Drift = {
   part(cat, sv) { sv = sv || this.sv; const c = DRIFT_CATS.find(q => q.id === cat); return c.items[sv.eq[cat]] || c.items[0]; },
   stats(sv) {
     sv = sv || this.sv;
-    const P = (c) => this.part(c, sv), e = P('engine'), t = P('turbo'), g = P('gearbox'), su = P('susp'), ti = P('tires');
-    return { hp: e.hp, red: e.red, lay: e.lay, cyl: e.cyl, boost: t.boost, lag: t.lag, als: false, ratios: g.ratios, final: g.final, shift: g.shift, mass: P('weight').mass + (sv.cosm.rear === 'wing' ? 6 : 0),
-      brake: 1.25, springK: su.k, tire: { c: 'road', tier: ti.tier }, lc: false, aero: sv.cosm.rear === 'wing' ? 0.05 : 0, auto: !!sv.auto,
-      rwd: true, diff: P('diff').diff, lock: P('steer').lock, lockFade: 0.00035, gF: 1.12 * su.gF, gR: 0.98 * ti.rear * (P('diff').gRm || 1), stab: P('diff').stab || 0, hbT: P('hb').hbT, inertia: 1.5, noRev: false };
+    const P = (c) => this.part(c, sv), e = P('engine'), t = P('turbo'), g = P('gearbox'), su = P('susp'), ti = P('tires'), ecu = P('ecu'), ae = P('aero');
+    return { hp: Math.round(e.hp * ecu.hpM * P('intake').hpM), red: e.red + ecu.redA, lay: e.lay, cyl: e.cyl, boost: t.boost, lag: t.lag, als: !!t.als, ratios: g.ratios, final: g.final, shift: g.shift * P('clutch').shiftM, mass: P('weight').mass + (sv.cosm.rear === 'wing' ? 6 : 0),
+      brake: P('brakes').brake, springK: su.k, tire: { c: 'road', tier: ti.tier }, lc: false, aero: (sv.cosm.rear === 'wing' ? 0.05 : 0) + ae.drag, auto: !!sv.auto,
+      rwd: true, diff: P('diff').diff, lock: P('steer').lock, lockFade: 0.00035, gF: 1.12 * su.gF * (1 + ae.aF), gR: 0.98 * ti.rear * (P('diff').gRm || 1) * (1 + ae.aR), stab: P('diff').stab || 0, hbT: P('hb').hbT, inertia: 1.5, noRev: false };
   },
   look(sv) { sv = sv || this.sv; return { body: Dealer.sel(), skin: Dealer.skinSel(), paint: sv.paint, cosm: Object.assign({}, sv.cosm), ex: {}, smoke: sv.smoke }; },
   smokeCol(i, t) { const s = DRIFT_SMOKE[i] || DRIFT_SMOKE[0]; return s[1] >= 0 ? s[1] : new THREE.Color().setHSL((t * 0.15) % 1, 0.9, 0.6).getHex(); },
@@ -139,10 +226,17 @@ const Drift = {
     const bar = (v, max) => `<span class="gBar"><i style="width:${U.clamp(v / max, 0, 1) * 100}%"></i></span>`;
     const hp = st.hp * (1 + st.boost * 0.7);
     let L = `<div class="dmProf"><div class="gLvl" style="background:linear-gradient(135deg,#c07aff,#5a1a9a)">${sv.lvl}</div><div><b>${esc(Game.nick())}</b> · drift level ${sv.lvl}<div class="gXp"><i style="width:${Math.min(100, sv.xp / need * 100)}%"></i></div><span>${this.fmtN(sv.xp)} / ${this.fmtN(need)} XP</span></div><div class="dmMoney">💰 <b>${this.fmtN(sv.money)} Kč</b></div></div>`;
-    L += `<div class="dmStats"><div class="gRow">Výkon ${bar(hp, 900)} <b>${Math.round(hp)} k</b></div><div class="gRow">Hmotnost ${bar(1350 - st.mass, 300)} <b>${st.mass} kg</b></div>` +
-      `<div class="gRow">Rejd ${bar(st.lock, 1.13)} <b>${Math.round(st.lock * 57.3)}°</b></div><div class="gRow">Diferenciál ${bar(st.diff + 0.05, 1.05)} <b>${this.part('diff').n}</b></div></div>`;
-    const tabs = [...DRIFT_CATS.map(c => [c.id, c.name]), ['look', '🎨 Vzhled'], ['smoke', '💨 Kouř']];
-    L += '<div class="dmTabs">' + tabs.map(([id, n]) => `<button class="gTab${this.tab === id ? ' on' : ''}" data-dg="tab:${id}">${n}</button>`).join('') + '</div><div class="dmList">';
+    const rt = this.rating(), nu = this.nextUnlock();
+    let nParts = 0, nOwn = 0; for (const c of DRIFT_CATS) { nParts += c.items.length; nOwn += sv.own[c.id].length; }
+    L += `<div class="dmRate"><span class="dmCls c${rt.cls.replace('+', 'p')}">${rt.cls}</span><div><b>Hodnocení auta ${rt.v}</b> <span>/ 999</span>${bar(rt.v - 100, 899)}<span>díly ${nOwn} / ${nParts}${nu ? ` · 🔓 lvl ${nu.lvl}: ${esc(nu.list[0])}${nu.list.length > 1 ? ` a ${nu.list.length - 1} další` : ''}` : ' · všechno odemčeno'}</span></div></div>`;
+    L += `<div class="dmStats"><div class="gRow">Výkon ${bar(hp, 1600)} <b>${Math.round(hp)} k</b></div><div class="gRow">Hmotnost ${bar(1350 - st.mass, 360)} <b>${st.mass} kg</b></div>` +
+      `<div class="gRow">Rejd ${bar(st.lock, 1.22)} <b>${Math.round(st.lock * 57.3)}°</b></div><div class="gRow">Přilnavost ${bar(st.gR * st.tire.tier - 0.8, 0.62)} <b>${Math.round(st.gR * st.tire.tier * 100)} %</b></div></div>`;
+    const grp = DRIFT_GROUPS.find(g => g[2].includes(this.tab));
+    const gOwn = (ids) => ids.reduce((n, id) => n + sv.own[id].length, 0), gAll = (ids) => ids.reduce((n, id) => n + DRIFT_CATS.find(c => c.id === id).items.length, 0);
+    L += '<div class="dmTabs dmGroups">' + DRIFT_GROUPS.map(([id, n, ids]) => `<button class="gTab${grp && grp[0] === id ? ' on' : ''}" data-dg="grp:${id}">${n} <i>${gOwn(ids)}/${gAll(ids)}</i></button>`).join('') +
+      `<button class="gTab${this.tab === 'look' ? ' on' : ''}" data-dg="tab:look">🎨 Vzhled</button><button class="gTab${this.tab === 'smoke' ? ' on' : ''}" data-dg="tab:smoke">💨 Kouř</button></div>`;
+    if (grp) L += '<div class="dmTabs dmSub">' + grp[2].map(id => { const c = DRIFT_CATS.find(q => q.id === id), can = c.items.some((it, i) => !sv.own[id].includes(i) && it.lvl <= sv.lvl && it.price <= sv.money); return `<button class="gTab${this.tab === id ? ' on' : ''}" data-dg="tab:${id}">${c.name}${can ? ' <b class="dmNew">●</b>' : ''}</button>`; }).join('') + '</div>';
+    L += '<div class="dmList">';
     if (this.tab === 'look') {
       L += '<h3>Barva (zdarma)</h3><div class="gPaint">' + SPRAYS.map(([n, c]) => `<button title="${n}" data-dg="paint:${c}" style="background:#${c.toString(16).padStart(6, '0')}" class="${sv.paint === c ? 'on' : ''}"></button>`).join('') + '</div><h3>Doplňky</h3>';
       for (const [k, price] of DRIFT_LOOK) {
@@ -158,7 +252,7 @@ const Drift = {
       });
     } else {
       const cat = DRIFT_CATS.find(c => c.id === this.tab), own = sv.own[cat.id];
-      cat.items.forEach((it, i) => {
+      this.sorted(cat).forEach(([it, i]) => {
         const has = own.includes(i), eq = sv.eq[cat.id] === i, locked = sv.lvl < it.lvl;
         const btn = eq ? '<span class="gOk">✔ namontováno</span>' : has ? `<button data-dg="eq:${i}">Namontovat</button>` : locked ? `<span class="gLock">🔒 lvl ${it.lvl}</span>` : `<button data-dg="buy:${i}" ${sv.money < it.price ? 'disabled' : ''}>${it.price ? `Koupit ${this.fmtN(it.price)} Kč` : 'Zdarma'}</button>`;
         L += `<div class="gItem${eq ? ' eq' : ''}${locked && !has ? ' lock' : ''}"><div><b>${it.n}</b><span>${it.d || ''}</span></div>${btn}</div>`;
@@ -188,6 +282,7 @@ const Drift = {
     const [a, v] = b.dataset.dg.split(':'), sv = this.sv;
     Sfx.click();
     if (a === 'tab') this.tab = v;
+    else if (a === 'grp') this.tab = DRIFT_GROUPS.find(g => g[0] === v)[2][0];
     else if (a === 'buy') {
       const it = DRIFT_CATS.find(c => c.id === this.tab).items[+v];
       if (sv.money < it.price || sv.lvl < it.lvl) return;

@@ -259,9 +259,12 @@ def tok_hash(tok):
     return 'h:' + hashlib.sha256(tok.encode('utf-8')).hexdigest()
 
 
+RENAME_EVERY = 7 * 24 * 3600          # jméno účtu jde změnit jednou za týden
+
+
 def public(u):
     return {'name': u['name'], 'bestKm': round(u.get('bestKm', 0), 2), 'mpWins': u.get('mpWins', 0), 'mpGames': u.get('mpGames', 0),
-            'runs': u.get('runs', 0)}
+            'runs': u.get('runs', 0), 'renameAt': int(u.get('renamed', 0) + RENAME_EVERY) if u.get('renamed') else 0}
 
 
 def by_token(tok):
@@ -478,6 +481,8 @@ class Handler(BaseHTTPRequestHandler):
                 u['tokens'] = [t for t in u.get('tokens', []) if t != th and t != tok]
                 save(DB)
                 return self.reply(200, {'ok': True})
+            if p == '/api/rename':   # změna jména účtu (jednou za týden); rekordy, postup i přihlášení zůstávají
+                return self.rename(u, d)
             if p == '/api/run':      # dojetá vzdálenost (průběžně i po smrti)
                 return self.run(u, d)
             if p == '/api/mp':       # výsledek multiplayeru
@@ -636,6 +641,35 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def rename(self, u, d):
+        name = str(d.get('name', '')).strip()
+        if not NAME_RE.match(name):
+            return self.reply(400, {'error': 'Jméno: 2–16 znaků (písmena, čísla, mezera, _ - .)'})
+        if name == u['name']:
+            return self.reply(400, {'error': 'Tohle jméno už máš'})
+        now = time.time()
+        wait = u.get('renamed', 0) + RENAME_EVERY - now
+        if wait > 0:
+            hours = int(-(-wait // 3600))
+            days, hours = hours // 24, hours % 24
+            return self.reply(429, {'error': f'Jméno půjde znovu změnit za {days} d {hours} h' if days else f'Jméno půjde znovu změnit za {max(1, hours)} h', 'renameAt': int(now + wait)})
+        old, key = u['name'].lower(), name.lower()
+        if key != old and key in DB['users']:
+            return self.reply(409, {'error': 'Tohle jméno už někdo má'})
+        old_save = save_path(u)
+        u['name'] = name
+        u['renamed'] = int(now)
+        if key != old:
+            del DB['users'][old]
+            DB['users'][key] = u
+            try:
+                if os.path.exists(old_save):
+                    os.replace(old_save, save_path(u))
+            except OSError:
+                pass
+        save(DB)
+        return self.reply(200, public(u))
 
     def register(self, d, ip):
         name, pw = str(d.get('name', '')).strip(), str(d.get('pass', ''))

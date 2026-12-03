@@ -454,7 +454,7 @@ const Avatar = {
           ${sec('🤠', 'Na hlavu', `<div class="avRow">${opts('hat', AV_HAT)}</div><div class="avRow">${sw('hatCol', AV_COL)}</div><div class="avHint">barva platí i pro šátek, plášť a pásek brýlí</div>`)}
           ${sec('🕶', 'Obličej', `<div class="avRow">${opts('face', AV_FACE)}</div>`)}
           ${sec('🎒', 'Na záda', `<div class="avRow">${opts('back', AV_BACK)}</div>`)}
-          <div class="avHint" style="grid-column:1/-1">🔒 Zamčené kousky odemkneš vyšší hodností v 🏅 Kariéře (teď máš ${r}).</div>
+          <div class="avHint" style="grid-column:1/-1">🔒 Zamčené kousky odemkneš vyšší hodností v 🏅 Kariéře (najdeš ji v Pouštní odysei) (teď máš ${r}).</div>
         </div></div>`;
     $('avatarUi').onclick = (e) => {
       const b = e.target.closest('[data-av]'); if (!b || b.disabled) return;

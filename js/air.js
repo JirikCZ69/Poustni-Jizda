@@ -64,7 +64,6 @@ const Air = {
     $('menu').style.display = 'none'; $('race').style.display = 'none'; $('airHud').style.display = 'none'; $('airPause').style.display = 'none';
     $('airMenu').style.display = 'flex';
     Sfx.engine({ rpm: 0, throttle: 0, running: false, speed: 0, slip: 0, wspin: 0, lock: 0, onRoad: true, inCar: false, dist: 99, lay: 'i4', cyl: 4 });
-    this.ensureScene(this.sv.track);
     this.demo();
     this.renderMenu();
   },
@@ -76,11 +75,101 @@ const Air = {
     if (document.pointerLockElement) document.exitPointerLock();
   },
   toMenu() { this.exit(); if (Net.active && Net.inRace) { Net.endRace(); this.net = false; } $('menu').style.display = 'flex'; },
-  // ukázkové letadlo za menu: letí po trati, kamera kolem
+  // hangár v menu: vybrané letadlo stojí na kolech, kamera ho pomalu obchází (jako auto v garážích ostatních módů)
   demo() {
-    this.clearRacers();
-    const r = this.makeRacer({ kind: 'ai', plane: this.sv.plane, paint: AIR_PAINTS[this.sv.paint], nick: '', ai: { k: 0.85 } });
-    r.ai.s = 0; r.ai.lat = 0; this.demoR = r; this.camYaw = 0;
+    if (!this.hg) this.buildHangar();
+    const H = this.hg;
+    if (H.m) { H.sc.remove(H.m.root); H.m.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    const sv = this.sv, m = H.m = PlaneModel.build(sv.plane, AIR_PAINTS[sv.paint]);
+    m.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    PlaneModel.pose(m, { da: 0, de: 0, dr: 0, flaps: 0, rpm: 0, gearPos: 1, comp: [0, 0, 0] }, 0);
+    // na podlahu: náklon podle podvozku (ostruhové kolo vzadu = nos nahoru, příďové kolo = rovně), nejnižší kolo na zemi
+    const g = PlaneModel.gearPts(sv.plane), mainY = g[0].p[1], tailY = g[2].p[1], dz = g[2].p[2] - g[0].p[2];
+    const pitch = Math.abs(dz) > 0.01 ? Math.atan((tailY - mainY) / dz) : 0;
+    m.root.quaternion.setFromEuler(new THREE.Euler(pitch, 0, 0, 'YXZ'));
+    let lo = Infinity; const v = new THREE.Vector3();
+    for (const q of g) { v.set(q.p[0], q.p[1], q.p[2]).applyQuaternion(m.root.quaternion); lo = Math.min(lo, v.y); }
+    m.root.position.set(0, -lo + 0.02, 0);
+    H.sc.add(m.root);
+    H.size = Math.max(m.L || 8, (m.half || 5) * 2);
+    if (H.tv) H.tv(PLANES[sv.plane].name.toUpperCase(), AIR_TRACKS[sv.track].name);
+  },
+  buildHangar() {
+    const sc = new THREE.Scene(), H = this.hg = { sc, yaw: 0.9 };
+    sc.background = new THREE.Color(0x0e141c); sc.fog = new THREE.Fog(0x0e141c, 45, 110);
+    sc.add(new THREE.HemisphereLight(0xdfe9ff, 0x3a342c, 0.6));
+    const key = new THREE.SpotLight(0xfff2dc, 1.25, 90, 0.75, 0.55, 1); key.position.set(-10, 17, 12); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; sc.add(key); sc.add(key.target);
+    const door = new THREE.DirectionalLight(0xffd8a8, 0.55); door.position.set(4, 6, -30); sc.add(door);
+    const W = 21, D = 24, Hh = 11;
+    const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
+    const add = (geo, mat, x, y, z, rx, ry) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, 0); o.receiveShadow = true; sc.add(o); return o; };
+    const box = (w, h, d, c, x, y, z, ry) => { const o = add(new THREE.BoxGeometry(w, h, d), U.mat(c), x, y, z, 0, ry); o.castShadow = true; return o; };
+    // betonová podlaha se žlutým značením a skvrnami od oleje
+    const flT = cv(512, 512, (g, w, h) => {
+      g.fillStyle = '#8a8680'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 9000; i++) { const v = 120 + Math.random() * 30; g.fillStyle = `rgba(${v},${v - 3},${v - 8},.35)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      g.strokeStyle = 'rgba(40,38,34,.5)'; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * w / 4, 0); g.lineTo(i * w / 4, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 4); g.lineTo(w, i * h / 4); g.stroke(); }
+      for (let i = 0; i < 7; i++) { g.fillStyle = `rgba(20,18,14,${0.08 + Math.random() * 0.12})`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 10 + Math.random() * 40, 8 + Math.random() * 25, Math.random() * 3, 0, 7); g.fill(); }
+    });
+    flT.wrapS = flT.wrapT = THREE.RepeatWrapping; flT.repeat.set(5, 5);
+    add(new THREE.PlaneGeometry(W * 2, D * 2), new THREE.MeshLambertMaterial({ map: flT }), 0, 0, 0, -Math.PI / 2);
+    const yl = new THREE.MeshBasicMaterial({ color: 0xe8b81a });
+    add(new THREE.RingGeometry(9.2, 9.45, 64), yl, 0, 0.012, 0, -Math.PI / 2);
+    for (let i = 0; i < 12; i++) add(new THREE.PlaneGeometry(0.3, 1.4), yl, 0, 0.012, -11 - i * 2.4, -Math.PI / 2);
+    // obloukový strop z vlnitého plechu s příhradovými nosníky
+    const tinT = cv(256, 64, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 96 + Math.sin(x / w * Math.PI * 16) * 26; g.fillStyle = `rgb(${v},${v + 4},${v + 10})`; g.fillRect(x, 0, 1, h); } });
+    tinT.wrapS = tinT.wrapT = THREE.RepeatWrapping; tinT.repeat.set(3, 6);
+    const roof = add(new THREE.CylinderGeometry(W, W, D * 2, 40, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshLambertMaterial({ map: tinT, side: THREE.BackSide }), 0, 0, 0, Math.PI / 2, 0);
+    roof.scale.set(1, 1, Hh / W);
+    const steel = U.mat(0x3a4048);
+    for (let z = -D + 4; z <= D - 2; z += 8) for (let k = 0; k < 20; k++) {
+      const a0 = k / 20 * Math.PI, a1 = (k + 1) / 20 * Math.PI, x0 = Math.cos(a0) * (W - 0.3), y0 = Math.sin(a0) * (Hh - 0.3), x1 = Math.cos(a1) * (W - 0.3), y1 = Math.sin(a1) * (Hh - 0.3);
+      const L = Math.hypot(x1 - x0, y1 - y0), o = box(L + 0.05, 0.35, 0.3, 0x3a4048, (x0 + x1) / 2, (y0 + y1) / 2, z); o.rotation.z = Math.atan2(y1 - y0, x1 - x0); o.material = steel;
+    }
+    // zářivky pod stropem
+    const lampM = new THREE.MeshBasicMaterial({ color: 0xfff6e0 });
+    for (let z = -D + 4; z <= D - 2; z += 8) for (const x of [-7, 0, 7]) { const yy = Math.sqrt(Math.max(0, 1 - (x / W) ** 2)) * Hh - 1.4; box(2.2, 0.12, 0.4, 0x2a2a2a, x, yy, z); add(new THREE.BoxGeometry(2.0, 0.05, 0.25), lampM, x, yy - 0.08, z); }
+    // zadní stěna s nápisem, otevřená vrata vpředu (za nimi světlo z letiště)
+    const back = add(new THREE.PlaneGeometry(W * 2, Hh), new THREE.MeshLambertMaterial({ color: 0x4a4e54 }), 0, Hh / 2, D);
+    back.rotation.y = Math.PI;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 2), new THREE.MeshBasicMaterial({ map: U.textTexture('HANGÁR 3', 512, 102, '#1a2230', '#ffd060') })); sign.position.set(0, 7.2, D - 0.05); sign.rotation.y = Math.PI; sc.add(sign);
+    const sky = cv(512, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5a9ade'); gr.addColorStop(0.62, '#f4d8a8'); gr.addColorStop(0.64, '#c89a62'); gr.addColorStop(1, '#8a6a46'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#5a6a7a'; g.beginPath(); g.moveTo(0, h * 0.63); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * (0.56 + Math.sin(x * 0.03) * 0.03 + Math.sin(x * 0.011) * 0.04)); g.lineTo(w, h * 0.63); g.fill();
+      g.fillStyle = '#3a3a3e'; g.fillRect(0, h * 0.7, w, h * 0.12); g.fillStyle = '#e8e8e0'; for (let x = 0; x < w; x += 40) g.fillRect(x, h * 0.755, 22, 3);
+    });
+    const front = add(new THREE.PlaneGeometry(W * 2, Hh), new THREE.MeshBasicMaterial({ map: sky, fog: false }), 0, Hh / 2, -D);
+    for (const s of [-1, 1]) { const dr = box(W * 0.55, Hh * 0.98, 0.4, 0x5a626c, s * (W - W * 0.3), Hh * 0.49, -D + 0.8); dr.material = new THREE.MeshLambertMaterial({ map: tinT, color: 0x8a96a4 }); }
+    // vybavení: vozík s nářadím, sudy s palivem, schůdky, kužely, zakládací klíny, hasicí přístroj
+    const props = new THREE.Group(); sc.add(props);
+    const P = (o) => { props.add(o); o.castShadow = true; o.receiveShadow = true; return o; };
+    const mk = (geo, c, x, y, z, ry) => { const o = new THREE.Mesh(geo, U.mat(c)); o.position.set(x, y, z); o.rotation.y = ry || 0; return P(o); };
+    mk(new THREE.BoxGeometry(1.6, 0.9, 0.7), 0xc0281e, -12, 0.65, 8, 0.3); mk(new THREE.BoxGeometry(1.5, 0.08, 0.65), 0x222222, -12, 1.14, 8, 0.3);
+    for (const [x, z] of [[-12.6, 7.8], [-11.4, 8.3]]) mk(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 10), 0x111111, x, 0.1, z);
+    for (const [x, z, c] of [[13, 10, 0x2a6ad8], [14.1, 10.4, 0x2a6ad8], [13.5, 11.3, 0xd85a1a], [14.6, 11.6, 0x2a6ad8]]) { mk(new THREE.CylinderGeometry(0.42, 0.42, 1.25, 16), c, x, 0.63, z); mk(new THREE.TorusGeometry(0.42, 0.03, 6, 16), 0x222222, x, 1.0, z).rotation.x = Math.PI / 2; }
+    for (let i = 0; i < 4; i++) mk(new THREE.BoxGeometry(1.1, 0.12, 0.45), 0xb8bcc0, 11, 0.2 + i * 0.35, -6 + i * 0.4).position.y = 0.06 + i * 0.32;
+    for (const s of [-1, 1]) mk(new THREE.BoxGeometry(0.08, 1.6, 0.08), 0xb8bcc0, 11 + s * 0.52, 0.8, -5.2);
+    for (const [x, z] of [[-8, -12], [-6.5, -14], [8, -12], [6.5, -14]]) { mk(new THREE.ConeGeometry(0.28, 0.75, 14), 0xff6a10, x, 0.38, z); mk(new THREE.CylinderGeometry(0.22, 0.25, 0.1, 14), 0xf0f0f0, x, 0.42, z); }
+    mk(new THREE.CylinderGeometry(0.16, 0.16, 0.6, 12), 0xd01a10, -16, 0.3, 14);
+    // televize na stěně: jméno letadla a trať
+    const tvC = document.createElement('canvas'); tvC.width = 512; tvC.height = 256; const tvT = new THREE.CanvasTexture(tvC);
+    const tv = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.5), new THREE.MeshBasicMaterial({ map: tvT })); tv.position.set(-9, 4.2, D - 0.08); tv.rotation.y = Math.PI; sc.add(tv);
+    H.tv = (a, b) => {
+      const g = tvC.getContext('2d'); g.fillStyle = '#0a1420'; g.fillRect(0, 0, 512, 256); g.strokeStyle = '#3a88e0'; g.lineWidth = 8; g.strokeRect(4, 4, 504, 248);
+      g.fillStyle = '#a8d0ff'; g.font = 'bold 26px Arial'; g.textAlign = 'center'; g.fillText('PŘIPRAVENO K LETU', 256, 60);
+      g.fillStyle = '#fff'; g.font = 'bold 54px Arial'; g.fillText(a, 256, 140); g.fillStyle = '#ffd060'; g.font = '30px Arial'; g.fillText('✈ ' + b, 256, 205); tvT.needsUpdate = true;
+    };
+    H.cam = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 300);
+  },
+  hangarFrame(dt) {
+    const H = this.hg, cam = H.cam, r = H.size || 9;
+    H.yaw += dt * 0.12;
+    const d = r * 1.3 + 7, a = H.yaw;
+    cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+    cam.position.set(Math.sin(a) * d, 1.6 + r * 0.22 + Math.sin(a * 0.6) * 0.6, Math.cos(a) * d);
+    cam.lookAt(0, 1.2 + r * 0.04, 0);
+    if (H.m) PlaneModel.pose(H.m, { da: 0, de: 0, dr: 0, flaps: 0, rpm: 0, gearPos: 1, comp: [0, 0, 0] }, dt);
+    const rd = Game.renderer; rd.shadowMap.needsUpdate = true; rd.render(H.sc, cam);
   },
   renderMenu() {
     const sv = this.sv, P = PLANES[sv.plane];
@@ -115,7 +204,7 @@ const Air = {
     Sfx.click();
     if (a === 'plane') { sv.plane = v; this.store(); this.demo(); }
     else if (a === 'paint') { sv.paint = +v; this.store(); this.demo(); }
-    else if (a === 'track') { sv.track = +v; this.store(); this.ensureScene(sv.track); this.demo(); }
+    else if (a === 'track') { sv.track = +v; this.store(); this.demo(); }
     else if (a === 'assist') { sv.assist = +v; this.store(); }
     else if (a === 'go') return this.start(v);
     else if (a === 'mp') { const md = 'air:' + sv.track; if (Net.isHost || !Net.connected()) Net.mode = md; Game.openLobby(); if (Net.isHost) Net.setMode(md); return; }
@@ -426,16 +515,7 @@ const Air = {
   // ---------------------------------------------------------------- hlavní smyčka
   frame(dt) {
     const rd = Game.renderer;
-    if (this.mode === 'menu') {
-      const r = this.demoR; this.aiPose(r, dt); this.poseModel(r, dt);
-      this.camYaw += dt * 0.12;
-      const fw = this._v3 || (this._v3 = new THREE.Vector3()); fw.set(0, 0, -1).applyQuaternion(r.q);
-      const cam = this.cam, a = this.camYaw, d = 15;
-      cam.position.set(r.pos.x + Math.sin(a) * d, r.pos.y + 3 + Math.sin(a * 0.7) * 2, r.pos.z + Math.cos(a) * d);
-      cam.up.set(0, 1, 0); cam.lookAt(r.pos.x + fw.x * 2, r.pos.y + 1.2, r.pos.z + fw.z * 2);
-      this.renderScene(rd, r.pos, dt);
-      return;
-    }
+    if (this.mode === 'menu') return this.hangarFrame(dt);
     if (this.mode !== 'fly') return;
     if (this.paused) { this.renderScene(rd, this.me.pos, 0); return; }
     this.clock += this.countT > 0 ? 0 : dt;

@@ -12,7 +12,7 @@ const Account = {
     if (s && s.token) { this.token = s.token; this.name = s.name; this.api('/api/me', {}).then(u => { this.me = u; this.renderBar(); this.pullSave(false); }).catch(e => { if (e.status === 401) this.clear(); }); }
     this.renderBar();
     $('acctBox').addEventListener('click', (e) => this.click(e));
-    $('acctBox').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.submit('login'); } e.stopPropagation(); });
+    $('acctBox').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if ($('acNew')) this.rename(); else this.submit('login'); } e.stopPropagation(); });
     $('board').addEventListener('click', (e) => {
       if (e.target.id === 'board') { $('board').style.display = 'none'; return; }
       const b = e.target.closest('[data-bd]'), v = b && b.dataset.bd; if (!v) return;
@@ -26,6 +26,7 @@ const Account = {
       const a = e.target.dataset.ac;
       if (a === 'open') this.openForm();
       else if (a === 'logout') this.logout();
+      else if (a === 'rename') this.openRename();
       else if (a === 'board') this.openBoard();
     });
   },
@@ -88,7 +89,7 @@ const Account = {
     const w = $('nickWrap'); if (!w) return;
     if (this.name) {
       const m = this.me;
-      w.innerHTML = `<div class="acBar">👤 <b>${this.esc(this.name)}</b>${m ? `<span>rekord ${m.bestKm.toFixed(2)} km · MP výhry ${m.mpWins}/${m.mpGames}</span>` : ''}<span title="Postup hry se ukládá k tvému účtu">${this.savedAt ? '☁ uloženo' : '☁'}</span><button data-ac="logout" class="ghost">Odhlásit</button></div>`;
+      w.innerHTML = `<div class="acBar">👤 <b>${this.esc(this.name)}</b>${m ? `<span>rekord ${m.bestKm.toFixed(2)} km · MP výhry ${m.mpWins}/${m.mpGames}</span>` : ''}<span title="Postup hry se ukládá k tvému účtu">${this.savedAt ? '☁ uloženo' : '☁'}</span><button data-ac="rename" class="ghost" title="Změnit jméno (jednou za týden)">✏️ Jméno</button><button data-ac="logout" class="ghost">Odhlásit</button></div>`;
     } else {
       w.innerHTML = `Hraješ jako host: <input id="nick" maxlength="16" placeholder="Řidič" autocomplete="off"> <button data-ac="open">🔑 Přihlásit / registrovat</button>
         <div class="acHint">Jako host se tvoje výsledky do žebříčku nezapisují.</div>`;
@@ -109,7 +110,7 @@ const Account = {
   },
   click(e) {
     const a = e.target.dataset.acf; if (!a) { if (e.target.id === 'acct') $('acct').style.display = 'none'; return; }
-    if (a === 'close') $('acct').style.display = 'none'; else this.submit(a);
+    if (a === 'close') $('acct').style.display = 'none'; else if (a === 'rename') this.rename(); else this.submit(a);
   },
   async submit(kind) {
     const name = $('acName').value.trim(), pass = $('acPass').value;
@@ -120,6 +121,39 @@ const Account = {
       this.set(d); $('acct').style.display = 'none'; Sfx.coin && Sfx.coin();
       Game.msg && Game.msg(kind === 'register' ? `Účet ${d.name} vytvořen – vítej v žebříčku!` : `Přihlášen jako ${d.name}`, 'good');
     } catch (err) { $('acErr').textContent = err.message; }
+  },
+  // ---------- změna jména (jednou za týden, hlídá server) ----------
+  waitText(at) {
+    const t = Math.max(1, Math.ceil((at - Date.now() / 1000) / 3600)), d = Math.floor(t / 24), h = t % 24;
+    return d ? `${d} d ${h} h` : `${h} h`;
+  },
+  openRename(err) {
+    const at = this.me && this.me.renameAt || 0, locked = at > Date.now() / 1000;
+    $('acctBox').innerHTML = `<h2>✏️ Změna jména</h2>
+      <p style="opacity:.85;margin-top:0">Jméno můžeš změnit <b>jednou za týden</b>. Rekordy, žebříček, postup i přihlášení na ostatních zařízeních zůstanou.</p>
+      ${locked ? `<p style="color:#ffb08a">Další změna půjde za <b>${this.waitText(at)}</b>.</p>` : ''}
+      <div class="acForm"><label>Nové jméno<input id="acNew" maxlength="16" autocomplete="off" value="${this.esc(this.name || '')}" ${locked ? 'disabled' : ''}></label></div>
+      <div id="acErr">${err ? this.esc(err) : ''}</div>
+      <div><button class="btn" data-acf="rename" ${locked ? 'disabled' : ''}>Změnit jméno</button><button class="btn alt" data-acf="close">Zavřít</button></div>
+      <p style="opacity:.6;font-size:12px">2–16 znaků: písmena, čísla, mezera, _ - .</p>`;
+    $('acct').style.display = 'flex';
+    if (!locked) setTimeout(() => { const i = $('acNew'); i.focus(); i.select(); }, 30);
+  },
+  async rename() {
+    const name = $('acNew').value.trim();
+    if (!name || name === this.name) { $('acErr').textContent = 'Napiš nové jméno'; return; }
+    $('acErr').textContent = '…';
+    try {
+      const d = await this.api('/api/rename', { name });
+      this.name = d.name; this.me = d; U.store.set('pj_acct', { token: this.token, name: d.name });
+      const si = this.syncInfo(); if (si) localStorage.setItem('pj_sync', JSON.stringify({ user: d.name.toLowerCase(), t: si.t }));
+      this.renderBar(); $('acct').style.display = 'none'; Sfx.coin && Sfx.coin();
+      Game.msg && Game.msg(`Odteď jsi ${d.name}. Další změna jména za týden.`, 'good');
+      if (typeof OdyHub !== 'undefined' && OdyHub.active) OdyHub.render();
+    } catch (err) {
+      if (err.status === 429 && this.me) { try { this.me = await this.api('/api/me', {}); } catch (e) { /* nic */ } }
+      $('acErr').textContent = err.message;
+    }
   },
   async logout() {
     let saved = !this._pending;
