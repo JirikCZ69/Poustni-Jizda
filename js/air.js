@@ -159,14 +159,101 @@ const Air = {
       g.fillStyle = '#a8d0ff'; g.font = 'bold 26px Arial'; g.textAlign = 'center'; g.fillText('PŘIPRAVENO K LETU', 256, 60);
       g.fillStyle = '#fff'; g.font = 'bold 54px Arial'; g.fillText(a, 256, 140); g.fillStyle = '#ffd060'; g.font = '30px Arial'; g.fillText(b, 256, 205); tvT.needsUpdate = true;
     };
+    this.hangarFill(sc, W, D, Hh, tinT);
     H.cam = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 300);
+    // kamera jako v garážích: táhni myší = otáčení, kolečko = přiblížení
+    H.pitch = 0.16; H.zoom = 1;
+    const c = Game.renderer.domElement;
+    c.addEventListener('pointerdown', (e) => { if (this.active && this.mode === 'menu') H.drag = [e.clientX, e.clientY]; });
+    addEventListener('pointerup', () => { H.drag = null; });
+    addEventListener('pointermove', (e) => {
+      if (!this.active || this.mode !== 'menu' || !H.drag) return;
+      H.yaw -= (e.clientX - H.drag[0]) * 0.007; H.pitch = U.clamp(H.pitch + (e.clientY - H.drag[1]) * 0.0035, 0.02, 0.75);
+      H.drag = [e.clientX, e.clientY]; H.idle = 0;
+    });
+    c.addEventListener('wheel', (e) => { if (this.active && this.mode === 'menu') { H.zoom = U.clamp(H.zoom + e.deltaY * 0.0008, 0.45, 1.25); H.idle = 0; } }, { passive: true });
+  },
+  // vybavení hangáru: kancelář, regály s bednami, ponk, vrtule na zdi, hvězdicový motor, cisterna, tahač, náhradní křídlo,
+  // palety, pneumatiky, hadice, praporky pod stropem. Pevné věci = jeden slitý mesh.
+  hangarFill(sc, W, D, Hh, tinT) {
+    const S = new U.Merger(), G = {};
+    const unit = (k, mk) => G[k] || (G[k] = mk());
+    const cylG = (seg) => unit('c' + seg, () => new THREE.CylinderGeometry(1, 1, 1, seg).toNonIndexed());
+    const box = (w, h, d, x, y, z, c, ry, rx, rz) => S.addBox(w, h, d, x, y, z, ry || 0, c, rx, rz);
+    const cyl = (r, h, x, y, z, c, rx, rz, seg, ry) => S.add(cylG(seg || 14), U.compose(x, y, z, rx || 0, ry || 0, rz || 0, r, h, r), c);
+    const tire = (x, y, z, r) => S.add(unit('tire', () => new THREE.TorusGeometry(0.32, 0.15, 6, 16).toNonIndexed()), U.compose(x, y, z, Math.PI / 2, 0, 0, r || 1, r || 1, r || 1), 0x1a1a1c);
+    // kancelář v pravém zadním rohu (s rozsvíceným oknem)
+    box(7, 3.2, 3.4, 13.5, 1.6, 21.6, 0xd8d2c4); box(7.2, 0.2, 3.6, 13.5, 3.3, 21.6, 0x3a4048);
+    box(0.9, 2.1, 0.06, 11, 1.05, 19.88, 0x4a5a6a); box(0.06, 0.06, 0.06, 11.3, 1.05, 19.84, 0xd8dcdf);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.2), new THREE.MeshBasicMaterial({ color: 0xffe6a8 })); win.position.set(14.3, 1.9, 19.88); win.rotation.y = Math.PI; sc.add(win);
+    for (let i = 0; i < 4; i++) box(0.05, 1.2, 0.04, 12.8 + i * 1.0, 1.9, 19.86, 0x3a4048);
+    box(3.2, 0.08, 0.1, 14.3, 2.52, 19.85, 0x3a4048); box(3.2, 0.08, 0.1, 14.3, 1.28, 19.85, 0x3a4048);
+    // regály s bednami podél zadní stěny vlevo
+    for (let r = 0; r < 2; r++) {
+      const x0 = -15 + r * 4.6;
+      for (const y of [0.1, 1.3, 2.5, 3.7]) box(4.2, 0.08, 1.2, x0, y, 22.6, 0xe07a1a);
+      for (const dx of [-2.05, 2.05]) box(0.1, 4.0, 1.2, x0 + dx, 2.0, 22.6, 0x2a5aa8);
+      for (let lv = 0; lv < 3; lv++) for (let k = 0; k < 3; k++) {
+        if ((r * 7 + lv * 3 + k) % 5 === 4) continue;
+        const w = 0.8 + ((lv + k + r) % 3) * 0.25, h = 0.55 + ((lv * 2 + k) % 3) * 0.15;
+        box(w, h, 0.9, x0 - 1.3 + k * 1.3, 0.14 + lv * 1.2 + h / 2, 22.6, [0x9a7a4a, 0x7a8a5a, 0x8a6a3a, 0x5a6a7a][(lv + k + r) % 4]);
+      }
+    }
+    // vrtule na zadní stěně
+    cyl(0.25, 0.3, 3, 4.6, 23.85, 0x3a3a3a, Math.PI / 2);
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.3; box(0.28, 1.9, 0.06, 3 + Math.sin(a) * 1.0, 4.6 + Math.cos(a) * 1.0, 23.8, 0x6a4a2a, 0, 0, -a); box(0.3, 0.25, 0.07, 3 + Math.sin(a) * 1.85, 4.6 + Math.cos(a) * 1.85, 23.78, 0xe8b81a, 0, 0, -a); }
+    // ponk s nářadím a skříňky u levé stěny
+    box(5, 0.1, 1.0, -18.4, 1.0, 12, 0x6a4a2a, Math.PI / 2); box(4.8, 0.06, 0.9, -18.4, 0.35, 12, 0x2a2a2e, Math.PI / 2);
+    for (const z of [9.7, 14.3]) box(0.9, 1.0, 0.1, -18.4, 0.5, z, 0x2a2a2e);
+    box(0.06, 1.6, 5, -19.35, 2.0, 12, 0x3a3440);
+    for (let i = 0; i < 12; i++) { const len = 0.25 + (i * 37 % 5) * 0.07; box(0.04, len, 0.06, -19.28, 2.3 - len / 2 + 0.4, 9.9 + i * 0.38, [0xb8bcc0, 0xc0281e, 0xe0a020, 0x2a6ad8][i % 4]); }
+    box(0.5, 0.35, 0.3, -18.3, 1.22, 10.4, 0x2a6ad8); cyl(0.13, 0.32, -18.5, 1.2, 13.4, 0xe0701a); cyl(0.09, 0.28, -18.2, 1.19, 13.7, 0x2a8a3a);
+    for (let i = 0; i < 4; i++) { box(0.6, 2.0, 0.6, -18.7, 1.0, 16 + i * 0.65, i % 2 ? 0x3a6a4a : 0x346048); box(0.02, 0.3, 0.05, -18.38, 1.2, 16.2 + i * 0.65, 0xd8dcdf); }
+    // náhradní křídlo na kozách (levá strana vpředu)
+    box(1.5, 0.22, 7, -17.2, 1.15, -6, 0xd8d2c4); box(1.5, 0.05, 1.2, -17.2, 1.28, -9, 0xc0281e);
+    for (const z of [-8.5, -3.5]) { box(1.2, 0.08, 0.1, -17.2, 1.0, z, 0x3a3a3a); for (const dx of [-0.5, 0.5]) box(0.08, 1.0, 0.08, -17.2 + dx, 0.5, z, 0x3a3a3a, 0, 0, dx * 0.3); }
+    // hvězdicový motor na stojanu (pravá strana)
+    box(1.2, 0.08, 1.2, 18, 0.04, 3, 0xe0701a); box(0.12, 1.1, 0.12, 18, 0.6, 3, 0xe0701a);
+    cyl(0.35, 0.6, 18, 1.4, 3, 0x5a5e64, Math.PI / 2, 0, 12);
+    for (let i = 0; i < 7; i++) { const a = i * Math.PI * 2 / 7; cyl(0.13, 0.55, 18 + Math.sin(a) * 0.5, 1.4 + Math.cos(a) * 0.5, 3.1, 0x8a8e94, 0, -a, 10); }
+    // cisterna s palivem na podvozku (pravá strana)
+    cyl(1.0, 5.2, 18.2, 1.55, -7, 0xd8d8d0, Math.PI / 2, 0, 18); box(1.8, 0.2, 5.6, 18.2, 0.55, -7, 0x2a2a2e);
+    for (const z of [-9, -5]) for (const dx of [-0.85, 0.85]) cyl(0.38, 0.3, 18.2 + dx, 0.38, z, 0x18181a, 0, Math.PI / 2, 14);
+    box(0.06, 0.4, 3.4, 17.18, 1.6, -7, 0xc0281e); box(0.1, 0.1, 1.6, 18.2, 0.5, -10.3, 0x2a2a2e);
+    cyl(0.35, 0.25, 17.0, 0.5, -4, 0x1a1a1a, Math.PI / 2, 0, 16);   // buben s hadicí
+    // tahač letadel u vrat
+    box(1.6, 0.6, 2.6, 15.5, 0.65, -17, 0xe8b81a); box(1.2, 0.6, 1.0, 15.5, 1.2, -17.6, 0xe8b81a); box(1.0, 0.08, 0.6, 15.5, 1.15, -16.7, 0x222222);
+    for (const [dx, dz] of [[-0.85, -17.9], [0.85, -17.9], [-0.85, -16.1], [0.85, -16.1]]) cyl(0.34, 0.3, 15.5 + dx, 0.34, dz, 0x18181a, 0, Math.PI / 2, 14);
+    box(0.1, 0.1, 1.6, 15.5, 0.45, -15.0, 0x2a2a2e);
+    // palety a bedny v levém předním rohu
+    for (let i = 0; i < 4; i++) box(1.2, 0.14, 1.0, -17, 0.07 + i * 0.15, -17, 0x8a6a3a);
+    box(1.0, 0.8, 0.9, -17, 1.0, -17, 0x7a8a5a); box(0.8, 0.5, 0.7, -16.9, 1.65, -17, 0x9a7a4a);
+    box(1.1, 0.7, 1.0, -15.5, 0.35, -18.5, 0x5a6a7a); box(1.0, 0.6, 0.9, -15.6, 1.0, -18.5, 0x5a6a7a);
+    // pneumatiky podvozku
+    for (let i = 0; i < 4; i++) tire(-17.5, 0.16 + i * 0.3, 4.5, 1.1);
+    for (let i = 0; i < 3; i++) tire(-16.7, 0.16 + i * 0.3, 5.3, 1.1);
+    const m = S.build(U.vcMat); sc.add(m);
+    // praporky pod stropem
+    const fm = [0xc0281e, 0xf2f2f2, 0x2a6ad8].map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+    for (const z of [-10, 10]) for (let i = 0; i < 24; i++) {
+      const t = (i + 0.5) / 24, x = -16 + t * 32, y = Math.sqrt(Math.max(0, 1 - (x / W) ** 2)) * Hh - 2.2 - Math.sin(t * Math.PI) * 1.2;
+      const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-0.25, 0, 0, 0.25, 0, 0, 0, -0.5, 0], 3));
+      const f = new THREE.Mesh(tri, fm[i % 3]); f.position.set(x, y, z); sc.add(f);
+    }
+    // plakát na zadní stěně
+    const pc = document.createElement('canvas'); pc.width = 256; pc.height = 352; const g = pc.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 352); gr.addColorStop(0, '#5a9ade'); gr.addColorStop(1, '#f4d8a8'); g.fillStyle = gr; g.fillRect(0, 0, 256, 352);
+    Ic.draw(g, 'plane', 58, 90, 140, '#1a2230', 1.6); g.fillStyle = '#1a2230'; g.textAlign = 'center'; g.font = 'bold 34px Arial'; g.fillText('AIR RACE', 128, 60); g.font = 'bold 20px Arial'; g.fillText('PYLONY · KAŇONY', 128, 320);
+    const pt = new THREE.CanvasTexture(pc); const po = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.5), new THREE.MeshLambertMaterial({ map: pt })); po.position.set(-4, 3.6, D - 0.06); po.rotation.y = Math.PI; sc.add(po);
   },
   hangarFrame(dt) {
     const H = this.hg, cam = H.cam, r = H.size || 9;
-    H.yaw += dt * 0.12;
-    const d = r * 1.3 + 7, a = H.yaw;
+    H.idle = (H.idle || 0) + dt;
+    if (H.idle > 4 && !H.drag) H.yaw += dt * 0.1;
+    const d = Math.min(19, (r * 1.3 + 7) * H.zoom), a = H.yaw;
     cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
-    cam.position.set(Math.sin(a) * d, 1.6 + r * 0.22 + Math.sin(a * 0.6) * 0.6, Math.cos(a) * d);
+    cam.position.set(Math.sin(a) * Math.cos(H.pitch) * d, 1.2 + Math.sin(H.pitch) * d, Math.cos(a) * Math.cos(H.pitch) * d);
+    { const x = cam.position.x / 21, roof = Math.sqrt(Math.max(0, 1 - x * x)) * 11 - 0.8; if (cam.position.y > roof) cam.position.y = Math.max(0.6, roof); }   // ne nad oblouk střechy
     cam.lookAt(0, 1.2 + r * 0.04, 0);
     if (H.m) PlaneModel.pose(H.m, { da: 0, de: 0, dr: 0, flaps: 0, rpm: 0, gearPos: 1, comp: [0, 0, 0] }, dt);
     const rd = Game.renderer; rd.shadowMap.needsUpdate = true; rd.render(H.sc, cam);

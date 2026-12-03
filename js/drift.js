@@ -202,8 +202,8 @@ const Drift = {
   buildGarage() {
     const sc = this.gScene = new THREE.Scene();
     sc.background = new THREE.Color(0x0c0a14); sc.fog = new THREE.Fog(0x0c0a14, 14, 40);
-    sc.add(new THREE.HemisphereLight(0xd8d0ff, 0x201830, 0.55));
-    const key = new THREE.SpotLight(0xffffff, 1.3, 40, 0.7, 0.5, 1); key.position.set(-3, 8, 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); sc.add(key); sc.add(key.target);
+    sc.add(new THREE.HemisphereLight(0xe4e0ff, 0x302840, 0.75));
+    const key = new THREE.SpotLight(0xffffff, 1.3, 40, 0.7, 0.5, 1); key.position.set(-3, 7.0, 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); sc.add(key); sc.add(key.target);
     const p1 = new THREE.PointLight(0xb04aff, 1.1, 16); p1.position.set(5, 2.5, -3); sc.add(p1);
     const p2 = new THREE.PointLight(0x3affea, 0.8, 16); p2.position.set(-5, 2, -4); sc.add(p2);
     const fl = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshLambertMaterial({ color: 0x2a2630, map: Tex.get('asphalt') })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; sc.add(fl);
@@ -214,8 +214,19 @@ const Drift = {
     const sk = new THREE.MeshBasicMaterial({ color: 0x050505, transparent: true, opacity: 0.55, depthWrite: false });
     for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(6 + i * 0.4, 6.25 + i * 0.4, 64, 1, i, 2.4), sk); m.rotation.x = -Math.PI / 2; m.position.y = 0.01; sc.add(m); }
     this.gTurn = new THREE.Group(); this.gTurn.position.y = 0.12; sc.add(this.gTurn);
+    this.gDecor = DriftDecor.build(sc);
     this.gCam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200);
-    this.gYaw = 0.8;
+    // kamera jako v ostatních garážích: táhni myší = otáčení, kolečko = přiblížení
+    this.gYaw = -0.45; this.gPitch = 0.2; this.gDist = 8.2;
+    const cv = Game.renderer.domElement;
+    cv.addEventListener('pointerdown', (e) => { if (this.active && this.mode === 'garage') this._gDrag = [e.clientX, e.clientY]; });
+    addEventListener('pointerup', () => { this._gDrag = null; });
+    addEventListener('pointermove', (e) => {
+      if (!this.active || this.mode !== 'garage' || !this._gDrag) return;
+      this.gYaw -= (e.clientX - this._gDrag[0]) * 0.008; this.gPitch = U.clamp(this.gPitch + (e.clientY - this._gDrag[1]) * 0.004, 0.02, 0.62);
+      this._gDrag = [e.clientX, e.clientY]; this.gIdle = 0;
+    });
+    cv.addEventListener('wheel', (e) => { if (this.active && this.mode === 'garage') { this.gDist = U.clamp(this.gDist + e.deltaY * 0.005, 4.6, 9.6); this.gIdle = 0; } }, { passive: true });
   },
   refreshCar() {
     if (this.gParts) this.gTurn.remove(this.gParts.root);
@@ -273,7 +284,7 @@ const Drift = {
     $('dmBox').innerHTML = `<div class="dmHead mHead"><h2>${Ic('wind')} DRIFT</h2><span>Celková sbírka bodů: <b>${this.fmtN(sv.total || 0)}</b></span></div><div class="dmL">${L}</div><div class="dmR">${R}</div>` +
       '<div class="dmBot"><button class="btn" data-dg="go:free">▶ VOLNÁ JÍZDA</button><button class="btn" data-dg="go:chal">' + Ic('stopwatch') + ' VÝZVA 2:00</button><button class="btn alt" data-dg="mp">' + Ic('users') + ' MP BATTLE</button><button class="btn alt" data-dg="back">← MENU</button></div>';
     for (const cv of $('dmBox').querySelectorAll('canvas[data-mm]')) this.drawMini(cv, +cv.dataset.mm, 0.95);
-    GarageDecor && this.gDecor && GarageDecor.drawTv(['DRIFT GARÁŽ', DRIFT_MAPS[sv.map].name.toUpperCase()], this.gDecor);
+    this.gDecor && DriftDecor.drawTv([`${Game.nick()} · level ${sv.lvl}`, 'Trať: ' + DRIFT_MAPS[sv.map].name, `Hodnocení auta ${this.rating().cls} (${this.rating().v})`], this.gDecor);
   },
   garageClick(e) {
     const cb = e.target.closest('[data-dgc]');
@@ -485,10 +496,12 @@ const Drift = {
   frame(dt) {
     const rd = Game.renderer;
     if (this.mode === 'garage') {
-      this.gYaw += dt * 0.25;
+      this.gIdle = (this.gIdle || 0) + dt;
+      if (this.gIdle > 4 && !this._gDrag) this.gYaw += dt * 0.12;
       const cam = this.gCam; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
-      this.gTurn.rotation.y = this.gYaw;
-      cam.position.set(-3.6, 2.4, 7.6); cam.lookAt(-1.2, 0.7, 0);
+      cam.position.set(Math.sin(this.gYaw) * Math.cos(this.gPitch) * this.gDist, 1 + Math.sin(this.gPitch) * this.gDist, Math.cos(this.gYaw) * Math.cos(this.gPitch) * this.gDist);
+      cam.lookAt(-1.2 * Math.cos(this.gYaw), 0.75, 1.2 * Math.sin(this.gYaw));   // auto trochu vlevo – vpravo je panel s díly
+      DriftDecor.update(dt, this.gDecor);
       rd.shadowMap.needsUpdate = true; rd.render(this.gScene, cam);
       return;
     }
