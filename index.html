@@ -383,10 +383,12 @@
   .amHead { grid-column:2; grid-row:1; text-align:center; pointer-events:none; } .amHead h2 { margin:0; white-space:nowrap; font-size:clamp(20px,3.2vw,44px); color:#cfe6ff; text-shadow:0 3px 0 #123a6a, 0 0 30px rgba(80,160,255,.5); } .amHead div { text-shadow:0 1px 3px #000; font-size:14px; }
   .amSide { grid-row:1 / 4; overflow-y:auto; background:rgba(6,14,26,.72); border:1px solid rgba(120,170,230,.25); border-radius:12px; padding:4px 12px 12px; backdrop-filter:blur(3px); scrollbar-width:thin; }
   .amL { grid-column:1; } .amR { grid-column:3; }
+  /* volné místo uprostřed propouští myš do scény (otáčení kamery, zoom), panely a tlačítka zůstávají klikací */
+  #airMenu, #airMenuBox, #driftMenu, #dmBox { pointer-events:none; } .amSide, .amBot, .dmL, .dmR, .dmBot { pointer-events:auto; }
   .amCenter { grid-column:2; grid-row:2; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; }
   .amSel { text-align:center; text-shadow:0 2px 6px #000; } .amSel b { display:block; font-size:clamp(22px,3vw,34px); color:#fff; letter-spacing:1px; } .amSel span { font-size:14px; color:#bfe0ff; }
   .amBot { grid-column:2; grid-row:3; }
-  @media (max-width:820px) { #airMenuBox { position:relative; inset:auto; display:block; } #airMenu { overflow-y:auto; background:rgba(6,14,26,.7); } .amSide { margin-top:10px; } .amCenter { display:none; } }
+  @media (max-width:820px) { #airMenu, #airMenuBox { pointer-events:auto; } #airMenuBox { position:relative; inset:auto; display:block; } #airMenu { overflow-y:auto; background:rgba(6,14,26,.7); } .amSide { margin-top:10px; } .amCenter { display:none; } }
   #airMenuBox h3 { margin:12px 0 6px; color:#a8d0ff; font-size:16px; border-bottom:1px solid rgba(160,200,255,.25); padding-bottom:3px; }
   .amCards { display:flex; flex-direction:column; gap:6px; }
   .amCard { text-align:left; background:rgba(14,26,44,.82); color:#e8f2ff; border:2px solid #2a4060; border-radius:8px; padding:9px 12px; cursor:pointer; font-size:15px; }
@@ -433,7 +435,7 @@
   .dmMap { display:flex; gap:8px; align-items:center; text-align:left; background:rgba(28,16,44,.85); color:#f0e8ff; border:2px solid #3a2456; border-radius:8px; padding:6px 8px; cursor:pointer; font-size:14px; }
   .dmMap.on { border-color:#c05aff; background:rgba(70,30,110,.9); } .dmMap canvas { flex:none; background:rgba(0,0,0,.3); border-radius:6px; } .dmMap span { display:block; font-size:12px; opacity:.8; } .dmMap i { display:block; font-size:11.5px; color:#ffd59a; font-style:normal; margin-top:2px; }
   #dmBox .amOpt.on { border-color:#c05aff; background:#5a2a8a; } #dmBox .amOpt { border-color:#3a2456; background:rgba(28,16,44,.85); } #dmBox .amHint { background:rgba(28,16,44,.7); margin:4px 0; } #dmBox .keysWrap { margin-top:10px; } #dmBox .keysWrap summary { color:#e0b8ff; }
-  @media (max-width:860px) { #dmBox { position:relative; display:block; } #driftMenu { overflow-y:auto; background:rgba(16,8,28,.75); } .dmL, .dmR { margin-top:10px; max-height:none; } }
+  @media (max-width:860px) { #driftMenu, #dmBox { pointer-events:auto; } #dmBox { position:relative; display:block; } #driftMenu { overflow-y:auto; background:rgba(16,8,28,.75); } .dmL, .dmR { margin-top:10px; max-height:none; } }
   #driftHud { display:none; position:fixed; inset:0; pointer-events:none; z-index:10; font-family:"Segoe UI",Roboto,Arial,sans-serif; color:#f4ecff; }
   #dhTop { position:absolute; top:10px; left:50%; transform:translateX(-50%); background:rgba(14,8,24,.62); padding:4px 18px 6px; border-radius:10px; text-align:center; }
   #dhMap { font-size:12px; letter-spacing:1px; text-transform:uppercase; opacity:.8; } #dhTime { font-size:30px; font-weight:900; color:#e8d0ff; font-variant-numeric:tabular-nums; } #dhTime.low { color:#ff6a5a; }
@@ -512,7 +514,7 @@
   #xMap .xmBtns button:hover { background:#3a2a18; } #xMap .xmBtns .ic { margin:0; width:20px; height:20px; }
   #xMap .xmHelp { position:absolute; left:12px; bottom:12px; font-size:13px; color:#e8dcc4; text-shadow:0 1px 3px #000; pointer-events:none; background:rgba(20,14,8,.82); padding:6px 12px; border-radius:10px; }
 </style>
-<script src="js/nopc.js?v=1799500002"></script>
+<script src="js/nopc.js?v=1799500003"></script>
 </head>
 <body>
 <div id="needPc"><div class="pcIc"><i class="icw" data-ic="monitor"></i></div><h1>POUŠTNÍ JÍZDA</h1><p>Hra potřebuje <b>počítač</b> s klávesnicí a myší (případně s ovladačem).</p><p>Otevři ji prosím na PC nebo notebooku.</p></div>
@@ -759,50 +761,50 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
-<script src="js/icons.js?v=1799500002"></script>
-<script src="js/util.js?v=1799500002"></script>
-<script src="js/textures.js?v=1799500002"></script>
-<script src="js/world.js?v=1799500002"></script>
-<script src="js/props.js?v=1799500002"></script>
-<script src="js/buildings.js?v=1799500002"></script>
-<script src="js/items.js?v=1799500002"></script>
-<script src="js/dealer.js?v=1799500002"></script>
-<script src="js/skins.js?v=1799500002"></script>
-<script src="js/carmodel.js?v=1799500002"></script>
-<script src="js/car.js?v=1799500002"></script>
-<script src="js/hands.js?v=1799500002"></script>
-<script src="js/player.js?v=1799500002"></script>
-<script src="js/hazards.js?v=1799500002"></script>
-<script src="js/audio.js?v=1799500002"></script>
-<script src="js/weapons.js?v=1799500002"></script>
-<script src="js/odysea.js?v=1799500002"></script>
-<script src="js/odyhub.js?v=1799500002"></script>
-<script src="js/career.js?v=1799500002"></script>
-<script src="js/avatar.js?v=1799500002"></script>
-<script src="js/explore.js?v=1799500002"></script>
-<script src="js/coop.js?v=1799500002"></script>
-<script src="js/ambient.js?v=1799500002"></script>
-<script src="js/weather.js?v=1799500002"></script>
-<script src="js/radio.js?v=1799500002"></script>
-<script src="js/garagedecor.js?v=1799500002"></script>
-<script src="js/rallytrack.js?v=1799500002"></script>
-<script src="js/rallycar.js?v=1799500002"></script>
-<script src="js/voiceworker.js?v=1799500002"></script>
-<script src="js/rally.js?v=1799500002"></script>
-<script src="js/rallyai.js?v=1799500002"></script>
-<script src="js/airplane.js?v=1799500002"></script>
-<script src="js/planemodel.js?v=1799500002"></script>
-<script src="js/aircockpit.js?v=1799500002"></script>
-<script src="js/aircourse.js?v=1799500002"></script>
-<script src="js/air.js?v=1799500002"></script>
-<script src="js/drag.js?v=1799500002"></script>
-<script src="js/driftmap.js?v=1799500002"></script>
-<script src="js/driftdecor.js?v=1799500002"></script>
-<script src="js/drift.js?v=1799500002"></script>
-<script src="js/net.js?v=1799500002"></script>
-<script src="js/settings.js?v=1799500002"></script>
-<script src="js/pad.js?v=1799500002"></script>
-<script src="js/account.js?v=1799500002"></script>
-<script src="js/game.js?v=1799500002"></script>
+<script src="js/icons.js?v=1799500003"></script>
+<script src="js/util.js?v=1799500003"></script>
+<script src="js/textures.js?v=1799500003"></script>
+<script src="js/world.js?v=1799500003"></script>
+<script src="js/props.js?v=1799500003"></script>
+<script src="js/buildings.js?v=1799500003"></script>
+<script src="js/items.js?v=1799500003"></script>
+<script src="js/dealer.js?v=1799500003"></script>
+<script src="js/skins.js?v=1799500003"></script>
+<script src="js/carmodel.js?v=1799500003"></script>
+<script src="js/car.js?v=1799500003"></script>
+<script src="js/hands.js?v=1799500003"></script>
+<script src="js/player.js?v=1799500003"></script>
+<script src="js/hazards.js?v=1799500003"></script>
+<script src="js/audio.js?v=1799500003"></script>
+<script src="js/weapons.js?v=1799500003"></script>
+<script src="js/odysea.js?v=1799500003"></script>
+<script src="js/odyhub.js?v=1799500003"></script>
+<script src="js/career.js?v=1799500003"></script>
+<script src="js/avatar.js?v=1799500003"></script>
+<script src="js/explore.js?v=1799500003"></script>
+<script src="js/coop.js?v=1799500003"></script>
+<script src="js/ambient.js?v=1799500003"></script>
+<script src="js/weather.js?v=1799500003"></script>
+<script src="js/radio.js?v=1799500003"></script>
+<script src="js/garagedecor.js?v=1799500003"></script>
+<script src="js/rallytrack.js?v=1799500003"></script>
+<script src="js/rallycar.js?v=1799500003"></script>
+<script src="js/voiceworker.js?v=1799500003"></script>
+<script src="js/rally.js?v=1799500003"></script>
+<script src="js/rallyai.js?v=1799500003"></script>
+<script src="js/airplane.js?v=1799500003"></script>
+<script src="js/planemodel.js?v=1799500003"></script>
+<script src="js/aircockpit.js?v=1799500003"></script>
+<script src="js/aircourse.js?v=1799500003"></script>
+<script src="js/air.js?v=1799500003"></script>
+<script src="js/drag.js?v=1799500003"></script>
+<script src="js/driftmap.js?v=1799500003"></script>
+<script src="js/driftdecor.js?v=1799500003"></script>
+<script src="js/drift.js?v=1799500003"></script>
+<script src="js/net.js?v=1799500003"></script>
+<script src="js/settings.js?v=1799500003"></script>
+<script src="js/pad.js?v=1799500003"></script>
+<script src="js/account.js?v=1799500003"></script>
+<script src="js/game.js?v=1799500003"></script>
 </body>
 </html>

@@ -223,7 +223,7 @@ const Drift = {
     addEventListener('pointerup', () => { this._gDrag = null; });
     addEventListener('pointermove', (e) => {
       if (!this.active || this.mode !== 'garage' || !this._gDrag) return;
-      this.gYaw -= (e.clientX - this._gDrag[0]) * 0.008; this.gPitch = U.clamp(this.gPitch + (e.clientY - this._gDrag[1]) * 0.004, 0.02, 0.62);
+      this.gYaw -= (e.clientX - this._gDrag[0]) * 0.008; this.gPitch = U.clamp(this.gPitch + (e.clientY - this._gDrag[1]) * 0.004, 0.0, 1.2);
       this._gDrag = [e.clientX, e.clientY]; this.gIdle = 0;
     });
     cv.addEventListener('wheel', (e) => { if (this.active && this.mode === 'garage') { this.gDist = U.clamp(this.gDist + e.deltaY * 0.005, 4.6, 9.6); this.gIdle = 0; } }, { passive: true });
@@ -500,7 +500,8 @@ const Drift = {
       if (this.gIdle > 4 && !this._gDrag) this.gYaw += dt * 0.12;
       const cam = this.gCam; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
       cam.position.set(Math.sin(this.gYaw) * Math.cos(this.gPitch) * this.gDist, 1 + Math.sin(this.gPitch) * this.gDist, Math.cos(this.gYaw) * Math.cos(this.gPitch) * this.gDist);
-      cam.lookAt(-1.2 * Math.cos(this.gYaw), 0.75, 1.2 * Math.sin(this.gYaw));   // auto trochu vlevo – vpravo je panel s díly
+      if (cam.position.y > 6.8) cam.position.y = 6.8;   // pod strop dílny
+      cam.lookAt(0, 0.75, 0);   // panely jsou na obou stranách → auto přesně uprostřed
       DriftDecor.update(dt, this.gDecor);
       rd.shadowMap.needsUpdate = true; rd.render(this.gScene, cam);
       return;

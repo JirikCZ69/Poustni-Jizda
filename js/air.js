@@ -168,7 +168,7 @@ const Air = {
     addEventListener('pointerup', () => { H.drag = null; });
     addEventListener('pointermove', (e) => {
       if (!this.active || this.mode !== 'menu' || !H.drag) return;
-      H.yaw -= (e.clientX - H.drag[0]) * 0.007; H.pitch = U.clamp(H.pitch + (e.clientY - H.drag[1]) * 0.0035, 0.02, 0.75);
+      H.yaw -= (e.clientX - H.drag[0]) * 0.007; H.pitch = U.clamp(H.pitch + (e.clientY - H.drag[1]) * 0.0035, 0.0, 1.2);
       H.drag = [e.clientX, e.clientY]; H.idle = 0;
     });
     c.addEventListener('wheel', (e) => { if (this.active && this.mode === 'menu') { H.zoom = U.clamp(H.zoom + e.deltaY * 0.0008, 0.45, 1.25); H.idle = 0; } }, { passive: true });
