@@ -385,11 +385,12 @@ const Avatar = {
     const gun = s.gun && k && k !== 'item' && k !== 'melee';
     const tw = gun ? U.clamp(ly, -1.3, 1.3) * 0.75 : 0;     // se zbraní se natočí trupem k oknu
     u.body.rotation.set(0, tw, 0);
-    if (u.head) { u.head.rotation.order = 'YXZ'; u.head.rotation.set(-lp * 0.8, U.clamp(ly - tw, -1.4, 1.4), 0); }
-    // ruka na věnci volantu: bod na věnci otočený jako volant (střed volantu 1,13 m nad a 0,55 m před boky řidiče)
+    if (u.head) { u.head.rotation.order = 'YXZ'; u.head.rotation.set(U.clamp(-lp * 0.8, -0.6, 0.6), U.clamp(ly - tw, -1.4, 1.4), 0); }   // kývnutí omezené, ať krempa nedrhne o strop
+    // ruka na věnci volantu: bod na věnci otočený jako volant (střed volantu v souřadnicích postavy: wy nad zemí postavy, wz před ní)
+    const wy = s.wy || 1.13, wz = s.wz || 0.55, wr = s.wr || 0.15;
     const grip = (arm, side) => {
       const wa = U.clamp(-(s.steer || 0) * 2.6, -1.3, 1.3) + (side > 0 ? 0 : Math.PI);
-      const dx = Math.cos(wa) * 0.15 - arm.position.x, dy = 1.13 + Math.sin(wa) * 0.15 - arm.position.y, dz = 0.55 - arm.position.z, l = Math.hypot(dx, dy, dz) || 1;
+      const dx = Math.cos(wa) * wr - arm.position.x, dy = wy + Math.sin(wa) * wr - arm.position.y, dz = wz - arm.position.z, l = Math.hypot(dx, dy, dz) || 1;
       arm.rotation.set(Math.atan2(-dz / l, -dy / l), 0, Math.asin(U.clamp(dx / l, -1, 1)));
     };
     if (gun) { Avatar.pose(g, s.swing || 0); R.rotation.x -= lp * 0.8; L.rotation.x -= lp * 0.8; }

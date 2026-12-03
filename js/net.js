@@ -435,9 +435,11 @@ const Net = {
     const moved = pl.sm && !seat ? Math.hypot(pl.sm.vel.px || 0, pl.sm.vel.pz || 0) * 0.12 : 0;
     if (seat) {
       const S = COOP_SEATS[seat.i]; seat.root.updateMatrixWorld();
-      av.position.set(S[0], S[1] - 0.92, S[2]).applyMatrix4(seat.root.matrixWorld); seat.root.getWorldQuaternion(av.quaternion);
-      Avatar.sit(av, { drive: seat.i === 0, steer: seat.steer, ly: t.ly, lp: t.lp, gun: hi.startsWith('w:'), swing: r.swing });
-    } else { Avatar.sit(av, null); av.position.set(cu.px, cu.py, cu.pz); av.rotation.set(0, cu.pyaw + Math.PI, 0); }
+      const k = S[3] || 1, hy = S[1] - (k < 1 ? 0.06 : 0), ry = hy - 0.92 * k;   // boky na sedáku, postava zmenšená kolem boků
+      av.scale.setScalar(k);
+      av.position.set(S[0], ry, S[2]).applyMatrix4(seat.root.matrixWorld); seat.root.getWorldQuaternion(av.quaternion);
+      Avatar.sit(av, { drive: seat.i === 0, steer: seat.steer, ly: t.ly, lp: t.lp, gun: hi.startsWith('w:'), swing: r.swing, wy: (0.83 - ry) / k, wz: (0.2 - S[2]) / k, wr: 0.15 / k });
+    } else { Avatar.sit(av, null); av.scale.setScalar(1); av.position.set(cu.px, cu.py, cu.pz); av.rotation.set(0, cu.pyaw + Math.PI, 0); }
     const U_ = av.userData, down = (t.dn || t.dd) && !seat;
     // pád: tělo se skácí dopředu (rychle, s dopadem), pak leží; dole = plazí se a natahuje ruku, mrtvý = bez pohybu
     r.fall = down ? Math.min(1, r.fall + dt * (r.fall < 0.6 ? 2.2 + r.fall * 4 : 3)) : Math.max(0, r.fall - dt * 1.5);

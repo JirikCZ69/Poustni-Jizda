@@ -7,7 +7,7 @@
 //    (poloha, otáčky, rychlost, kapaliny, opotřebení) – budíky, rádio i kontrolky tak vidí stejně jako řidič.
 //  • KAŽDÝ SVÉ AUTO: telemetrie auta kámoše (budíky, rádio, volant, kapota, kufr, píchlá kola, díly v motoru, radlice).
 //  • sedící postavy (Avatar.sit), kouř a oheň z motoru, efekty zásahu, bandité řízení hostitelem.
-const COOP_SEATS = [[0.38, 0.62, -0.35], [-0.38, 0.62, -0.35], [0.42, 1.0, -1.5], [-0.42, 1.0, -1.5]];   // x, výška boků, z (souřadnice auta)
+const COOP_SEATS = [[0.38, 0.62, -0.35, 0.74], [-0.38, 0.62, -0.35, 0.74], [0.42, 1.0, -1.5, 1], [-0.42, 1.0, -1.5, 1]];   // x, výška boků (kamera), z, měřítko sedící postavy (vpředu menší, ať hlava i s kloboukem nevyleze střechou – strop je zevnitř ve 1,465 m)
 
 const Coop = {
   shared: false, seats: {}, pax: 0, seq: 0, rid: 0, cbs: {}, busy: 0, uid: 1, bid: 1, gunT: 0, mir: {}, fx: [], hostPerks: {}, look: null,
