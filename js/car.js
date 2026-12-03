@@ -198,9 +198,11 @@ class Car {
     const mu = (this.onRoad ? 1.2 : env.offroadMu * 1.1) * (env.gripMul || 1);
     const muF = mu * (this.tireGrip(0) + this.tireGrip(1)) / 2, muRb = mu * (this.tireGrip(2) + this.tireGrip(3)) / 2;
     const maxSteer = 0.62 / (1 + speed / 16);
-    if (inp.direct) {   // volant: kola přesně podle volantu (jen mírně menší rejd v rychlosti podle nastavení)
-      const ms = 0.62 / (1 + speed / 16 * inp.ss);
-      this.steer += U.clamp(inp.steer * ms - this.steer, -14 * h, 14 * h);
+    this._direct = !!inp.direct;
+    if (inp.direct) {   // volant: kola přesně podle volantu, rejd v rychlosti nezmenšujeme (jen když si to hráč nastaví)
+      const ms = 0.62 / (1 + speed / 16 * (inp.ss || 0));
+      this.steer += U.clamp(inp.steer * ms - this.steer, -30 * h, 30 * h);
+      if (typeof Pad !== 'undefined') Pad.feel(speed, Math.atan2(vl, Math.max(1, Math.abs(vf))), this.onRoad ? 0.04 : 0.3);
     } else this.steer += U.clamp(inp.steer * maxSteer - this.steer, -4.2 * h, 4.2 * h);   // rychlejší, ostřejší odezva volantu
     let thrIn = inp.throttle, brkIn = inp.brake;
     if (this.shiftT > 0) this.shiftT -= h;
@@ -456,7 +458,8 @@ class Car {
     });
     p.axle.position.y = p.diff.position.y = (p.wheels[2].pivot.position.y + p.wheels[3].pivot.position.y) / 2;
     p.steerPivots.forEach(pv => { pv.rotation.y = this.steer; });
-    p.wheelGrp.rotation.z = -this.steer * 2.6;
+    const vr = this._direct && typeof Pad !== 'undefined' ? Pad.visRot() : null;   // volant v kokpitu = tvůj volant 1:1
+    p.wheelGrp.rotation.z = vr !== null ? vr : -this.steer * 2.6;
     this.hoodAngle = U.lerp(this.hoodAngle, this.hoodOpen ? -1.15 : 0, Math.min(1, dt * 6));
     p.hood.rotation.x = this.hoodAngle;
     p.hoodProp.visible = this.hoodOpen;

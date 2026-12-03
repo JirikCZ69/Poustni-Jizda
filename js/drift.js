@@ -119,7 +119,7 @@ const DRIFT_CATS = [
   ] },
 ];
 // skupiny záložek v garáži
-const DRIFT_GROUPS = [['power', Ic('flame') + ' Motor', ['engine', 'ecu', 'intake', 'turbo']], ['drive', Ic('gear') + ' Přenos', ['gearbox', 'clutch', 'diff']], ['chassis', Ic('wheel') + ' Podvozek', ['steer', 'susp', 'brakes', 'hb', 'tires']], ['body', Ic('feather') + ' Karoserie', ['weight', 'aero']]];
+const DRIFT_GROUPS = [['power', Ic('flame') + ' Motor', ['engine', 'ecu', 'intake', 'turbo']], ['drive', Ic('gear') + ' Pohon', ['gearbox', 'clutch', 'diff']], ['chassis', Ic('wheel') + ' Podvozek', ['steer', 'susp', 'brakes', 'hb', 'tires']], ['body', Ic('feather') + ' Karoserie', ['weight', 'aero']]];
 const DRIFT_SMOKE = [['Bílý', 0xf0f0f0, 0], ['Šedý', 0x9a9a9a, 600], ['Červený', 0xff4a3a, 2500], ['Modrý', 0x3a8aff, 2500], ['Zelený', 0x3aff7a, 2500], ['Žlutý', 0xffe03a, 2500], ['Fialový', 0xb04aff, 3500], ['Růžový', 0xff6ad0, 3500], ['Duhový', -1, 9000]];
 const DRIFT_LOOK = [['spoiler', 400], ['wing', 900], ['scoop', 500], ['stripes', 300], ['fenders', 700], ['exhaust', 600], ['rims_black', 300], ['rims_chrome', 500], ['rims_gold', 900]];
 const DRIFT_ASSIST = ['Vypnutá', 'Střední', 'Silná'];
@@ -546,7 +546,7 @@ const Drift = {
     // pomoc s kontrou: volant se sám natáčí po směru jízdy (úhel smyku β)
     const sh = Math.sin(c.h), ch = Math.cos(c.h), vf = c.vx * sh + c.vz * ch, vl = c.vx * ch - c.vz * sh, v = Math.hypot(c.vx, c.vz);
     const beta = v > 1.5 ? Math.atan2(vl, Math.abs(vf)) : 0;
-    if (go && sv.assist > 0 && v > 3 && vf > 0) {   // až od ~10° smyku, ať nebrání rozhození
+    if (go && sv.assist > 0 && v > 3 && vf > 0 && !inp.direct) {   // s volantem kontru točí hráč sám (force feedback ve smyku zlehčí)   // až od ~10° smyku, ať nebrání rozhození
       // ve smyku volant sám drží kontru; šipky pak jen přidávají (do zatáčky) nebo ubírají úhel
       const w = U.smooth(0.12, 0.35, Math.abs(beta)), k = (sv.assist === 2 ? 1 : 0.86) * w, lock = c.s.lock / (1 + v * v * c.s.lockFade), a = U.clamp(beta / lock, -1, 1) * k;
       inp.steer = U.clamp(inp.steer * (1 - 0.62 * w) + a, -1, 1);

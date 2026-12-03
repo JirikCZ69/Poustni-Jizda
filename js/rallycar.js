@@ -75,7 +75,7 @@ class RallyCar {
     const damp = (v) => { const a = Math.abs(v), f = a < 0.3 ? a : 0.3 + (a - 0.3) * 0.3; return Cs * Math.sign(v) * f * (v > 0 ? 0.7 : 1.35); };
     const gvel = [0, 1, 2, 3].map(i => (g1[i] - g0[i]) / Math.max(dt, 1e-4));
     // řízení: rychlost natočení a menší rejd ve vysoké rychlosti
-    const v0 = this.speed, maxSt = s.lock ? s.lock / (1 + v0 * v0 * (s.lockFade || 0.0005)) : RallyCar.maxSteer(inp.direct ? v0 * Math.sqrt(inp.ss) : v0);   // s.lock = rejd driftového auta (angle kit)   // volant: rejd podle nastavení
+    const v0 = this.speed, maxSt = s.lock ? s.lock / (1 + v0 * v0 * (s.lockFade || 0.0005) * (inp.direct ? inp.ss || 0 : 1)) : RallyCar.maxSteer(inp.direct ? v0 * Math.sqrt(inp.ss) : v0);   // s.lock = rejd driftového auta (angle kit)   // volant: rejd podle nastavení
     const want = inp.steer * maxSt + (this.dmg.wheel[0] - this.dmg.wheel[1]) * 0.0006 + (this.dmg.front > 40 ? 0.012 : 0);
     const sr = inp.direct ? 30 * maxSt : (Math.abs(want) < Math.abs(this.steer) || want * this.steer < 0 ? 11 : 6.5) * maxSt;   // ~0,15 s na plný rejd, rychlejší návrat
     this.steer += U.clamp(want - this.steer, -dt * sr, dt * sr);
@@ -292,6 +292,10 @@ class RallyCar {
     this.onGround = !this.air;
     this.springs(dt);
     this.slipAmt = slipSum / (4 * N); this.wspin = spinSum / (4 * N);
+    if (inp.direct && typeof Pad !== 'undefined') {   // force feedback: rychlost, smyk a povrch pod předními koly
+      const vl = this.vx * Math.cos(this.h) - this.vz * Math.sin(this.h), sf = this.surf[0];
+      Pad.feel(this.speed, Math.atan2(vl, Math.max(1, Math.abs(this.vf))), this.air ? 0 : sf === 'asphalt' ? 0.03 : sf === 'gravel' ? 0.3 : sf === 'sand' ? 0.22 : 0.45);
+    }
     const land = this.lastLand; this.lastLand = 0;
     return land;
   }

@@ -93,7 +93,7 @@ const Settings = {
         const c = Pad.cfg(); if (!c) return;
         const v = el.type === 'checkbox' ? el.checked : +el.value; c[el.dataset.pset] = v;
         if (el.type === 'range') el.nextElementSibling.textContent = (el.dataset.unit === ' %' ? Math.round(v * 100) : v) + el.dataset.unit;
-        Pad.save(); return;
+        Pad.save(); if (el.dataset.pset === 'rot' || el.dataset.pset === 'ffb') Pad.ffbApply(true); return;
       }
       const id = el.dataset.set; if (!id) return;
       const v = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? (isNaN(+el.value) ? el.value : +el.value) : +el.value;
@@ -109,7 +109,9 @@ const Settings = {
       else if (b.dataset.padnext) Pad.calNext(false);
       else if (b.dataset.padskip) Pad.calNext(true);
       else if (b.dataset.padcancel) Pad.calCancel();
-      else if (b.dataset.padreset) { Pad.resetCfg(); this.render(); }
+      else if (b.dataset.padreset) { Pad.resetCfg(); Pad.ffbApply(true); this.render(); }
+      else if (b.dataset.padffb) Pad.ffbConnect();
+      else if (b.dataset.padffboff) Pad.ffbClose(true);
       else if (b.dataset.sact === 'close') this.close();
       else if (b.dataset.sact === 'reset') { this.s = JSON.parse(JSON.stringify(SETTINGS_DEF)); this.save(); this.apply(); this.render(); }
     });
