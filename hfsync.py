@@ -153,6 +153,9 @@ def push(reason='změna'):
             print('[záloha] nahrání selhalo:', _st['pushErr'], flush=True)
 
 
+flush_hook = None   # server nastaví: zapsat odložené změny před vypnutím
+
+
 def touch():
     """Data se změnila → nahrát za pár sekund (víc změn najednou = jedno nahrání)."""
     _wake.set()
@@ -172,6 +175,8 @@ def start():
     threading.Thread(target=loop, daemon=True).start()
 
     def on_term(signum, frame):
+        if flush_hook:
+            flush_hook()      # odložené zápisy serveru nejdřív na disk
         push('vypínání')
         sys.exit(0)
     try:

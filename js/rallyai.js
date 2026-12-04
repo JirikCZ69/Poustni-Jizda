@@ -53,7 +53,7 @@ Object.assign(Rally, {
     return { root, wheels, paintMat: pm };
   },
   aiClear() {
-    if (this.ais && this.cur) for (const a of this.ais) { this.cur.sc.remove(a.vis.root); a.vis.paintMat.dispose(); }
+    if (this.ais && this.cur) for (const a of this.ais) { this.cur.sc.remove(a.vis.root); a.vis.paintMat.dispose(); U.dispose(a.vis.root); }
     this.ais = null;
   },
   // místo na startovním roštu (s = vzdálenost na trati, lat = do strany, + vpravo)

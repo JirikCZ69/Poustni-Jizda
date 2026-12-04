@@ -477,7 +477,7 @@ const Rally = {
     parts.tablet = g;
     return g;
   },
-  disposeTeam(t) { if (t.parts) this.cur.sc.remove(t.parts.root); for (const l of t.loose || []) this.cur.sc.remove(l.obj); },
+  disposeTeam(t) { if (t.parts) { this.cur.sc.remove(t.parts.root); U.dispose(t.parts.root); for (const m of t.parts.mirrors || []) m.rt.dispose(); } for (const l of t.loose || []) { this.cur.sc.remove(l.obj); U.dispose(l.obj); } },
   setCam(m) {
     this.camMode = m;
     const cam = this.cur.cam, t = this.my;

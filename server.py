@@ -58,6 +58,7 @@ def piper_paths():
 NAME_RE = re.compile(r'^[\w ._-]{2,16}$', re.UNICODE)
 RID_RE = re.compile(r'^[a-z0-9]{4,16}$')
 ITER = 120_000
+DUMMY_SALT = secrets.token_hex(16)
 lock = threading.Lock()
 
 
@@ -200,6 +201,7 @@ LIM_MP = Limiter(1 / 15, 4)           # výsledky multiplayeru na účet
 LIM_SCORE = Limiter(1 / 5, 6)         # rekordy módů (drag, drift, letecké závody) na účet
 # rekordy módů: (nejmenší, největší hodnota, větší = lepší)
 SCORE_MODES = {'drag': (2.0, 60.0, False), 'drift': (1.0, 5e6, True), 'derby': (1.0, 1e6, True), 'air': (20.0, 7200.0, False)}
+_lb_cache = {'t': 0, 'v': None}
 run_seen = {}                         # (účet, id jízdy) -> čas prvního hlášení – kontrola nereálné vzdálenosti
 
 
@@ -221,6 +223,39 @@ def save(db):
 
 
 DB = load()
+TOK = {}                              # hash tokenu → klíč účtu (rychlé ověření bez procházení všech účtů)
+_save_t = [None]                      # odložený zápis DB (časté hlášky jako vzdálenost nebo rekordy)
+
+
+def tok_rebuild():
+    """Index tokenů; staré tokeny v čisté podobě se při tom rovnou převedou na hash."""
+    TOK.clear()
+    changed = False
+    for k, u in DB['users'].items():
+        ts = []
+        for t in u.get('tokens', []):
+            if not t.startswith('h:'):
+                t = tok_hash(t)
+                changed = True
+            ts.append(t)
+            TOK[t] = k
+        if changed:
+            u['tokens'] = ts
+    return changed
+
+
+def save_soon():
+    """Zápis do 5 s – kvůli hláškám každých pár sekund se celá databáze nepřepisuje pořád dokola."""
+    if _save_t[0] is not None:
+        return
+
+    def run():
+        with lock:
+            _save_t[0] = None
+            save(DB)
+    _save_t[0] = threading.Timer(5.0, run)
+    _save_t[0].daemon = True
+    _save_t[0].start()
 
 
 def merge_backup(tmp):
@@ -234,6 +269,7 @@ def merge_backup(tmp):
         for k, u in (old.get('users') or {}).items():
             if k not in DB['users']:
                 DB['users'][k] = u
+        tok_rebuild()
         save(DB)
     sd = os.path.join(tmp, 'saves')
     if os.path.isdir(sd):
@@ -271,22 +307,37 @@ def by_token(tok):
     if not isinstance(tok, str) or not re.match(r'^[0-9a-f]{48}$', tok):
         return None
     th = tok_hash(tok)
-    for u in DB['users'].values():
-        for t in u.get('tokens', []):
-            # tokeny se ukládají jen jako hash; staré (z dřívějška) v čisté podobě se při použití převedou
-            if hmac.compare_digest(th, t):
-                return u
-            if not t.startswith('h:') and hmac.compare_digest(tok, t):
-                u['tokens'] = [th if x == t else x for x in u['tokens']]
-                save(DB)
-                return u
+    k = TOK.get(th)
+    u = DB['users'].get(k) if k else None
+    if u and th in u.get('tokens', []):
+        return u
     return None
 
 
 def new_token(u):
     tok = secrets.token_hex(24)
-    u['tokens'] = (u.get('tokens', []) + [tok_hash(tok)])[-8:]   # max 8 přihlášených zařízení
+    old = u.get('tokens', [])
+    u['tokens'] = (old + [tok_hash(tok)])[-8:]   # max 8 přihlášených zařízení
+    for t in old:
+        if t not in u['tokens']:
+            TOK.pop(t, None)
+    TOK[tok_hash(tok)] = u['name'].lower()
     return tok
+
+
+if tok_rebuild():
+    save(DB)
+
+
+def flush_db():
+    with lock:
+        if _save_t[0] is not None:
+            _save_t[0].cancel()
+            _save_t[0] = None
+            save(DB)
+
+
+hfsync.flush_hook = flush_db
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -370,7 +421,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(429, {'error': 'Moc požadavků, zpomal'})
             with lock:
                 n = len(DB['users'])
-            return self.reply(200, {'users': n, 'backup': hfsync.status()})
+            st = dict(hfsync.status())
+            for k in ('restoreErr', 'pushErr'):   # ven jen typ chyby, ne celý text
+                if st.get(k):
+                    st[k] = str(st[k]).split(':', 1)[0][:40]
+            return self.reply(200, {'users': n, 'backup': st})
         if p == '/api/ice':
             if not LIM_ICE.allow(self.ip()):
                 return self.reply(429, {'error': 'Moc požadavků, zpomal'})
@@ -402,6 +457,10 @@ class Handler(BaseHTTPRequestHandler):
         return self.reply(200, {'ok': True, 'turn': turn_allowed()})
 
     def leaderboard(self):
+        now = time.time()
+        c = _lb_cache
+        if c['v'] is not None and now - c['t'] < 10:     # žebříček se počítá nejvýš jednou za 10 s
+            return self.reply(200, c['v'])
         with lock:
             us = [public(u) for u in DB['users'].values()]
             rally = {}
@@ -423,7 +482,8 @@ class Handler(BaseHTTPRequestHandler):
             hi = SCORE_MODES[mode][2]
             for key in keys:
                 keys[key] = sorted(keys[key], key=lambda r: -r['v'] if hi else r['v'])[:30]
-        self.reply(200, {'dist': dist, 'wins': wins, 'rally': rally, 'sc': sc, 'players': len(us)})
+        c['t'], c['v'] = now, {'dist': dist, 'wins': wins, 'rally': rally, 'sc': sc, 'players': len(us)}
+        self.reply(200, c['v'])
 
     def do_POST(self):
         ip = self.ip()
@@ -441,13 +501,13 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
         except (ValueError, OSError):
             return self.reply(400, {'error': 'Špatný požadavek'})
+        if p == '/api/register':     # hashování hesla trvá – mimo hlavní zámek, ať nebrzdí ostatní hráče
+            return self.register(d, ip)
+        if p == '/api/login':
+            return self.login(d, ip)
         with lock:
             if p == '/api/turnuse':  # kolik dat šlo přes TURN (hlídání bezplatného limitu)
                 return self.turnuse(d, ip)
-            if p == '/api/register':
-                return self.register(d, ip)
-            if p == '/api/login':
-                return self.login(d, ip)
             u = by_token(d.get('token'))
             if not u:
                 return self.reply(401, {'error': 'Nejsi přihlášený – přihlas se znovu'})
@@ -479,6 +539,7 @@ class Handler(BaseHTTPRequestHandler):
                 tok = d.get('token')
                 th = tok_hash(tok)
                 u['tokens'] = [t for t in u.get('tokens', []) if t != th and t != tok]
+                TOK.pop(th, None)
                 save(DB)
                 return self.reply(200, {'ok': True})
             if p == '/api/rename':   # změna jména účtu (jednou za týden); rekordy, postup i přihlášení zůstávají
@@ -491,7 +552,7 @@ class Handler(BaseHTTPRequestHandler):
                 u['mpGames'] = u.get('mpGames', 0) + 1
                 if d.get('win') is True:
                     u['mpWins'] = u.get('mpWins', 0) + 1
-                save(DB)
+                save_soon()
                 return self.reply(200, public(u))
             if p == '/api/score':    # rekord módu (drag čas, drift body, letecký čas) – ukládá se nejlepší na trať
                 mode = str(d.get('mode', ''))
@@ -515,7 +576,7 @@ class Handler(BaseHTTPRequestHandler):
                 rec = old is None or (v > old['v'] if higher else v < old['v'])
                 if rec:
                     ms[key] = {'v': round(v, 3), 'x': x}
-                    save(DB)
+                    save_soon()
                 return self.reply(200, {'record': rec, **public(u)})
             if p == '/api/rally':    # čas rally etapy (ukládá se nejlepší na etapu)
                 sid = str(d.get('stage', ''))[:24]
@@ -533,7 +594,7 @@ class Handler(BaseHTTPRequestHandler):
                 rec = old is None or t < old['t']
                 if rec:
                     rl[sid] = {'t': round(t, 3), 'crew': crew}
-                    save(DB)
+                    save_soon()
                 return self.reply(200, {'record': rec, **public(u)})
         return self.reply(404, {'error': 'Neznámá akce'})
 
@@ -569,7 +630,7 @@ class Handler(BaseHTTPRequestHandler):
         if rec:
             u['bestKm'] = km
         if rec or changed:
-            save(DB)
+            save_soon()
         return self.reply(200, {'record': rec, **public(u)})
 
     # hlášení spolujezdce česky: Piper (offline) nebo jednou z Google překladače, pak z cache
@@ -663,6 +724,8 @@ class Handler(BaseHTTPRequestHandler):
         if key != old:
             del DB['users'][old]
             DB['users'][key] = u
+            for t in u.get('tokens', []):
+                TOK[t] = key
             try:
                 if os.path.exists(old_save):
                     os.replace(old_save, save_path(u))
@@ -678,18 +741,24 @@ class Handler(BaseHTTPRequestHandler):
         if len(pw) < 6 or len(pw) > 64:
             return self.reply(400, {'error': 'Heslo musí mít 6–64 znaků'})
         key = name.lower()
-        if key in DB['users']:
-            return self.reply(409, {'error': 'Tohle jméno už někdo má'})
-        if len(DB['users']) >= MAX_USERS:
-            return self.reply(503, {'error': 'Registrace jsou teď plné'})
-        if not LIM_REG.allow(ip):
-            return self.reply(429, {'error': 'Moc registrací – zkus to později'})
+        with lock:
+            if key in DB['users']:
+                return self.reply(409, {'error': 'Tohle jméno už někdo má'})
+            if len(DB['users']) >= MAX_USERS:
+                return self.reply(503, {'error': 'Registrace jsou teď plné'})
+            if not LIM_REG.allow(ip):
+                return self.reply(429, {'error': 'Moc registrací – zkus to později'})
         salt = secrets.token_hex(16)
-        u = {'name': name, 'salt': salt, 'hash': hash_pw(pw, salt), 'created': int(time.time()), 'bestKm': 0, 'mpWins': 0, 'mpGames': 0, 'runs': 0}
-        tok = new_token(u)
-        DB['users'][key] = u
-        save(DB)
-        self.reply(200, {'token': tok, **public(u)})
+        h = hash_pw(pw, salt)
+        with lock:
+            if key in DB['users']:   # mezitím ho někdo zabral
+                return self.reply(409, {'error': 'Tohle jméno už někdo má'})
+            u = {'name': name, 'salt': salt, 'hash': h, 'created': int(time.time()), 'bestKm': 0, 'mpWins': 0, 'mpGames': 0, 'runs': 0}
+            DB['users'][key] = u
+            tok = new_token(u)
+            save(DB)
+            out = {'token': tok, **public(u)}
+        self.reply(200, out)
 
     def login(self, d, ip):
         name, pw = str(d.get('name', '')).strip()[:32], str(d.get('pass', ''))[:128]
@@ -697,14 +766,21 @@ class Handler(BaseHTTPRequestHandler):
         # jen zkontrolovat, jestli jsou ještě pokusy (bez odečtu); odečítá se až při chybě
         if not LIM_LOGIN_IP.check(ip) or not LIM_LOGIN_NAME.check(key):
             return self.reply(429, {'error': 'Moc pokusů – zkus to za minutu'})
-        u = DB['users'].get(key)
-        if not u or not hmac.compare_digest(hash_pw(pw, u['salt']), u['hash']):
+        with lock:
+            u = DB['users'].get(key)
+            salt, want = (u['salt'], u['hash']) if u else (DUMMY_SALT, '')
+        ok = hmac.compare_digest(hash_pw(pw, salt), want) and u is not None   # i neexistující účet stojí stejně času
+        if not ok:
             LIM_LOGIN_IP.allow(ip)
             LIM_LOGIN_NAME.allow(key)
             return self.reply(401, {'error': 'Špatné jméno nebo heslo'})
-        tok = new_token(u)
-        save(DB)
-        self.reply(200, {'token': tok, **public(u)})
+        with lock:
+            if DB['users'].get(key) is not u:
+                return self.reply(401, {'error': 'Špatné jméno nebo heslo'})
+            tok = new_token(u)
+            save(DB)
+            out = {'token': tok, **public(u)}
+        self.reply(200, out)
 
 
 class Server(ThreadingHTTPServer):
@@ -741,6 +817,12 @@ if __name__ == '__main__':
     port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get('PORT') or 8765)   # hosting (Railway…) dává port v PORT
     srv = Server(('0.0.0.0', port), Handler)
     hfsync.start()
+    if not hfsync.enabled():     # bez zálohy aspoň dopsat odložené změny při vypnutí
+        import signal
+        try:
+            signal.signal(signal.SIGTERM, lambda *_: (flush_db(), sys.exit(0)))
+        except (ValueError, OSError):
+            pass
     exe, model = piper_paths()
     if exe:   # model hlasu načíst hned při startu (na slabém hostingu to trvá desítky sekund)
         threading.Thread(target=lambda: ttspiper.synth(exe, model, 'Start', os.path.join(DATA_DIR, 'warm.wav'), timeout=120), daemon=True).start()
@@ -749,3 +831,4 @@ if __name__ == '__main__':
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    flush_db()

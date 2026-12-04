@@ -448,7 +448,7 @@ const Drift = {
     for (const id of ['driftMenu', 'menu', 'race', 'lobby', 'driftPause']) $(id).style.display = 'none';
     $('driftHud').style.display = 'block';
     if (Confetti) Confetti.stop();
-    if (this.cur && this.racers) for (const r of this.racers) { this.cur.sc.remove(r.parts.root); if (r.tag) this.cur.sc.remove(r.tag); }
+    if (this.cur && this.racers) for (const r of this.racers) { this.cur.sc.remove(r.parts.root); U.dispose(r.parts.root); if (r.tag) { this.cur.sc.remove(r.tag); U.dispose(r.tag); } }
     const S = this.cur = this.scene(mi), tr = S.tr;
     for (const p of S.smoke) { p.life = 0; p.s.visible = false; }
     S.skid.pos.fill(0); S.skid.n = 0; S.skid.mesh.geometry.attributes.position.needsUpdate = true;
@@ -1058,7 +1058,7 @@ const Drift = {
       r.net = d;
     } else if (d.t === 'fcar' && d.look) {
       const lk = { body: d.look.body, skin: d.look.skin, paint: +d.look.paint || 0x888888, cosm: d.look.cosm || {}, ex: {}, smoke: U.clamp(d.look.smoke | 0, 0, DRIFT_SMOKE.length - 1) };
-      this.cur.sc.remove(r.parts.root); r.look = lk; r.parts = Rally.makeCar(lk); this.cur.sc.add(r.parts.root);
+      this.cur.sc.remove(r.parts.root); U.dispose(r.parts.root); r.look = lk; r.parts = Rally.makeCar(lk); this.cur.sc.add(r.parts.root);
       r.parts.spot.intensity = this.cur.night ? 2.4 : 0; r.parts.headMat.emissive.setHex(this.cur.night ? 0xfff2c0 : 0);
     } else if (d.t === 'ffin') { r.fin = d.tot | 0; r.done = true; }
   },

@@ -1,5 +1,16 @@
 // util.js – matematika, šum, náhoda, slučování geometrie, kolize
-const U = {};
+const U = {
+  // uvolní z grafické karty geometrie a textury z plátna (cedulky, čísla) objektu – volat, když objekt definitivně mizí ze scény
+  // (sdílené věci se při dalším použití samy znovu nahrají, takže je to bezpečné i pro ně)
+  dispose(root, all) {   // all = i obrázkové textury (celá scéna tratě)
+    if (!root || !root.traverse) return;
+    root.traverse(o => {
+      if (o.geometry && !(o.geometry.userData && o.geometry.userData.shared)) o.geometry.dispose();
+      const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const m of ms) { const t = m.map; if (t && (all || (t.image && t.image.nodeName === 'CANVAS')) && !(t.userData && t.userData.shared)) t.dispose(); }
+      if (all && o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; }
+    });
+  },};
 U.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 U.lerp = (a, b, t) => a + (b - a) * t;
 U.smooth = (e0, e1, x) => { const t = U.clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };

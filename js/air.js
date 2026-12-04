@@ -520,7 +520,7 @@ const Air = {
 
   // ---------------------------------------------------------------- závodníci
   clearRacers() {
-    for (const r of this.racers || []) { if (r.model) this.scene.remove(r.model.root); if (r.smoke) r.smoke.dispose(); if (r.tag) this.scene.remove(r.tag); }
+    for (const r of this.racers || []) { if (r.model) { this.scene.remove(r.model.root); U.dispose(r.model.root); } if (r.smoke) r.smoke.dispose(); if (r.tag) { this.scene.remove(r.tag); U.dispose(r.tag); } }
     this.racers = [];
   },
   makeRacer(o) {
@@ -741,7 +741,7 @@ const Air = {
     const r = this.racers.find(q => q.kind === 'net' && q.slot === d.from); if (!r) return;
     if (d.t === 'aplane') {
       const pl = PLANES[d.pl] ? d.pl : 'cmelak', pt = AIR_PAINTS[U.clamp(d.pt | 0, 0, AIR_PAINTS.length - 1)];
-      this.scene.remove(r.model.root);
+      this.scene.remove(r.model.root); U.dispose(r.model.root);
       r.plane = pl; r.P = PLANES[pl]; r.model = PlaneModel.build(pl, pt === null ? null : pt); this.scene.add(r.model.root); r.model.root.visible = !!r.got;
     } else if (d.t === 'as') {
       if (!r.sm) r.sm = new U.NetSmooth(['x', 'y', 'z', 'yw', 'pt', 'rl'], ['yw', 'pt', 'rl']);

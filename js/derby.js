@@ -577,7 +577,7 @@ const Derby = {
     if (!$('xTools')) { const f = document.createElement('div'); f.id = 'xTools'; hud.appendChild(f); }
     $('xFeed').innerHTML = '';
     if (Confetti) Confetti.stop();
-    if (this.cur) { for (const r of this.racers) { this.cur.sc.remove(r.parts.root); if (r.tag) this.cur.sc.remove(r.tag); } for (const o of this.loose || []) this.cur.sc.remove(o.obj); }
+    if (this.cur) { for (const r of this.racers) { this.cur.sc.remove(r.parts.root); U.dispose(r.parts.root); if (r.tag) { this.cur.sc.remove(r.tag); U.dispose(r.tag); } } for (const o of this.loose || []) { this.cur.sc.remove(o.obj); U.dispose(o.obj); } }
     const S = this.cur = this.scene(ai), tr = S.tr;
     for (const p of S.fx) { p.life = 0; p.s.visible = false; }
     this.loose = [];
@@ -1317,7 +1317,7 @@ const Derby = {
     else if (d.t === 'xcar' && d.look) {
       const eq = {}; for (const c of DERBY_CATS) eq[c.id] = U.clamp((d.look.eq || {})[c.id] | 0, 0, c.items.length - 1);
       const lk = { body: d.look.body, skin: d.look.skin, paint: +d.look.paint || 0x888888, cosm: {}, ex: {}, num: U.clamp(d.look.num | 0, 1, 99), eq, deco: (Array.isArray(d.look.deco) ? d.look.deco : []).filter(x => DERBY_DECO.some(q => q.id === x)).slice(0, 12) };
-      this.cur.sc.remove(r.parts.root); r.look = lk; r.arm = this.armor(eq); r.mass = this.stats(eq).mass; r.hp = r.max = r.arm.hp;
+      this.cur.sc.remove(r.parts.root); U.dispose(r.parts.root); r.look = lk; r.arm = this.armor(eq); r.mass = this.stats(eq).mass; r.hp = r.max = r.arm.hp;
       r.parts = this.makeCar(lk); this.cur.sc.add(r.parts.root);
       r.parts.spot.intensity = this.cur.night ? 2.4 : 0; r.parts.headMat.emissive.setHex(this.cur.night ? 0xfff2c0 : 0);
     }

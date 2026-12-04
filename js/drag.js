@@ -345,7 +345,7 @@ const Drag = {
     this.addMods(p, vis || {});
     return p;
   },
-  dispose(p) { for (const m of p.mirrors || []) m.rt.dispose(); },
+  dispose(p) { for (const m of p.mirrors || []) m.rt.dispose(); U.dispose(p.root); },
   // vizuální úpravy: proudový motor, raketa, slicky, wheelie bar, padák, kompresory, plameny
   addMods(p, v) {
     const g = new THREE.Group(); p.root.add(g); p.mods = g;
@@ -589,7 +589,7 @@ const Drag = {
   },
   setupRace(lanes, opt) {
     this.active = true; this.mode = 'race'; this.opt = opt;
-    if (this.lanes) for (const L of this.lanes) if (L.parts) this.dispose(L.parts);
+    if (this.lanes) for (const L of this.lanes) if (L.parts) { if (L.parts.root.parent) L.parts.root.parent.remove(L.parts.root); this.dispose(L.parts); }
     this.estLr = null; this._tl = -1; this._shown = false; this._cp = null; this._hudT = 0;
     $('garage').style.display = 'none'; $('race').style.display = 'none'; $('dragHud').style.display = 'block'; $('rivals').style.display = 'none';
     if (Confetti) Confetti.stop();
@@ -614,6 +614,7 @@ const Drag = {
     $('dragLanes').innerHTML = lanes.map((L, i) => `<div class="dl"><span style="color:${L.col}">${L.kind === 'me' ? '▶ ' : ''}${String(L.nick).replace(/[<>&]/g, '')}</span><div class="dlb"><i id="dlb${i}" style="background:${L.col}"></i></div></div>`).join('');
   },
   buildTrack(n) {
+    if (this.tScene) U.dispose(this.tScene, true);   // stará dráha z minulého závodu
     const sc = this.tScene = new THREE.Scene();
     sc.background = new THREE.Color(0xf0d6a2); sc.fog = new THREE.Fog(0xf0d6a2, 260, 1500);
     sc.add(new THREE.HemisphereLight(0xfff4e0, 0x8a6a4a, 0.65));
