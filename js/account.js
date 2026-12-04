@@ -9,7 +9,9 @@ const Account = {
     addEventListener('pagehide', () => this.flushSave());
     addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.flushSave(); });
     const s = U.store.get('pj_acct', null);
-    if (s && s.token) { this.token = s.token; this.name = s.name; this.api('/api/me', {}).then(u => { this.me = u; this.renderBar(); this.pullSave(false); }).catch(e => { if (e.status === 401) this.clear(); }); }
+    if (s && s.token) { this.token = s.token; this.name = s.name; this.api('/api/me', {}).then(u => { this.adopt(u); this.pullSave(false); }).catch(e => { if (e.status === 401) this.clear(); }); }
+    // vrátíš se do okna (třeba po přejmenování na jiném zařízení) → načíst aktuální jméno
+    addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && this.token) this.refreshMe(); });
     this.renderBar();
     $('acctBox').addEventListener('click', (e) => this.click(e));
     $('acctBox').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if ($('acNew')) this.rename(); else this.submit('login'); } e.stopPropagation(); });
@@ -82,6 +84,23 @@ const Account = {
       if (!mine) localStorage.setItem('pj_sync', JSON.stringify({ user: me, t: Date.now() }));
       this.pushSave();
     }
+  },
+  // údaje účtu ze serveru – jméno se mohlo změnit na jiném zařízení, tak ho převzít (i do uloženého přihlášení a značky synchronizace)
+  adopt(u) {
+    if (!u) return;
+    this.me = u;
+    if (u.name && u.name !== this.name) {
+      const old = this.name; this.name = u.name;
+      U.store.set('pj_acct', { token: this.token, name: u.name });
+      const si = this.syncInfo(); if (si && old && si.user === old.toLowerCase()) localStorage.setItem('pj_sync', JSON.stringify({ user: u.name.toLowerCase(), t: si.t }));
+      if (typeof OdyHub !== 'undefined' && OdyHub.active) OdyHub.render();
+    }
+    this.renderBar();
+  },
+  async refreshMe() {
+    if (this._meT && Date.now() - this._meT < 30000) return;
+    this._meT = Date.now();
+    try { this.adopt(await this.api('/api/me', {})); } catch (e) { if (e.status === 401) this.clear(); }
   },
   clear() { this.token = null; this.name = null; this.me = null; U.store.set('pj_acct', null); this.renderBar(); },
   set(d) { this.token = d.token; this.name = d.name; this.me = d; U.store.set('pj_acct', { token: d.token, name: d.name }); this.renderBar(); sessionStorage.removeItem('pj_synced'); this.pullSave(true); },
