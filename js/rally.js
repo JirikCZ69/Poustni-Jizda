@@ -386,8 +386,8 @@ const Rally = {
     this.setup({ idx, net: true, ffa, teams, myTeam: mt.id, role: mt.driver === Net.slot ? 'driver' : 'codriver' });
     if (this.role === 'driver') Net.send({ t: 'rcar', team: mt.id, look: mt.look });
     this.readySet.add(Net.slot); Net.send({ t: 'rready', team: mt.id });
-    for (const d of this.pending || []) this.onNet(d);
-    this.pending = [];
+    const pend = (this.pending || []).filter(d => Net.fresh(d)); this.pending = [];
+    for (const d of pend) this.onNet(d);
   },
   stageScene(idx) {
     if (this.stages[idx]) return this.stages[idx];

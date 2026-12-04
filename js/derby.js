@@ -411,7 +411,7 @@ const Derby = {
     let R = `<div class="dmTabs xRt">${[['free', Ic('flag') + ' Zápas'], ['cup', Ic('trophy') + ' Šampionát'], ['ch', Ic('star') + ' Výzvy' + (rdy ? ` <b class="dmNew">${rdy}</b>` : '')]].map(([id, n]) => `<button class="gTab${rt2 === id ? ' on' : ''}" data-xg="rtab:${id}">${n}</button>`).join('')}</div>`;
     if (rt2 === 'free') {
       R += '<h3>Aréna</h3><div class="dmMaps">' + DERBY_ARENAS.map((m, i) => `<button class="dmMap${sv.arena === i ? ' on' : ''}" data-xg="arena:${i}"><canvas width="96" height="72" data-xm="${i}"></canvas><div><b>${m.name}</b>${m.night ? ' ' + Ic('moon') : ''}<span>${m.desc}</span><i>rekord: ${sv.best[m.id] ? this.fmtN(sv.best[m.id]) + ' b' : '—'}</i></div></button>`).join('') + '</div>';
-      R += '<h3>Soupeři (sólo)</h3><div class="amRow">' + [3, 5, 7].map(n => `<button class="amOpt${sv.bots === n ? ' on' : ''}" data-xg="bots:${n}">${n} aut</button>`).join('') + '</div>';
+      R += '<h3>Boti v aréně</h3><div class="amRow">' + [3, 5, 7].map(n => `<button class="amOpt${sv.bots === n ? ' on' : ''}" data-xg="bots:${n}">${n} aut</button>`).join('') + '</div>';
       R += `<div class="amHint">Soupeři mají díly podle tvého levelu. Výher: <b>${sv.wins}</b> · vyřazených soupeřů: <b>${sv.kills}</b> · zápasů: <b>${sv.games}</b></div>`;
     } else if (rt2 === 'cup') {
       const C = sv.cup;
@@ -458,7 +458,7 @@ const Derby = {
     } else if (a === 'eq') { sv.eq[this.tab] = +v; Sfx.install(); this.refreshCar(); }
     else if (a === 'paint') { sv.paint = +v; Sfx.spray(); this.refreshCar(); }
     else if (a === 'num') { sv.num = (sv.num + +v + 98) % 99 + 1; this.refreshCar(); }
-    else if (a === 'arena') sv.arena = +v;
+    else if (a === 'arena') { sv.arena = +v; Net.syncMode('derby', 'derby:' + sv.arena + ':' + sv.bots); }
     else if (a === 'rtab') sv.rtab = v;
     else if (a === 'dbuy') { const o = DERBY_DECO.find(q => q.id === v); if (!o || sv.deco.includes(v) || sv.money < o.price || sv.lvl < o.lvl || o.cup) return; sv.money -= o.price; sv.deco.push(v); sv.decoOn.push(v); Sfx.coin(); Sfx.install(); this.refreshCar(); }
     else if (a === 'deco') { const i = sv.decoOn.indexOf(v); if (i >= 0) sv.decoOn.splice(i, 1); else if (sv.deco.includes(v)) sv.decoOn.push(v); Sfx.install(); this.refreshCar(); }
@@ -466,9 +466,9 @@ const Derby = {
     else if (a === 'cupgo') { if (!sv.cup) return; this.store(); return this.start('cup', DERBY_CUPS[sv.cup.i].arenas[sv.cup.rd]); }
     else if (a === 'cupquit') { if (!confirm('Opravdu vzdát šampionát? Body propadnou.')) return; sv.cup = null; }
     else if (a === 'claim') { const ch = DERBY_CHALL.find(q => q.id === v), q = ch && this.chState(ch); if (!q || !q.ready) return; sv.money += ch.r[q.t]; sv.ch[v] = q.t + 1; Sfx.coin(); }
-    else if (a === 'bots') sv.bots = +v;
+    else if (a === 'bots') { sv.bots = +v; Net.syncMode('derby', 'derby:' + sv.arena + ':' + sv.bots); }
     else if (a === 'go') { this.store(); return this.start('solo', sv.arena); }
-    else if (a === 'mp') { this.store(); const md = 'derby:' + sv.arena; if (Net.isHost || !Net.connected()) Net.mode = md; Game.openLobby(); if (Net.isHost) Net.setMode(md); return; }
+    else if (a === 'mp') { this.store(); const md = 'derby:' + sv.arena + ':' + sv.bots; if (Net.isHost || !Net.connected()) Net.mode = md; Game.openLobby(); if (Net.isHost) Net.setMode(md); return; }
     else if (a === 'back') { this.store(); return this.toMenu(); }
     this.store(); this.renderGarage();
   },
@@ -584,7 +584,7 @@ const Derby = {
     const cup = kind === 'cup' && this.sv.cup ? DERBY_CUPS[this.sv.cup.i] : null; this.cupDef = cup;
     const rng = U.rng((cup ? this.sv.cup.seed : seed || Math.floor(Math.random() * 1e6)) + 17);
     const humans = netSlots ? netSlots.slice().sort((a, b) => a - b) : [Net.slot || 0], mySlot = this.net ? Net.slot : humans[0];
-    const nBots = this.net ? Math.max(0, 6 - humans.length) : cup ? cup.bots : U.clamp(this.sv.bots || 5, 1, 7);
+    const nBots = this.net ? U.clamp(this.netBots === undefined ? 5 : this.netBots, 0, Math.max(0, 8 - humans.length)) : cup ? cup.bots : U.clamp(this.sv.bots || 5, 1, 7);
     const tier = this.net ? 0.45 : cup ? cup.tier : U.clamp((this.sv.lvl - 1) / 16, 0, 1) * 0.8 + 0.05;
     // kolik botů smí jet po tobě naráz a jak tvrdě ti ubližují (sólo) – začátečník nemá být sestřelen v první minutě
     this.dmgMe = this.net ? 1 : cup ? cup.dm : U.clamp(0.8 + (this.sv.lvl - 1) * 0.025, 0.8, 1.05);
@@ -609,7 +609,7 @@ const Derby = {
       return r;
     });
     this.me = this.racers.find(r => r.mine); this.view = this.me;
-    this.clock = -3.5; this.started = false; this.over = false; this.overT = 0; this.shown = false; this.lastCount = 99;
+    this.clock = -3.5; this.started = false; this.over = false; this.endWait = undefined; this.overT = 0; this.shown = false; this.lastCount = 99;
     this.pairT = {}; this.msgT = 0; this.sendT = 0; this.botT = 0; this.endSent = false;
     $('dhPop').innerHTML = '';
     this.goAt = null; this.readySet = new Set(); this.readyDL = performance.now() / 1000 + 15; this._waitMsg = false;
@@ -629,13 +629,14 @@ const Derby = {
     if (Game.playing) { location.reload(); return; }
     if (Drag.active) Drag.exit(); if (Rally.active) Rally.exit(); if (Air.active) Air.exit(); if (Drift.active) Drift.exit();
     this.load(); this.net = true;
-    const ai = U.clamp(+(String(mode).split(':')[1]) || 0, 0, DERBY_ARENAS.length - 1);
+    const mp = String(mode).split(':'), ai = U.clamp(+mp[1] || 0, 0, DERBY_ARENAS.length - 1);
+    this.netBots = mp[2] !== undefined && mp[2] !== '' ? U.clamp(+mp[2] | 0, 0, 7) : 5;
     $('menu').style.display = 'none'; $('lobby').style.display = 'none';
     this.start('net', ai, slots, seed);
     Net.send({ t: 'xcar', look: this.me.look });
     this.readySet.add(Net.slot); Net.send({ t: 'xready' });
-    for (const d of this.pending || []) this.onNet(d);
-    this.pending = [];
+    const pend = (this.pending || []).filter(d => Net.fresh(d)); this.pending = [];
+    for (const d of pend) this.onNet(d);
   },
   setCam(m) {
     this.camMode = m; const cam = this.cur.cam, p = this.view.parts;

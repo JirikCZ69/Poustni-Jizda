@@ -584,8 +584,8 @@ const Drag = {
     this.setupRace(lanes, { net: true, sb: this.sb });
     Net.send({ t: 'dcar', vis: mine.vis, paint: mine.paint, cosm: mine.cosm, lay: mine.stats.lay, cyl: mine.stats.cyl });
     // zprávy, které dorazily dřív než dráha
-    for (const d of this.pending || []) this.onNet(d);
-    this.pending = [];
+    const pend = (this.pending || []).filter(d => Net.fresh(d)); this.pending = [];
+    for (const d of pend) this.onNet(d);
   },
   setupRace(lanes, opt) {
     this.active = true; this.mode = 'race'; this.opt = opt;

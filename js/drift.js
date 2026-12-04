@@ -334,7 +334,7 @@ const Drift = {
     else if (a === 'look') { const slot = COSM[v].slot; sv.cosm[slot] = sv.cosm[slot] === v ? null : v; Sfx.install(); this.refreshCar(); }
     else if (a === 'sbuy') { const S = DRIFT_SMOKE[+v]; if (sv.money < S[2]) return; sv.money -= S[2]; sv.smokeOwn.push(+v); sv.smoke = +v; Sfx.coin(); }
     else if (a === 'smoke') sv.smoke = +v;
-    else if (a === 'map') sv.map = +v;
+    else if (a === 'map') { sv.map = +v; Net.syncMode('drift', 'drift:' + sv.map); }
     else if (a === 'assist') sv.assist = +v;
     else if (a === 'go') { this.store(); return this.start(v, sv.map); }
     else if (a === 'mp') { this.store(); const md = 'drift:' + sv.map; if (Net.isHost || !Net.connected()) Net.mode = md; Game.openLobby(); if (Net.isHost) Net.setMode(md); return; }
@@ -496,8 +496,8 @@ const Drift = {
     this.start('net', mi, slots);
     Net.send({ t: 'fcar', look: this.me.look });
     this.readySet.add(Net.slot); Net.send({ t: 'fready' });
-    for (const d of this.pending || []) this.onNet(d);
-    this.pending = [];
+    const pend = (this.pending || []).filter(d => Net.fresh(d)); this.pending = [];
+    for (const d of pend) this.onNet(d);
   },
   setCam(m) {
     this.camMode = m; const cam = this.cur.cam, p = this.me.parts;

@@ -441,7 +441,7 @@ const Air = {
       this.store();
     } else if (a === 'plane') { sv.plane = v; this.store(); this.demo(); }
     else if (a === 'paint') { sv.paint = +v; this.store(); this.demo(); }
-    else if (a === 'track') { sv.track = +v; this.store(); this.demo(); }
+    else if (a === 'track') { sv.track = +v; this.store(); this.demo(); Net.syncMode('air', 'air:' + sv.track); }
     else if (a === 'assist') { sv.assist = +v; this.store(); }
     else if (a === 'go') return this.start(v);
     else if (a === 'mp') { const md = 'air:' + sv.track; if (Net.isHost || !Net.connected()) Net.mode = md; Game.openLobby(); if (Net.isHost) Net.setMode(md); return; }
@@ -733,8 +733,8 @@ const Air = {
     this.ensureScene(ti); this.ti = ti;
     this.start('net', slots);
     Net.send({ t: 'aplane', pl: this.sv.plane, pt: this.sv.paint });
-    for (const d of this.pending || []) this.onNet(d);
-    this.pending = [];
+    const pend = (this.pending || []).filter(d => Net.fresh(d)); this.pending = [];
+    for (const d of pend) this.onNet(d);
   },
   onNet(d) {
     if (!this.active || this.mode !== 'fly' || !this.net) { (this.pending = this.pending || []).push(d); return; }

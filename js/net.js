@@ -258,9 +258,14 @@ const Net = {
   send(o) {
     if (o.ts === undefined) o.ts = Math.round(performance.now()) / 1000;   // čas odesílatele → přesná rychlost u příjemce
     o.from = this.slot;
+    if (this._seed !== undefined && o.g === undefined && o.t !== 'start') o.g = this._seed;   // značka hry: zprávy z minulé hry se do nové nepromítnou
     if (this.isHost) { for (const c of this.conns) if (c.open) c.send(o); }
     else if (this.conn && this.conn.open) this.conn.send(o);
   },
+  // zpráva patří do právě běžící hry (fronty zpráv v módech se přehrávají až na startu – staré stavy typu „mrtvý“ zahodit)
+  fresh(d) { return !d || d.g === undefined || this._seed === undefined || d.g === this._seed; },
+  // hostitel změnil výběr v garáži módu, který je zvolený v roomce → poslat do lobby
+  syncMode(prefix, md) { if (this.isHost && this.connected() && String(this.mode).startsWith(prefix) && this.mode !== md && !this.inRace) this.setMode(md); },
   lateOk() { return this.mode === 'coop' && !this.raceOver; },
   sendTo(c, o) { o.from = this.slot; if (o.ts === undefined) o.ts = Math.round(performance.now()) / 1000; if (c && c.open) c.send(o); },
   relay(d, except) { for (const c of this.conns) if (c !== except && c.open) c.send(d); },
@@ -348,11 +353,12 @@ const Net = {
       case 'cdead': if (p) Game.msg(`${Ic('skull')} ${p.nick} to nezvládl (${String(d.reason || '').slice(0, 60)})`, 'bad'); break;
       case 'dead': if (p && !this.raceOver) { p.dead = true; Game.msg(`${p.nick} umřel (${d.reason}) – minuta penalizace, jeď!`, 'good'); } break;
       case 'win': if (!this.raceOver) Game.raceEnd(d.from, `${this.nickOf(d.from)} dojel do cíle (${RACE_KM} km) jako první.`); break;
-      case 'ds': case 'dcar': case 'dfin': Drag.onNet(d); break;
-      case 'as': case 'aplane': case 'afin': Air.onNet(d); break;
-      case 'fs': case 'fcar': case 'fready': case 'fgo': case 'ffin': Drift.onNet(d); break;
-      case 'xs': case 'xb': case 'xcar': case 'xready': case 'xgo': case 'xhit': case 'xout': case 'xend': case 'xdent': case 'xpart': Derby.onNet(d); break;
-      case 'rs': case 'rcar': case 'rcall': case 'rhelp': case 'rhit': case 'rpart': case 'rfin': case 'rready': case 'rgo': Rally.onNet(d); break;
+      case 'ds': case 'dcar': case 'dfin': case 'as': case 'aplane': case 'afin': case 'fs': case 'fcar': case 'fready': case 'fgo': case 'ffin':
+      case 'xs': case 'xb': case 'xcar': case 'xready': case 'xgo': case 'xhit': case 'xout': case 'xend': case 'xdent': case 'xpart':
+      case 'rs': case 'rcar': case 'rcall': case 'rhelp': case 'rhit': case 'rpart': case 'rfin': case 'rready': case 'rgo':
+        if (!this.fresh(d)) break;   // opožděná zpráva z minulé hry
+        if (d.t[0] === 'd') Drag.onNet(d); else if (d.t[0] === 'a') Air.onNet(d); else if (d.t[0] === 'f') Drift.onNet(d); else if (d.t[0] === 'x') Derby.onNet(d); else Rally.onNet(d);
+        break;
     }
   },
   // pořadí slotů -> výchozí místa ve stodole a před ní
