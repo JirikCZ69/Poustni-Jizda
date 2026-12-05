@@ -81,8 +81,8 @@ const Weather = {
     if (d < R) {
       const k = (1 - d / R) * grow, ux = dx / d, uz = dz / d;
       if (inCar || !car.exploded && Math.hypot(car.x - T.x, car.z - T.z) < R) {
-        const cd = Math.hypot(car.x - T.x, car.z - T.z) || 1, cu = (1 - cd / R) * grow;
-        if (cu > 0) { const cx = (T.x - car.x) / cd, cz = (T.z - car.z) / cd; car.vx += (cx * 7 - cz * 9) * cu * dt; car.vz += (cz * 7 + cx * 9) * cu * dt; car.w += cu * 1.5 * dt; car.shake = Math.max(car.shake, cu * 0.8); }
+        const cd = Math.hypot(car.x - T.x, car.z - T.z) || 1, cu = (1 - cd / R) * grow, cx = (T.x - car.x) / cd, cz = (T.z - car.z) / cd;
+        if (cu > 0) { car.vx += (cx * 7 - cz * 9) * cu * dt; car.vz += (cz * 7 + cx * 9) * cu * dt; car.w += cu * 1.5 * dt; car.shake = Math.max(car.shake, cu * 0.8); }
         if (cd < 9 * grow && T.hitCd <= 0) { T.hitCd = 2.5; car.vx += -cz * 14; car.vz += cx * 14; car.body = Math.max(0, car.body - 18); if (inCar) { Game.flash(0.35); Sfx.crash(0.6); Game.msg('Tornádo s tebou smýklo! Karoserie ' + Math.round(car.body) + ' %', 'bad'); } }
       }
       if (!inCar && player.alive) {

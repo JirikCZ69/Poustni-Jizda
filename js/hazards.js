@@ -358,7 +358,12 @@ const Hazards = {
     if (cd >= 2.6 || cd < 1e-3) return 0;
     const nx = cx / cd, nz = cz / cd;
     const rel = (Math.sin(b.yaw) * b.sp - car.vx) * nx + (Math.cos(b.yaw) * b.sp - car.vz) * nz;
-    car.x += nx * (2.6 - cd); car.z += nz * (2.6 - cd);
+    // překryv: zaparkované auto (bez řidiče, s ruční brzdou) stojí jako zeď – odskočí bugina; jedoucí auto se dělí napůl.
+    // Dřív se posouvalo jen auto, takže bugina mířící na hráče pěšky tlačila zaparkované auto před sebou klidně stovky metrů.
+    const push = 2.6 - cd, wc = Math.abs(car.speed) > 1 ? 0.5 : 0;
+    car.x += nx * push * wc; car.z += nz * push * wc;
+    b.x -= nx * push * (1 - wc); b.z -= nz * push * (1 - wc);
+    if (Math.sin(b.yaw) * nx + Math.cos(b.yaw) * nz > 0.3) b.sp = Math.min(b.sp, 2);
     if (b.cd > 0) return 0;
     const into = -(car.vx * nx + car.vz * nz), front = -(Math.sin(car.yaw) * nx + Math.cos(car.yaw) * nz) > 0.5;
     const plow = Coop.carHas('radlice'), armor = Coop.carHas('pancir');
