@@ -30,6 +30,7 @@ const Account = {
       else if (a === 'logout') this.logout();
       else if (a === 'rename') this.openRename();
       else if (a === 'board') this.openBoard();
+      else if (a === 'backup') { e.preventDefault(); this.openBackup(); }
     });
   },
   async api(path, body) {
@@ -42,7 +43,7 @@ const Account = {
   // ---------- postup hry na serveru ----------
   syncInfo() { try { return JSON.parse(localStorage.getItem('pj_sync') || 'null'); } catch (e) { return null; } },
   dirty() {
-    if (!this.token || !this.name || this._applying) return;
+    if (!this.token || !this.name || this._applying || this._merge) return;   // během výběru postupu nic neposílat
     try { localStorage.setItem('pj_sync', JSON.stringify({ user: this.name.toLowerCase(), t: Date.now() })); } catch (e) { /* nic */ }
     this._pending = true; clearTimeout(this._svT); this._svT = setTimeout(() => this.pushSave(), 2500);
   },
@@ -66,24 +67,86 @@ const Account = {
     try { srv = (await this.api('/api/load', {})).data; } catch (e) { return; }
     const me = this.name.toLowerCase(), loc = this.syncInfo(), mine = loc && loc.user === me;
     if (srv && srv.keys && (!mine || (srv.t || 0) > (loc.t || 0))) {
-      // na serveru je novější postup (nebo jsi na jiném počítači) → načíst
-      let changed = false;
-      this._applying = true;
-      for (const k of SYNC_KEYS) { const v = srv.keys[k]; if (typeof v === 'string' && localStorage.getItem(k) !== v) { localStorage.setItem(k, v); changed = true; } }
-      localStorage.setItem('pj_sync', JSON.stringify({ user: me, t: srv.t || Date.now() }));
-      this._applying = false;
-      if (changed && !sessionStorage.getItem('pj_synced')) {
-        sessionStorage.setItem('pj_synced', '1');
-        const note = document.createElement('div'); note.innerHTML = Ic('cloud') + ' Načítám tvůj uložený postup…';
-        note.style.cssText = 'position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:9999;background:rgba(14,12,10,.92);color:#ffcf86;padding:16px 26px;border-radius:12px;font:bold 20px Arial;border:2px solid #ffb347';
-        document.body.appendChild(note);
-        setTimeout(() => location.reload(), 900);
-      }
+      // jiný postup na tomhle zařízení (host nebo jiný účet) → zeptat se, který si nechat; nic se nepřepíše bez ptaní
+      const lk = this.localKeys();
+      if (!mine && this.hasProgress(lk) && this.differs(lk, srv.keys)) return this.askMerge(srv, lk, loc ? loc.user : null);
+      this.applySrv(srv, mine ? null : (loc ? loc.user : 'host'));
     } else if (!srv || (mine && (loc.t || 0) > (srv.t || 0))) {
       // server nic nemá (nový účet si vezme dosavadní postup) nebo je tady novější → nahrát
       if (!mine) localStorage.setItem('pj_sync', JSON.stringify({ user: me, t: Date.now() }));
       this.pushSave();
     }
+  },
+  localKeys() { const o = {}; for (const k of SYNC_KEYS) { const v = localStorage.getItem(k); if (v !== null) o[k] = v; } return o; },
+  hasProgress(keys) { return SYNC_KEYS.some(k => k !== 'pj_look' && k !== 'pj_cls' && keys[k] != null); },
+  differs(a, b) { return SYNC_KEYS.some(k => k !== 'pj_look' && (a[k] || null) !== (b[k] || null)); },
+  // záloha postupu, který se má přepsat (vždy jen jedna – poslední); jde vrátit tlačítkem Záloha
+  backup(keys, from) {
+    if (!this.hasProgress(keys)) return;
+    try { localStorage.setItem('pj_backup', JSON.stringify({ t: Date.now(), from: from || 'host', keys })); } catch (e) { /* plné úložiště */ }
+  },
+  getBackup() { try { const b = JSON.parse(localStorage.getItem('pj_backup') || 'null'); return b && b.keys ? b : null; } catch (e) { return null; } },
+  // přepsat místní postup novějším/serverovým (místní se předtím zazálohuje)
+  applySrv(srv, from) {
+    const me = this.name.toLowerCase(), lk = this.localKeys();
+    if (this.hasProgress(lk) && this.differs(lk, srv.keys)) this.backup(lk, from || me);
+    this.setKeys(srv.keys);
+    localStorage.setItem('pj_sync', JSON.stringify({ user: me, t: srv.t || Date.now() }));
+    if (this.differs(lk, srv.keys) && !sessionStorage.getItem('pj_synced')) { sessionStorage.setItem('pj_synced', '1'); this.reloadNote('Načítám tvůj uložený postup…'); }
+  },
+  setKeys(keys) {
+    this._applying = true;
+    for (const k of SYNC_KEYS) { const v = keys[k]; if (typeof v === 'string') localStorage.setItem(k, v); else if (k !== 'pj_look') localStorage.removeItem(k); }
+    this._applying = false;
+  },
+  reloadNote(t) {
+    const note = document.createElement('div'); note.innerHTML = Ic('cloud') + ' ' + t;
+    note.style.cssText = 'position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:9999;background:rgba(14,12,10,.92);color:#ffcf86;padding:16px 26px;border-radius:12px;font:bold 20px Arial;border:2px solid #ffb347';
+    document.body.appendChild(note);
+    setTimeout(() => location.reload(), 900);
+  },
+  // krátký přehled postupu pro porovnání
+  summary(keys) {
+    const j = (k) => { try { return JSON.parse(keys[k] || 'null'); } catch (e) { return null; } };
+    const r = j('pj_rally') || {}, d = j('pj_drag') || {}, o = j('pj_ody') || {}, best = +j('pj_best') || 0;
+    const lv = (k) => { const s = j(k); return s && s.lvl ? s.lvl : 1; };
+    return [`${Ic('desert')} Odysea: rekord ${best.toFixed(1)} km · ${o.xp || 0} XP kariéry · dílna ${+j('pj_xp') || 0} XP`,
+      `${Ic('mountain')} Rally: ${r.stage || 0} etap · úroveň ${r.lvl || 1} · ${(r.money || 0).toLocaleString('cs-CZ')} $`,
+      `${Ic('flag')} Drag: úroveň ${d.lvl || 1} · poraženo ${d.beaten || 0} soupeřů · ${(d.money || 0).toLocaleString('cs-CZ')} $`,
+      `${Ic('wind')} Drift úr. ${lv('pj_drift')} · ${Ic('burst')} Derby úr. ${lv('pj_derby')} · ${Ic('plane')} Letadla úr. ${lv('pj_air')}`].join('<br>');
+  },
+  askMerge(srv, lk, from) {
+    this._merge = { srv, lk, from };
+    $('acctBox').innerHTML = `<h2>${Ic('cloud')} Který postup si nechat?</h2>
+      <p style="opacity:.85;margin-top:0">Na tomhle zařízení máš jiný postup${from ? ` (účet ${this.esc(from)})` : ' (hraní za hosta)'} než na účtu <b>${this.esc(this.name)}</b>. Vyber, se kterým chceš hrát dál – ten druhý se uloží jako záloha a půjde vrátit tlačítkem ${Ic('cloud')} Záloha.</p>
+      <div class="acMerge"><div><b>Na účtu ${this.esc(this.name)}</b><p>${this.summary(srv.keys)}</p><button class="btn" data-acf="keepSrv">Hrát s postupem z účtu</button></div>
+      <div><b>Na tomhle zařízení</b><p>${this.summary(lk)}</p><button class="btn" data-acf="keepLoc">Hrát s postupem z tohohle zařízení</button></div></div>`;
+    $('acct').style.display = 'flex';
+  },
+  mergeChoice(a) {
+    const M = this._merge; if (!M) return;
+    this._merge = null; $('acct').style.display = 'none';
+    if (a === 'keepSrv') { sessionStorage.removeItem('pj_synced'); this.applySrv(M.srv, M.from || 'host'); return; }
+    // postup ze zařízení vyhrál → na účet se nahraje, ten z účtu zůstane jako záloha
+    this.backup(M.srv.keys, this.name.toLowerCase());
+    localStorage.setItem('pj_sync', JSON.stringify({ user: this.name.toLowerCase(), t: Date.now() }));
+    this.pushSave(); this.renderBar();
+  },
+  openBackup() {
+    const b = this.getBackup(); if (!b) return;
+    $('acctBox').innerHTML = `<h2>${Ic('cloud')} Záloha postupu</h2>
+      <p style="opacity:.85;margin-top:0">Záloha z ${new Date(b.t).toLocaleString('cs-CZ')} (${b.from === 'host' ? 'hraní za hosta' : 'účet ' + this.esc(b.from)}). Když ji vrátíš, tvůj současný postup se uloží jako nová záloha – můžeš je tak kdykoli prohodit zpátky.</p>
+      <div class="acMerge"><div><b>Záloha</b><p>${this.summary(b.keys)}</p></div><div><b>Teď hraješ</b><p>${this.summary(this.localKeys())}</p></div></div>
+      <div><button class="btn" data-acf="restore">Vrátit zálohu</button><button class="btn alt" data-acf="close">Zavřít</button></div>`;
+    $('acct').style.display = 'flex';
+  },
+  restoreBackup() {
+    const b = this.getBackup(); if (!b) return;
+    const cur = this.localKeys();
+    this.setKeys(b.keys);
+    this.backup(cur, this.name ? this.name.toLowerCase() : 'host');
+    if (this.name) { localStorage.setItem('pj_sync', JSON.stringify({ user: this.name.toLowerCase(), t: Date.now() })); this.pushSave().then(() => this.reloadNote('Vracím zálohu…')); }
+    else this.reloadNote('Vracím zálohu…');
   },
   // údaje účtu ze serveru – jméno se mohlo změnit na jiném zařízení, tak ho převzít (i do uloženého přihlášení a značky synchronizace)
   adopt(u) {
@@ -108,10 +171,10 @@ const Account = {
     const w = $('nickWrap'); if (!w) return;
     if (this.name) {
       const m = this.me;
-      w.innerHTML = `<div class="acBar">${Ic('user')} <b>${this.esc(this.name)}</b>${m ? `<span>rekord ${m.bestKm.toFixed(2)} km · Multiplayer výhry ${m.mpWins}/${m.mpGames}</span>` : ''}<span title="Postup hry se ukládá k tvému účtu">${this.savedAt ? Ic('cloud') + ' uloženo' : Ic('cloud')}</span><button data-ac="rename" class="ghost" title="Změnit jméno (jednou za týden)">${Ic('pencil')} Jméno</button><button data-ac="logout" class="ghost">Odhlásit</button></div>`;
+      w.innerHTML = `<div class="acBar">${Ic('user')} <b>${this.esc(this.name)}</b>${m ? `<span>rekord ${m.bestKm.toFixed(2)} km · Multiplayer výhry ${m.mpWins}/${m.mpGames}</span>` : ''}<span title="Postup hry se ukládá k tvému účtu">${this.savedAt ? Ic('cloud') + ' uloženo' : Ic('cloud')}</span>${this.getBackup() ? `<button data-ac="backup" class="ghost" title="Vrátit předchozí postup">${Ic('cloud')} Záloha</button>` : ''}<button data-ac="rename" class="ghost" title="Změnit jméno (jednou za týden)">${Ic('pencil')} Jméno</button><button data-ac="logout" class="ghost">Odhlásit</button></div>`;
     } else {
       w.innerHTML = `Hraješ jako host: <input id="nick" maxlength="16" placeholder="Řidič" autocomplete="off"> <button data-ac="open">${Ic('key')} Přihlásit / registrovat</button>
-        <div class="acHint">Jako host se tvoje výsledky do žebříčku nezapisují.</div>`;
+        <div class="acHint">Jako host se tvoje výsledky do žebříčku nezapisují.${this.getBackup() ? ` <a href="#" data-ac="backup" style="color:#ffcf86">${Ic('cloud')} Záloha postupu</a>` : ''}</div>`;
       $('nick').value = U.store.get('pj_nick', '');
       $('nick').oninput = () => U.store.set('pj_nick', $('nick').value.trim().slice(0, 16));
     }
@@ -129,6 +192,8 @@ const Account = {
   },
   click(e) {
     const a = e.target.dataset.acf; if (!a) { if (e.target.id === 'acct') $('acct').style.display = 'none'; return; }
+    if (a === 'keepSrv' || a === 'keepLoc') return this.mergeChoice(a);
+    if (a === 'restore') return this.restoreBackup();
     if (a === 'close') $('acct').style.display = 'none'; else if (a === 'rename') this.rename(); else this.submit(a);
   },
   async submit(kind) {
