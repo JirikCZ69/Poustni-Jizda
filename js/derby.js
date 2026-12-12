@@ -590,7 +590,7 @@ const Derby = {
     this.dmgMe = this.net ? 1 : cup ? cup.dm : U.clamp(0.8 + (this.sv.lvl - 1) * 0.025, 0.8, 1.05);
     this.maxOnMe = this.net ? 9 : this.sv.lvl < 5 && !cup ? 1 : 2;
     const ids = humans.concat(Array.from({ length: nBots }, (_, i) => 10 + i)), n = ids.length;
-    const names = DERBY_BOTS.slice().sort(() => rng() - 0.5);
+    const names = U.shuffle(DERBY_BOTS, rng);   // stejná jména botů u všech hráčů
     this.racers = ids.map((id, k) => {
       const bot = id >= 10, mine = id === mySlot && !bot, B = bot ? this.botSetup(rng, id - 10, tier) : null;
       const look = mine ? this.look() : bot ? B.look : { body: 'kara', paint: SLOT_PAINT[id] || 0x888888, cosm: {}, ex: {}, num: id + 1, eq: {} };

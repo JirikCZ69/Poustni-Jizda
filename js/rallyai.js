@@ -71,7 +71,7 @@ Object.assign(Rally, {
     for (let r = 0; r < Math.ceil((nAi + 1) / 2); r++) for (const sd of [-1, 1]) slots.push({ s: 72 - r * 8.5 - (sd > 0 ? 3 : 0), lat: sd * 1.75 });
     const meSlot = Math.floor(Math.random() * slots.length);   // startovní pozice hráče se losuje
     this.meSlot = meSlot;
-    const names = RALLY_AI_NAMES.slice().sort(() => Math.random() - 0.5), paints = RALLY_AI_PAINT.slice().sort(() => Math.random() - 0.5);
+    const names = U.shuffle(RALLY_AI_NAMES, Math.random), paints = U.shuffle(RALLY_AI_PAINT, Math.random);
     this.ais = [];
     let k = 0;
     slots.forEach((sl, i) => {

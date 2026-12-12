@@ -258,12 +258,12 @@ const Net = {
   send(o) {
     if (o.ts === undefined) o.ts = Math.round(performance.now()) / 1000;   // čas odesílatele → přesná rychlost u příjemce
     o.from = this.slot;
-    if (this._seed !== undefined && o.g === undefined && o.t !== 'start') o.g = this._seed;   // značka hry: zprávy z minulé hry se do nové nepromítnou
+    if (this._seed !== undefined && o.t !== 'start') o._gs = this._seed;   // značka hry: zprávy z minulé hry se do nové nepromítnou (vlastní klíč – „g“ používají módy pro rychlostní stupeň)
     if (this.isHost) { for (const c of this.conns) if (c.open) c.send(o); }
     else if (this.conn && this.conn.open) this.conn.send(o);
   },
   // zpráva patří do právě běžící hry (fronty zpráv v módech se přehrávají až na startu – staré stavy typu „mrtvý“ zahodit)
-  fresh(d) { return !d || d.g === undefined || this._seed === undefined || d.g === this._seed; },
+  fresh(d) { return !d || d._gs === undefined || this._seed === undefined || d._gs === this._seed; },
   // hostitel změnil výběr v garáži módu, který je zvolený v roomce → poslat do lobby
   syncMode(prefix, md) { if (this.isHost && this.connected() && String(this.mode).startsWith(prefix) && this.mode !== md && !this.inRace) this.setMode(md); },
   lateOk() { return this.mode === 'coop' && !this.raceOver; },
